@@ -177,7 +177,7 @@ router.get('/:id/attachment', requireAuth, (req, res) => {
   }
   res.setHeader('Content-Type', contentTypeMap[ext] || 'application/octet-stream')
   res.setHeader('Content-Disposition', `inline; filename="${safeName}"`)
-  return res.sendFile(fullPath)
+  return res.sendFile(fullPath, { dotfiles: 'allow' })
 })
 
 export default router
