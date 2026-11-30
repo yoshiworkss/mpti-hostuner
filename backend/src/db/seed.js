@@ -5,12 +5,16 @@ import { getDb } from '../config/db.js'
 import { runMigrations } from './migrate.js'
 import {
   DEFAULT_DEMO_PASSWORD,
+  SEED_AFFILIATE_REFERRALS,
   SEED_ANNOUNCEMENTS,
   SEED_CATEGORIES,
+  SEED_DOWNLOADS,
   SEED_INVOICES,
   SEED_KB_ARTICLES,
   SEED_LOGS,
+  SEED_NETWORK_NODES,
   SEED_ORDERS,
+  SEED_PAYMENT_CHANNELS,
   SEED_PRODUCTS,
   SEED_TICKETS,
   SEED_USERS,
@@ -29,6 +33,11 @@ export function runSeed({ reset = false, db = getDb() } = {}) {
   const seedTx = db.transaction(() => {
     if (reset) {
       db.exec(`
+        DELETE FROM affiliate_commissions;
+        DELETE FROM affiliate_referrals;
+        DELETE FROM payment_channels;
+        DELETE FROM network_nodes;
+        DELETE FROM downloads;
         DELETE FROM contact_messages;
         DELETE FROM kb_articles;
         DELETE FROM announcements;
@@ -269,6 +278,106 @@ export function runSeed({ reset = false, db = getDb() } = {}) {
     `)
     for (const l of SEED_LOGS) {
       upsertLog.run(l.id, l.logType, l.timestamp, l.badge, l.message)
+    }
+
+    // 8. Seed Downloads (E-12)
+    const upsertDownload = db.prepare(`
+      INSERT INTO downloads (dl_uid, category_slug, file_name, description, file_size, file_path, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(dl_uid) DO UPDATE SET
+        category_slug = excluded.category_slug,
+        file_name = excluded.file_name,
+        description = excluded.description,
+        file_size = excluded.file_size,
+        file_path = excluded.file_path,
+        updated_at = excluded.updated_at
+    `)
+    for (const d of SEED_DOWNLOADS) {
+      upsertDownload.run(d.id, d.categorySlug, d.fileName, d.description, d.fileSize, d.filePath, d.updatedAt)
+    }
+
+    // 9. Seed Network Nodes (E-13)
+    const upsertNode = db.prepare(`
+      INSERT INTO network_nodes (node_uid, node_name, http_status, ftp_status, pop3_status, uptime, load_note)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(node_uid) DO UPDATE SET
+        node_name = excluded.node_name,
+        http_status = excluded.http_status,
+        ftp_status = excluded.ftp_status,
+        pop3_status = excluded.pop3_status,
+        uptime = excluded.uptime,
+        load_note = excluded.load_note
+    `)
+    for (const n of SEED_NETWORK_NODES) {
+      upsertNode.run(n.id, n.nodeName, n.httpStatus, n.ftpStatus, n.pop3Status, n.uptime, n.loadNote)
+    }
+
+    // 10. Seed Payment Channels (E-14 — 100% QRIS Statis)
+    const upsertChannel = db.prepare(`
+      INSERT INTO payment_channels (
+        channel_uid, name, account_number, account_holder, verification_type, active, is_primary
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(channel_uid) DO UPDATE SET
+        name = excluded.name,
+        account_number = excluded.account_number,
+        account_holder = excluded.account_holder,
+        verification_type = excluded.verification_type,
+        active = excluded.active,
+        is_primary = excluded.is_primary
+    `)
+    for (const ch of SEED_PAYMENT_CHANNELS) {
+      upsertChannel.run(
+        ch.id,
+        ch.name,
+        ch.accountNumber,
+        ch.accountHolder,
+        ch.verificationType,
+        ch.active ? 1 : 0,
+        ch.isPrimary ? 1 : 0
+      )
+    }
+
+    // 11. Seed Affiliate Referrals & Commissions (E-15 & E-16)
+    const upsertAffiliate = db.prepare(`
+      INSERT OR IGNORE INTO affiliate_referrals (
+        user_id, referral_code, clicks, signups, available_balance_idr, withdrawal_status
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+    `)
+    const findAffiliateByUser = db.prepare(`SELECT id FROM affiliate_referrals WHERE user_id = ?`)
+    const countCommissions = db.prepare(`SELECT COUNT(*) AS cnt FROM affiliate_commissions WHERE referral_id = ?`)
+    const insertCommission = db.prepare(`
+      INSERT INTO affiliate_commissions (
+        referral_id, date_label, product_label, order_amount_idr, commission_amount_idr, status
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+    `)
+    for (const aff of SEED_AFFILIATE_REFERRALS) {
+      upsertAffiliate.run(
+        aff.userId,
+        aff.referralCode,
+        aff.clicks,
+        aff.signups,
+        aff.availableBalanceIdr,
+        aff.withdrawalStatus
+      )
+      const refRow = findAffiliateByUser.get(aff.userId)
+      if (refRow) {
+        const { cnt } = countCommissions.get(Number(refRow.id))
+        if (Number(cnt) === 0) {
+          for (const comm of aff.commissions) {
+            insertCommission.run(
+              Number(refRow.id),
+              comm.dateLabel,
+              comm.productLabel,
+              comm.orderAmountIdr,
+              comm.commissionAmountIdr,
+              comm.status
+            )
+          }
+        }
+      }
     }
   })
 

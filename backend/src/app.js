@@ -2,19 +2,23 @@ import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express from 'express'
 import { ENV } from './config/env.js'
+import { csrfOriginGuard, securityHeaders } from './middleware/security.js'
 import adminRoutes from './routes/admin.routes.js'
 import authRoutes from './routes/auth.routes.js'
 import catalogRoutes from './routes/catalog.routes.js'
 import contentRoutes from './routes/content.routes.js'
 import ordersRoutes from './routes/orders.routes.js'
+import portalRoutes from './routes/portal.routes.js'
 import ticketsRoutes from './routes/tickets.routes.js'
 import { sendError, sendSuccess } from './utils/response.js'
 
 export function createApp() {
   const app = express()
 
-  // Trust reverse proxy (Nginx / Cloudflare on VPS) for HTTPS secure cookies & client IP
+  // Hardening (BE-09): remove X-Powered-By Express fingerprint & attach security headers
+  app.disable('x-powered-by')
   app.set('trust proxy', 1)
+  app.use(securityHeaders)
 
   // Explicit CORS whitelist with credentials: true (02_BACKEND_API_AND_DATABASE_CONTRACT.md Section 1.B)
   app.use(
@@ -37,6 +41,7 @@ export function createApp() {
   app.use(express.json({ limit: '2mb' }))
   app.use(express.urlencoded({ extended: true }))
   app.use(cookieParser())
+  app.use(csrfOriginGuard)
 
   // Healthcheck Endpoint
   app.get('/api/health', (_req, res) => {
@@ -57,6 +62,7 @@ export function createApp() {
   app.use('/api', ordersRoutes)
   app.use('/api/tickets', ticketsRoutes)
   app.use('/api', contentRoutes)
+  app.use('/api', portalRoutes)
   app.use('/api/admin', adminRoutes)
 
   // Standard 404 Not Found JSON response (SRS NFR-05)

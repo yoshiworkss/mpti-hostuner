@@ -5,6 +5,52 @@ import { SidebarCardSection, SupportSidebar, type SidebarItemConfig } from '../c
 import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
+import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
+import type { DownloadFileItem } from '../types/hostuner'
+
+function buildFallbackPdfBlob(file: DownloadFileItem): Blob {
+  const safe = (s: string) =>
+    s
+      .replace(/[^\x20-\x7E]/g, '-')
+      .replace(/\\/g, '\\\\')
+      .replace(/\(/g, '\\(')
+      .replace(/\)/g, '\\)')
+  const content = [
+    'BT',
+    '/F1 15 Tf',
+    '50 760 Td',
+    '(Hostuner-25 Official Manual Guide) Tj',
+    '/F1 11 Tf',
+    '0 -26 Td',
+    `(${safe(file.fileName).slice(0, 80)}) Tj`,
+    '/F1 10 Tf',
+    '0 -22 Td',
+    `(${safe(file.description).slice(0, 88)}) Tj`,
+    '0 -20 Td',
+    `(Diperbarui: ${safe(file.updatedAt)} | PT Hostuner Webhosting Indonesia) Tj`,
+    'ET',
+  ].join('\n')
+  const objs = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
+    `4 0 obj\n<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`,
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+  ]
+  let pdf = '%PDF-1.4\n'
+  const offs = [0]
+  for (const o of objs) {
+    offs.push(pdf.length)
+    pdf += o
+  }
+  const xref = pdf.length
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`
+  for (let i = 1; i <= objs.length; i += 1) {
+    pdf += `${String(offs[i]).padStart(10, '0')} 00000 n \n`
+  }
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return new Blob([pdf], { type: 'application/pdf' })
+}
 
 function useDownloadCategoryItems(activeSlug?: string): SidebarItemConfig[] {
   const { state } = useHostuner()
@@ -71,8 +117,29 @@ export function DownloadsPage() {
     setSearchParams({ q: clean })
   }
 
-  function handleDownloadFile(fileName: string, fileSize: string) {
-    showToast(`Mengunduh ${fileName} (${fileSize})...`, 'info')
+  function handleDownloadFile(file: DownloadFileItem) {
+    if (isBackendApiEnabled()) {
+      const url = hostunerBackendApi.portal.getDownloadFileUrl(file.id)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = file.fileName.endsWith('.pdf') ? file.fileName : `${file.fileName}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      showToast(`Mengunduh berkas PDF: ${file.fileName}`, 'success')
+      return
+    }
+
+    const blob = buildFallbackPdfBlob(file)
+    const blobUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.download = file.fileName.endsWith('.pdf') ? file.fileName : `${file.fileName}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500)
+    showToast(`Berhasil mengunduh ${file.fileName} (${file.fileSize}).`, 'success')
   }
 
   const categoryTitle =
@@ -255,10 +322,10 @@ export function DownloadsPage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => handleDownloadFile(file.fileName, file.fileSize)}
+                    onClick={() => handleDownloadFile(file)}
                     className="rounded-full bg-teal px-4 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
                   >
-                    Download
+                    Download PDF
                   </button>
                 </div>
               </div>

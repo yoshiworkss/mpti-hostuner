@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 290" width="260" height="290">
+  <rect width="260" height="290" rx="14" fill="#ffffff" stroke="#e5c8c2" stroke-width="2"/>
+  <rect x="0" y="0" width="260" height="44" rx="14" fill="#23535f"/>
+  <rect x="0" y="28" width="260" height="16" fill="#23535f"/>
+  <text x="130" y="21" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">QRIS STATIS</text>
+  <text x="130" y="36" text-anchor="middle" fill="#d9f3f0" font-family="Arial, sans-serif" font-size="8.5" font-weight="600">PT HOSTUNER WEBHOSTING INDONESIA</text>
+
+  <!-- Crisp Finder Patterns & Structured Matrix (Demo UAT QRIS Visual) -->
+  <g transform="translate(40,56)" fill="#183a42">
+    <!-- Top-Left Finder -->
+    <rect x="0" y="0" width="42" height="42" fill="none" stroke="#183a42" stroke-width="6"/>
+    <rect x="12" y="12" width="18" height="18"/>
+    <!-- Top-Right Finder -->
+    <rect x="138" y="0" width="42" height="42" fill="none" stroke="#183a42" stroke-width="6"/>
+    <rect x="150" y="12" width="18" height="18"/>
+    <!-- Bottom-Left Finder -->
+    <rect x="0" y="138" width="42" height="42" fill="none" stroke="#183a42" stroke-width="6"/>
+    <rect x="12" y="150" width="18" height="18"/>
+
+    <!-- Timing & Data Modules -->
+    <rect x="54" y="6" width="10" height="10"/><rect x="74" y="6" width="10" height="10"/><rect x="94" y="6" width="10" height="10"/><rect x="114" y="6" width="10" height="10"/>
+    <rect x="54" y="24" width="10" height="10"/><rect x="64" y="34" width="10" height="10"/><rect x="84" y="24" width="18" height="10"/><rect x="114" y="34" width="10" height="10"/>
+    <rect x="6" y="54" width="10" height="10"/><rect x="24" y="54" width="18" height="10"/><rect x="54" y="54" width="10" height="18"/><rect x="74" y="54" width="10" height="10"/>
+    <rect x="94" y="54" width="18" height="10"/><rect x="124" y="54" width="10" height="18"/><rect x="144" y="54" width="18" height="10"/><rect x="170" y="54" width="10" height="10"/>
+    <rect x="6" y="74" width="18" height="10"/><rect x="34" y="74" width="10" height="18"/><rect x="134" y="74" width="18" height="10"/><rect x="162" y="74" width="18" height="10"/>
+    <rect x="6" y="96" width="10" height="18"/><rect x="24" y="104" width="18" height="10"/><rect x="134" y="96" width="10" height="18"/><rect x="154" y="96" width="10" height="10"/><rect x="170" y="104" width="10" height="18"/>
+    <rect x="6" y="122" width="18" height="8"/><rect x="44" y="122" width="18" height="10"/><rect x="74" y="124" width="10" height="10"/><rect x="96" y="124" width="18" height="10"/><rect x="124" y="124" width="10" height="18"/><rect x="144" y="124" width="18" height="10"/>
+    <rect x="54" y="144" width="18" height="10"/><rect x="84" y="144" width="10" height="18"/><rect x="104" y="144" width="18" height="10"/><rect x="134" y="144" width="20" height="20" fill="none" stroke="#183a42" stroke-width="5"/><rect x="141" y="151" width="6" height="6"/><rect x="166" y="144" width="14" height="10"/>
+    <rect x="54" y="166" width="10" height="14"/><rect x="74" y="170" width="18" height="10"/><rect x="104" y="166" width="10" height="14"/><rect x="124" y="170" width="14" height="10"/><rect x="156" y="170" width="24" height="10"/>
+
+    <!-- Center Brand Badge -->
+    <rect x="64" y="70" width="52" height="40" rx="8" fill="#ea6f58"/>
+    <text x="90" y="88" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="11" font-weight="700">QRIS</text>
+    <text x="90" y="101" text-anchor="middle" fill="#fff5f2" font-family="Arial, sans-serif" font-size="7.5" font-weight="700">HOSTUNER</text>
+  </g>
+
+  <line x1="20" y1="248" x2="240" y2="248" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="130" y="264" text-anchor="middle" fill="#23535f" font-family="Consolas, monospace" font-size="10" font-weight="700">NMID: ID1025008941203</text>
+  <text x="130" y="279" text-anchor="middle" fill="#ea6f58" font-family="Arial, sans-serif" font-size="8.5" font-weight="700">SIMULASI DEMO UAT • KODE UNIK RP 128</text>
+</svg>

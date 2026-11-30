@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FigmaIcon } from '../components/icons/FigmaIcon'
 import { SidebarCardSection, SupportSidebar, type SidebarItemConfig } from '../components/layout/HybridSidebar'
@@ -8,29 +8,34 @@ import { BreadcrumbBackBar, ConfirmModal, FieldError } from '../components/ui/Fe
 import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
 import { STATIC_SERVER_NODES } from '../services/hostunerApi'
-import type { SupportTicketItem } from '../types/hostuner'
+import type { AffiliateSummary, ServerNodeStatus, SupportTicketItem } from '../types/hostuner'
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 }
 
 /**
- * Matches Figma Page FIX V6 Screens `26 Network Status (Before Login)` &
- * `27 Network Status (After Login — Authenticated View)`.
+ * Network Status & Server Uptime (`/network-status`, RF-23, NF-03.5):
+ * - Openly accessible to Guests & Authenticated Customers per SRS NF-03.5.
+ * - Fetches live nodes from GET /api/network-status (table `network_nodes`), falling back to STATIC_SERVER_NODES.
  */
 export function NetworkStatusPage() {
   const { role } = useHostuner()
   const [issueTab, setIssueTab] = useState<'open' | 'scheduled' | 'resolved'>('open')
+  const [nodes, setNodes] = useState<ServerNodeStatus[]>(STATIC_SERVER_NODES)
 
-  if (role === 'guest') {
-    return (
-      <RestrictedPageGate
-        pageName="Network Status"
-        returnPath="/network-status"
-        description="Status real-time node Hosting IIX, Paket Sekolah, dan Proxmox VPS khusus pelanggan terdaftar Hostuner."
-      />
-    )
-  }
+  useEffect(() => {
+    if (!isBackendApiEnabled()) return
+    let active = true
+    void hostunerBackendApi.portal.listNetworkNodes().then((res) => {
+      if (active && res.success && res.data && res.data.length > 0) {
+        setNodes(res.data)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const issueItems: SidebarItemConfig[] = [
     { label: 'Open', badge: 0, active: issueTab === 'open', onClick: () => setIssueTab('open') },
@@ -48,7 +53,7 @@ export function NetworkStatusPage() {
       }
     >
       <BreadcrumbBackBar
-        backTo="/client"
+        backTo={role === 'guest' ? '/' : '/client'}
         backLabel="← Back"
         segments={[{ label: 'Portal Home', to: '/' }, { label: 'Network Status' }]}
       />
@@ -66,7 +71,7 @@ export function NetworkStatusPage() {
       <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
         <h2 className="text-[17px] font-bold text-teal">Live Server Status (Hostuner Infrastructure)</h2>
         <div className="mt-4 space-y-3">
-          {STATIC_SERVER_NODES.map((node) => (
+          {nodes.map((node) => (
             <div
               key={node.id}
               className="flex flex-col justify-between gap-2 rounded-[14px] bg-blush px-4 py-3.5 sm:flex-row sm:items-center"
@@ -146,7 +151,22 @@ export function AffiliatesPage() {
   const { currentUser, role, formatPrice, showToast } = useHostuner()
   const [activeSection, setActiveSection] = useState<'overview' | 'referrals' | 'withdrawal'>('overview')
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false)
-  const [withdrawalRequested, setWithdrawalRequested] = useState(false)
+  const [remoteAffiliate, setRemoteAffiliate] = useState<AffiliateSummary | null>(null)
+  const [localWithdrawRequested, setLocalWithdrawRequested] = useState(false)
+  const [isSubmittingWithdraw, setIsSubmittingWithdraw] = useState(false)
+
+  useEffect(() => {
+    if (!isBackendApiEnabled() || role === 'guest' || !currentUser) return
+    let active = true
+    void hostunerBackendApi.portal.getAffiliateSummary().then((res) => {
+      if (active && res.success && res.data) {
+        setRemoteAffiliate(res.data)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [role, currentUser])
 
   if (role === 'guest' || !currentUser) {
     return (
@@ -159,10 +179,63 @@ export function AffiliatesPage() {
   }
 
   const isSeedAffiliateAccount = currentUser.email.toLowerCase() === 'budi@sman1solo.sch.id'
-  const affiliateClicks = isSeedAffiliateAccount ? 348 : 0
-  const affiliateSignups = isSeedAffiliateAccount ? 12 : 0
-  const affiliateBalanceIdr = isSeedAffiliateAccount ? 450000 : 0
-  const referralLink = `https://billing.hostuner.com/aff.php?aff=${107 + currentUser.id}`
+  const affiliateClicks = remoteAffiliate ? remoteAffiliate.clicks : isSeedAffiliateAccount ? 348 : 0
+  const affiliateSignups = remoteAffiliate ? remoteAffiliate.signups : isSeedAffiliateAccount ? 12 : 0
+  const affiliateBalanceIdr = remoteAffiliate
+    ? remoteAffiliate.availableBalanceIdr
+    : isSeedAffiliateAccount
+      ? 450000
+      : 0
+  const referralLink =
+    remoteAffiliate?.referralLink ??
+    `https://hostuner.yoshiworks.web.id/register?ref=HOSTUNER-AFF-${107 + currentUser.id}`
+  const withdrawalRequested =
+    remoteAffiliate ? remoteAffiliate.withdrawalStatus === 'requested' : localWithdrawRequested
+  const commissions = remoteAffiliate
+    ? remoteAffiliate.commissions
+    : isSeedAffiliateAccount
+      ? [
+          {
+            id: 1,
+            dateLabel: '12 Okt 2026',
+            productLabel: 'Hosting Pro (Annually)',
+            orderAmountIdr: 360000,
+            commissionAmountIdr: 36000,
+            status: 'Active' as const,
+          },
+          {
+            id: 2,
+            dateLabel: '04 Okt 2026',
+            productLabel: 'Proxmox VPS M 4.4',
+            orderAmountIdr: 250000,
+            commissionAmountIdr: 25000,
+            status: 'Active' as const,
+          },
+        ]
+      : []
+
+  async function handleConfirmWithdrawal() {
+    if (isSubmittingWithdraw) return
+    if (isBackendApiEnabled()) {
+      setIsSubmittingWithdraw(true)
+      try {
+        const res = await hostunerBackendApi.portal.requestAffiliateWithdrawal()
+        if (!res.success || !res.data) {
+          showToast(res.message, 'error')
+          return
+        }
+        setRemoteAffiliate(res.data)
+        setWithdrawModalOpen(false)
+        showToast(res.message)
+      } finally {
+        setIsSubmittingWithdraw(false)
+      }
+      return
+    }
+    setLocalWithdrawRequested(true)
+    setWithdrawModalOpen(false)
+    showToast('Permintaan pencairan komisi afiliasi berhasil dikirim!')
+  }
 
   const menuItems: SidebarItemConfig[] = [
     {
@@ -244,20 +317,21 @@ export function AffiliatesPage() {
       {/* Referrals & Withdrawal Card */}
       <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
         <h2 className="text-[17px] font-bold text-teal">Your Referrals (Hosting &amp; VPS Commissions)</h2>
-        {isSeedAffiliateAccount ? (
+        {commissions.length > 0 ? (
           <div className="mt-4 space-y-2.5 text-[13px] text-teal">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3">
-              <span>
-                <strong>12 Okt 2026</strong> • Hosting Pro (Annually) • {formatPrice(360000)}
-              </span>
-              <span className="font-bold text-green-cta">Commission: {formatPrice(36000)} • Active</span>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3">
-              <span>
-                <strong>04 Okt 2026</strong> • Proxmox VPS M 4.4 • {formatPrice(250000)}
-              </span>
-              <span className="font-bold text-green-cta">Commission: {formatPrice(25000)} • Active</span>
-            </div>
+            {commissions.map((comm) => (
+              <div
+                key={comm.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3"
+              >
+                <span>
+                  <strong>{comm.dateLabel}</strong> • {comm.productLabel} • {formatPrice(comm.orderAmountIdr)}
+                </span>
+                <span className="font-bold text-green-cta">
+                  Commission: {formatPrice(comm.commissionAmountIdr)} • {comm.status}
+                </span>
+              </div>
+            ))}
           </div>
         ) : (
           <p className="mt-4 rounded-[12px] bg-blush px-4 py-4 text-[13px] text-teal-muted">
@@ -274,7 +348,7 @@ export function AffiliatesPage() {
           ) : (
             <button
               type="button"
-              disabled={affiliateBalanceIdr <= 0}
+              disabled={affiliateBalanceIdr <= 0 || isSubmittingWithdraw}
               onClick={() => setWithdrawModalOpen(true)}
               className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover disabled:cursor-not-allowed disabled:opacity-45"
             >
@@ -292,9 +366,7 @@ export function AffiliatesPage() {
         cancelLabel="Batal"
         tone="green"
         onConfirm={() => {
-          setWithdrawalRequested(true)
-          setWithdrawModalOpen(false)
-          showToast('Permintaan pencairan komisi afiliasi berhasil dikirim!')
+          void handleConfirmWithdrawal()
         }}
         onCancel={() => setWithdrawModalOpen(false)}
       />

@@ -711,3 +711,120 @@ export const SEED_LOGS = [
     message: 'Invoice #INV-2026-0880 (Rp 900.000 — Paket Sekolah) — Lunas via QRIS Statis',
   },
 ]
+
+export const SEED_DOWNLOADS = [
+  {
+    id: 'dl-1',
+    categorySlug: 'manuals',
+    fileName: 'File_1 — Panduan Login cPanel & Upload Website.pdf',
+    description: 'Langkah lengkap mengakses cPanel, upload file via File Manager/FTP, dan konfigurasi database MySQL.',
+    fileSize: '1.2 MB',
+    filePath: 'file-1-panduan-cpanel.pdf',
+    updatedAt: '2026-11-05',
+  },
+  {
+    id: 'dl-2',
+    categorySlug: 'manuals',
+    fileName: 'File_2 — Tutorial Konfigurasi DNS & Nameserver Hostuner.pdf',
+    description: 'Panduan mengarahkan domain (.com, .id, .sch.id) ke nameserver resmi Hostuner serta verifikasi AutoSSL.',
+    fileSize: '890 KB',
+    filePath: 'file-2-konfigurasi-dns.pdf',
+    updatedAt: '2026-11-06',
+  },
+  {
+    id: 'dl-3',
+    categorySlug: 'manuals',
+    fileName: 'File_3 — Panduan Akses Virtualizor Proxmox VPS.pdf',
+    description: 'Cara reinstall OS Linux (AlmaLinux, Ubuntu, Debian) dan manajemen IPv4 pada VPS.',
+    fileSize: '1.5 MB',
+    filePath: 'file-3-virtualizor-vps.pdf',
+    updatedAt: '2026-11-07',
+  },
+  {
+    id: 'dl-4',
+    categorySlug: 'manuals',
+    fileName: 'File_4 — Syarat & Ketentuan Domain Sekolah (.sch.id).pdf',
+    description: 'Daftar dokumen persyaratan verifikasi domain resmi sekolah Indonesia.',
+    fileSize: '620 KB',
+    filePath: 'file-4-syarat-domain-sch-id.pdf',
+    updatedAt: '2026-11-08',
+  },
+]
+
+export const SEED_NETWORK_NODES = [
+  {
+    id: 'srv-1',
+    nodeName: 'Hosting IIX (cPanel CloudLinux)',
+    httpStatus: 'Online',
+    ftpStatus: 'Online',
+    pop3Status: 'Online',
+    uptime: '99.98%',
+    loadNote: 'Load Avg: 0.42 | PHP 8.2 + Varnish Active',
+  },
+  {
+    id: 'srv-2',
+    nodeName: 'Paket Hosting Sekolah (.sch.id)',
+    httpStatus: 'Online',
+    ftpStatus: 'Online',
+    pop3Status: 'Online',
+    uptime: '99.99%',
+    loadNote: 'Load Avg: 0.28 | AutoSSL Operational',
+  },
+  {
+    id: 'srv-3',
+    nodeName: 'Proxmox VPS Virtualizor Node',
+    httpStatus: 'Online',
+    ftpStatus: 'Online',
+    pop3Status: 'Online',
+    uptime: '99.95%',
+    loadNote: 'KVM Active | 1 Gbps Uplink IIX',
+  },
+  {
+    id: 'srv-4',
+    nodeName: 'Hosting DirectAdmin & Plesk Node',
+    httpStatus: 'Online',
+    ftpStatus: 'Online',
+    pop3Status: 'Online',
+    uptime: '99.97%',
+    loadNote: 'Load Avg: 0.35 | Normal',
+  },
+]
+
+export const SEED_PAYMENT_CHANNELS = [
+  {
+    id: 'qris-statis',
+    name: 'QRIS Statis Resmi Hostuner',
+    accountNumber: 'ID1025008941203',
+    accountHolder: 'PT Hostuner Webhosting Indonesia',
+    verificationType: 'QRIS Statis + Kode Unik Rp 128',
+    active: true,
+    isPrimary: true,
+  },
+]
+
+export const SEED_AFFILIATE_REFERRALS = [
+  {
+    userId: 1,
+    referralCode: 'HOSTUNER-AFF-108',
+    clicks: 348,
+    signups: 12,
+    availableBalanceIdr: 450000,
+    withdrawalStatus: 'none',
+    commissions: [
+      {
+        dateLabel: '12 Okt 2026',
+        productLabel: 'Hosting Pro (Annually)',
+        orderAmountIdr: 360000,
+        commissionAmountIdr: 36000,
+        status: 'Active',
+      },
+      {
+        dateLabel: '04 Okt 2026',
+        productLabel: 'Proxmox VPS M 4.4',
+        orderAmountIdr: 250000,
+        commissionAmountIdr: 25000,
+        status: 'Active',
+      },
+    ],
+  },
+]

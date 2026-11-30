@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "MPTI Hostuner-25 Backend REST API (QRIS Statis + PPN 11% + Rp 128)",
+    "name": "MPTI Hostuner-25 Backend REST API (16-Entity 3NF + QRIS Statis + PPN 11% + Rp 128)",
     "_postman_id": "a7f24c91-81d2-46c0-9b34-001122334455",
-    "description": "Koleksi Postman Resmi Pengujian Backend Hostuner-25 (Node.js + Express + SQLite 3NF). Mencakup skenario positif (200/201) dan skenario negatif/keamanan lengkap (400/401/403/404/409/422) untuk QA (Zidnii).",
+    "description": "Koleksi Postman Resmi Pengujian Backend Hostuner-25 (Node.js + Express + SQLite 3NF 16 Entitas ERD). Mencakup verifikasi email, pembaruan profil, unduhan PDF manual, status jaringan publik, kanal QRIS, afiliasi, lampiran bukti bayar terautentikasi, CRUD konten penuh, serta skenario negatif/keamanan lengkap (400/401/403/404/409/422/429) untuk QA (Zidnii).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -14,7 +14,7 @@
   ],
   "item": [
     {
-      "name": "1. Auth & Turnstile (FR-01, FR-02, FR-08)",
+      "name": "1. Auth, Email Verification & Profile (RF-02, RF-03, RF-04)",
       "item": [
         {
           "name": "POST Login Customer (Budi Santoso)",
@@ -41,7 +41,7 @@
           }
         },
         {
-          "name": "POST Register Customer Baru",
+          "name": "POST Register Customer Baru (Requires Email Verification)",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -53,10 +53,46 @@
           }
         },
         {
+          "name": "POST Verify Email Token (/auth/verify-email)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/verify-email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"PASTE_VERIFICATION_TOKEN_HERE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Resend Email Verification (/auth/resend-verification)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/resend-verification",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pelanggan.baru@uns.ac.id\"\n}"
+            }
+          }
+        },
+        {
           "name": "GET Current User Session (/auth/me)",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "PUT Update Profile & Password (/auth/me — RF-04.1)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso, S.Pd.\",\n  \"phone\": \"081226008891\",\n  \"company\": \"SMA Negeri 1 Surakarta\",\n  \"address\": \"Jl. Monginsidi No. 40, Surakarta\",\n  \"city\": \"Surakarta\",\n  \"postcode\": \"57134\",\n  \"country\": \"Indonesia\"\n}"
+            }
           }
         },
         {
@@ -69,8 +105,15 @@
       ]
     },
     {
-      "name": "2. Catalog & Domain Checker (FR-03, FR-04, FR-05)",
+      "name": "2. Catalog, Domain Checker & Public Portal (E-12, E-13, E-14)",
       "item": [
+        {
+          "name": "GET Health & Security Policy (/health)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
         {
           "name": "GET 9 Store Categories (/categories)",
           "request": {
@@ -91,11 +134,53 @@
             "method": "GET",
             "url": "{{baseUrl}}/domain/check?domain=sman1surakarta.sch.id"
           }
+        },
+        {
+          "name": "GET Public Network Status Nodes — NF-03.5 (/network-status)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/network-status"
+          }
+        },
+        {
+          "name": "GET Public Manual Downloads (/downloads)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/downloads"
+          }
+        },
+        {
+          "name": "GET Download PDF Manual Binary — RF-23.2 (/downloads/dl-1/file)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/downloads/dl-1/file"
+          }
+        },
+        {
+          "name": "GET Announcements (/announcements)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/announcements"
+          }
+        },
+        {
+          "name": "GET Knowledgebase Articles (/kb)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/kb"
+          }
+        },
+        {
+          "name": "GET Active QRIS Payment Channels (/payment-channels)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/payment-channels"
+          }
         }
       ]
     },
     {
-      "name": "3. Orders & QRIS Statis Invoices (FR-06, FR-07, FR-09)",
+      "name": "3. Orders, QRIS Invoices & Affiliates (E-15, E-16)",
       "item": [
         {
           "name": "POST Create Order Hosting + Free Domain Annual",
@@ -141,11 +226,25 @@
             "method": "GET",
             "url": "{{baseUrl}}/invoices/INV-2026-0892"
           }
+        },
+        {
+          "name": "GET My Affiliate Summary & Commissions (/affiliates)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/affiliates"
+          }
+        },
+        {
+          "name": "POST Request Affiliate Balance Withdrawal (/affiliates/withdraw)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/affiliates/withdraw"
+          }
         }
       ]
     },
     {
-      "name": "4. Support Tickets & Contact Us",
+      "name": "4. Support Tickets, Proof Attachment & Contact Us",
       "item": [
         {
           "name": "GET My Tickets (/tickets/me)",
@@ -167,6 +266,14 @@
           }
         },
         {
+          "name": "GET Authenticated Ticket Attachment — NF-02.8 (/tickets/1/attachment)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tickets/1/attachment",
+            "description": "Hanya dapat diakses pemilik tiket atau Admin (Guest 401, pelanggan lain 403)."
+          }
+        },
+        {
           "name": "POST Pre-Sales Contact Message (/contact)",
           "request": {
             "method": "POST",
@@ -181,7 +288,7 @@
       ]
     },
     {
-      "name": "5. Admin Portal (UC-05, UC-06, UC-08 — Wajib Role Admin)",
+      "name": "5. Admin Portal (UC-05, UC-06, UC-08, RF-19, RF-25, RF-26 — Wajib Role Admin)",
       "item": [
         {
           "name": "GET All Users (/admin/users)",
@@ -191,10 +298,10 @@
           }
         },
         {
-          "name": "GET All Invoices (/admin/invoices)",
+          "name": "GET All Invoices with Date Range & Sort — RF-19.2 (/admin/invoices)",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/admin/invoices"
+            "url": "{{baseUrl}}/admin/invoices?from=2026-01-01&to=2026-12-31&sort=amount_desc"
           }
         },
         {
@@ -202,6 +309,13 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/admin/invoices/1/pay"
+          }
+        },
+        {
+          "name": "GET Admin Activity Logs (/admin/logs)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/logs"
           }
         },
         {
@@ -213,6 +327,66 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"categorySlug\": \"hosting-iix\",\n  \"name\": \"Hosting Bisnis IIX Ultra\",\n  \"priceMonthly\": 75000,\n  \"priceAnnual\": 765000,\n  \"displayCycle\": \"monthly\",\n  \"diskSpace\": \"5 GB NVMe\",\n  \"bandwidth\": \"Unmetered\",\n  \"specs\": [\"5 GB NVMe Space\", \"Unmetered Bandwidth\", \"Free Domain .com\"],\n  \"isFreeDomain\": true,\n  \"isFeatured\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "POST / PUT / DELETE Announcement — RF-25.3 (/admin/announcements)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/announcements",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Peningkatan Kapasitas Node IIX Surakarta\",\n  \"body\": \"Kapasitas SSD NVMe node IIX Surakarta telah ditingkatkan tanpa downtime.\",\n  \"dateLabel\": \"Nov 30th\",\n  \"monthGroup\": \"November 2026\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT Update Announcement — RF-25.3 (/admin/announcements/1)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/announcements/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Pengumuman Diperbarui oleh Admin\",\n  \"body\": \"Konten pengumuman telah diperbarui melalui endpoint PUT.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT Update Knowledgebase Article — RF-25.4 (/admin/kb/1)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/kb/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categorySlug\": \"hosting\",\n  \"title\": \"Panduan AutoSSL cPanel Hostuner (Revisi)\",\n  \"content\": \"Buka cPanel lalu masuk ke SSL/TLS Status dan klik Run AutoSSL untuk seluruh domain aktif.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Add Secondary QRIS Channel — RF-26.1 (/admin/payment-channels)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/payment-channels",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"QRIS Statis Cadangan — Hostuner Solo\",\n  \"accountNumber\": \"ID1026000099999\",\n  \"accountHolder\": \"PT Hostuner Webhosting Indonesia\",\n  \"verificationType\": \"QRIS Statis + Kode Unik Rp 128\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT Update Network Node Status — E-13 (/admin/network-status/srv-1)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/network-status/srv-1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"httpStatus\": \"Online\",\n  \"uptime\": \"99.99%\",\n  \"loadNote\": \"Load average 0.30 — Optimal\"\n}"
             }
           }
         }
@@ -241,6 +415,13 @@
           }
         },
         {
+          "name": "[400] DELETE Primary QRIS Channel Blocked (/admin/payment-channels/qris-statis)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/admin/payment-channels/qris-statis"
+          }
+        },
+        {
           "name": "[401] POST Login - Wrong Password",
           "request": {
             "method": "POST",
@@ -260,6 +441,13 @@
           }
         },
         {
+          "name": "[401] GET /affiliates Without Cookie (Guest)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/affiliates"
+          }
+        },
+        {
           "name": "[401] POST /tickets Without Login (Guest Blocked)",
           "request": {
             "method": "POST",
@@ -268,6 +456,21 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"department\": \"Support\",\n  \"subject\": \"Percobaan Tiket Guest\",\n  \"message\": \"Harus ditolak 401 karena belum login.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[403] POST /contact - CSRF Untrusted Origin Rejected (NF-02.6)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Origin", "value": "https://evil-csrf-site.example.com" }
+            ],
+            "url": "{{baseUrl}}/contact",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Attacker\",\n  \"email\": \"x@evil.test\",\n  \"subject\": \"CSRF\",\n  \"message\": \"Permintaan lintas origin palsu harus ditolak 403.\"\n}"
             }
           }
         },
@@ -288,7 +491,7 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/invoices/INV-2026-0892",
-            "description": "Login sebagai siti@bisniskami.co.id terlebih dahulu, lalu panggil endpoint ini. Server akan menolak dengan 403 Forbidden karena INV-2026-0892 milik Budi Santoso."
+            "description": "Login sebagai siti@bisniskami.co.id terlebih dahulu, lalu panggil endpoint ini. Server menolak dengan 403 Forbidden."
           }
         },
         {
@@ -296,7 +499,7 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/admin/users",
-            "description": "Login sebagai customer (budi@sman1solo.sch.id) terlebih dahulu, lalu panggil endpoint ini. Server akan menolak dengan 403 Forbidden."
+            "description": "Login sebagai customer (budi@sman1solo.sch.id) terlebih dahulu, lalu panggil endpoint ini. Server menolak dengan 403 Forbidden."
           }
         },
         {
@@ -304,6 +507,14 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/invoices/INV-9999-NOTFOUND"
+          }
+        },
+        {
+          "name": "[409] PATCH Confirm Already PAID Invoice (RF-17.4 Anti Double-Verification)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/admin/invoices/1/pay",
+            "description": "Panggil kedua kalinya pada invoice yang sudah berstatus PAID. Server wajib menolak dengan 409 Conflict."
           }
         },
         {
@@ -334,6 +545,18 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"paymentMethodId\": \"bca-va\",\n  \"items\": [\n    {\n      \"type\": \"hosting_domain\",\n      \"productId\": 1,\n      \"domainName\": \"tesbank.com\",\n      \"billingCycle\": \"annually\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "[422] POST Admin Payment Channel - Non-QRIS Bank Rejected",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/admin/payment-channels",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Transfer Bank BCA\",\n  \"accountNumber\": \"1234567890\",\n  \"accountHolder\": \"PT Hostuner\"\n}"
             }
           }
         },

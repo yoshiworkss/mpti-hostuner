@@ -439,10 +439,12 @@ router.delete('/users/:id', (req, res) => {
 
 /**
  * GET /api/admin/invoices
- * Lists all invoices with customer details (optional `?status=unpaid|paid|expired`).
+ * Lists all invoices with customer details.
+ * Supports filtering by `?status=unpaid|paid|expired`, date range `?from=YYYY-MM-DD&to=YYYY-MM-DD`,
+ * and sorting `?sort=newest|oldest|amount_desc|amount_asc` (RF-19.2).
  */
 router.get('/invoices', (req, res) => {
-  const { status } = req.query || {}
+  const { status, from, to, sort } = req.query || {}
   const db = getDb()
 
   let sql = `
@@ -457,7 +459,22 @@ router.get('/invoices', (req, res) => {
     sql += ` AND i.payment_status = ?`
     params.push(String(status))
   }
-  sql += ` ORDER BY i.id DESC`
+  if (from && /^\d{4}-\d{2}-\d{2}$/.test(String(from).trim())) {
+    sql += ` AND substr(i.created_at, 1, 10) >= ?`
+    params.push(String(from).trim())
+  }
+  if (to && /^\d{4}-\d{2}-\d{2}$/.test(String(to).trim())) {
+    sql += ` AND substr(i.created_at, 1, 10) <= ?`
+    params.push(String(to).trim())
+  }
+
+  const orderByMap = {
+    newest: 'i.id DESC',
+    oldest: 'i.id ASC',
+    amount_desc: 'i.total_due_idr DESC, i.id DESC',
+    amount_asc: 'i.total_due_idr ASC, i.id DESC',
+  }
+  sql += ` ORDER BY ${orderByMap[String(sort)] || 'i.id DESC'}`
 
   const rows = db.prepare(sql).all(...params)
   return sendSuccess(res, 200, 'Daftar seluruh invoice berhasil dimuat.', rows.map(mapInvoiceRow))
@@ -467,9 +484,10 @@ router.get('/invoices', (req, res) => {
  * PATCH /api/admin/invoices/:id/pay
  * UC-08 Konfirmasi Lunas (`PAID`) via Atomic Transaction:
  * - Rejects 404 if invoice not found
+ * - Rejects 409 Conflict if invoice is already `paid` (RF-17.4 anti double-verification)
  * - Rejects 400 if invoice is `expired`
  * - Updates `invoices.payment_status = 'paid'`, `paid_at = timestamp`
- * - Updates `orders.order_status = 'active'`
+ * - Updates `orders.order_status = 'active'`, `activated_at`, and `expires_at` (RF-14.2, RF-18.2, RF-26.4)
  */
 router.patch('/invoices/:id/pay', (req, res) => {
   const rawParam = String(req.params.id || '').trim()
@@ -483,12 +501,35 @@ router.patch('/invoices/:id/pay', (req, res) => {
     return sendError(res, 404, `Invoice dengan ID "${rawParam}" tidak ditemukan.`)
   }
 
+  // RF-17.4: Prevent double verification / duplicate PAID logs
+  if (invoiceRow.payment_status === 'paid') {
+    return sendError(
+      res,
+      409,
+      `Invoice #${invoiceRow.invoice_number} sudah berstatus PAID dan telah diverifikasi sebelumnya (pencegahan verifikasi ganda).`
+    )
+  }
+
   if (invoiceRow.payment_status === 'expired') {
     return sendError(res, 400, 'Invoice yang sudah kedaluwarsa (expired) tidak dapat dikonfirmasi lunas.')
   }
 
   const confirmPayTx = db.transaction(() => {
-    const paidAt = invoiceRow.paid_at || getIsoDateTime()
+    const now = new Date()
+    const paidAt = getIsoDateTime()
+    const activatedAt = now.toISOString().slice(0, 10)
+
+    const orderItems = db
+      .prepare(`SELECT billing_cycle FROM order_items WHERE order_id = ?`)
+      .all(Number(invoiceRow.order_id))
+    const hasAnnualItem = orderItems.some((item) => item.billing_cycle === 'annually')
+    const expiresDate = new Date(now.getTime())
+    if (hasAnnualItem || orderItems.length === 0) {
+      expiresDate.setFullYear(expiresDate.getFullYear() + 1)
+    } else {
+      expiresDate.setDate(expiresDate.getDate() + 30)
+    }
+    const expiresAt = expiresDate.toISOString().slice(0, 10)
 
     db.prepare(
       `UPDATE invoices
@@ -498,14 +539,14 @@ router.patch('/invoices/:id/pay', (req, res) => {
 
     db.prepare(
       `UPDATE orders
-       SET order_status = 'active'
+       SET order_status = 'active', activated_at = ?, expires_at = ?
        WHERE id = ?`
-    ).run(Number(invoiceRow.order_id))
+    ).run(activatedAt, expiresAt, Number(invoiceRow.order_id))
 
     appendActivityLog(
       'payment',
       'PAID',
-      `Invoice #${invoiceRow.invoice_number} (${formatIdr(invoiceRow.total_due_idr)}) dikonfirmasi LUNAS via QRIS Statis`,
+      `Invoice #${invoiceRow.invoice_number} (${formatIdr(invoiceRow.total_due_idr)}) dikonfirmasi LUNAS via QRIS Statis (Aktif: ${activatedAt} s/d ${expiresAt})`,
       db
     )
 

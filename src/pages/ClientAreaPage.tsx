@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FigmaIcon } from '../components/icons/FigmaIcon'
 import { SidebarCardSection, SupportSidebar, type SidebarItemConfig } from '../components/layout/HybridSidebar'
 import { PageShell } from '../components/layout/PageShell'
 import { RestrictedPageGate } from '../components/support/RestrictedPageGate'
-import { BreadcrumbBackBar, ConfirmModal } from '../components/ui/FeedbackStates'
+import { BreadcrumbBackBar, ConfirmModal, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 
-type ClientTab = 'dashboard' | 'services' | 'domains' | 'invoices' | 'tickets'
+type ClientTab = 'dashboard' | 'services' | 'domains' | 'invoices' | 'tickets' | 'profile'
 
 interface ActiveServiceItem {
   id: string
@@ -16,17 +16,33 @@ interface ActiveServiceItem {
   panelLabel: string
   panelType: 'cpanel' | 'virtualizor'
   status: 'Active' | 'Pending'
+  activatedAt?: string | null
+  expiresAt?: string | null
 }
 
 /**
  * Matches Figma Page FIX V6 Screen `39 — Authenticated Portal: Client Area Dashboard (After Login)`.
- * Filters invoices/orders strictly by the logged-in user and shows Admin shortcut only for `role === 'admin'`.
+ * Filters invoices/orders strictly by the logged-in user, displays active/expiry dates (RF-14.2),
+ * and provides Edit Profile & Password management (RF-04.1).
  */
 export function ClientAreaPage() {
   const navigate = useNavigate()
-  const { state, currentUser, role, formatPrice } = useHostuner()
+  const { state, currentUser, role, formatPrice, updateProfile } = useHostuner()
   const [activeTab, setActiveTab] = useState<ClientTab>('dashboard')
   const [panelInfoModal, setPanelInfoModal] = useState<ActiveServiceItem | null>(null)
+
+  // RF-04.1 Profile & Password Form State
+  const [profName, setProfName] = useState(currentUser?.name ?? '')
+  const [profPhone, setProfPhone] = useState(currentUser?.phone ?? '')
+  const [profCompany, setProfCompany] = useState(currentUser?.company ?? '')
+  const [profAddress, setProfAddress] = useState(currentUser?.address ?? '')
+  const [profCity, setProfCity] = useState(currentUser?.city ?? '')
+  const [profPostcode, setProfPostcode] = useState(currentUser?.postcode ?? '')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
+  const [profErrors, setProfErrors] = useState<Record<string, string>>({})
+  const [isSavingProfile, setIsSavingProfile] = useState(false)
 
   if (role === 'guest' || !currentUser) {
     return (
@@ -55,6 +71,8 @@ export function ClientAreaPage() {
             panelLabel: 'Login to cPanel',
             panelType: 'cpanel',
             status: 'Active',
+            activatedAt: '2026-11-02',
+            expiresAt: '2027-11-02',
           },
           {
             id: 'svc-seed-2',
@@ -63,6 +81,8 @@ export function ClientAreaPage() {
             panelLabel: 'Virtualizor Panel',
             panelType: 'virtualizor',
             status: 'Active',
+            activatedAt: '2026-11-10',
+            expiresAt: '2026-12-10',
           },
         ]
       : []
@@ -79,6 +99,8 @@ export function ClientAreaPage() {
           panelLabel: isVps ? 'Virtualizor Panel' : 'Login to cPanel',
           panelType: isVps ? ('virtualizor' as const) : ('cpanel' as const),
           status: ord.orderStatus === 'active' ? ('Active' as const) : ('Pending' as const),
+          activatedAt: ord.activatedAt ?? null,
+          expiresAt: ord.expiresAt ?? null,
         }
       })
   )
@@ -132,7 +154,53 @@ export function ClientAreaPage() {
       active: activeTab === 'tickets',
       onClick: () => setActiveTab('tickets'),
     },
+    {
+      label: 'Profil & Keamanan',
+      active: activeTab === 'profile',
+      onClick: () => setActiveTab('profile'),
+    },
   ]
+
+  async function handleSaveProfile(e: FormEvent) {
+    e.preventDefault()
+    if (isSavingProfile) return
+
+    const errs: Record<string, string> = {}
+    if (profName.trim().length < 2) errs.name = 'Nama lengkap minimal 2 karakter.'
+    if (profPhone.trim().length < 8) errs.phone = 'Nomor telepon minimal 8 digit.'
+    if (newPassword.length > 0) {
+      if (!currentPassword) errs.currentPassword = 'Masukkan kata sandi saat ini.'
+      if (newPassword.length < 6) errs.newPassword = 'Kata sandi baru minimal 6 karakter.'
+      if (newPassword !== confirmNewPassword) errs.confirmNewPassword = 'Konfirmasi kata sandi baru tidak cocok.'
+    }
+    if (Object.keys(errs).length > 0) {
+      setProfErrors(errs)
+      return
+    }
+    setProfErrors({})
+    setIsSavingProfile(true)
+    try {
+      const res = await updateProfile({
+        name: profName.trim(),
+        phone: profPhone.trim(),
+        company: profCompany.trim(),
+        address: profAddress.trim(),
+        city: profCity.trim(),
+        postcode: profPostcode.trim(),
+        currentPassword: currentPassword || undefined,
+        newPassword: newPassword || undefined,
+      })
+      if (!res.success) {
+        if (res.errors) setProfErrors(res.errors)
+        return
+      }
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmNewPassword('')
+    } finally {
+      setIsSavingProfile(false)
+    }
+  }
 
   return (
     <PageShell
@@ -234,6 +302,11 @@ export function ClientAreaPage() {
                         {svc.status}
                       </span>
                     </div>
+                    <p className="mt-1 text-[12px] text-teal-muted">
+                      {svc.status === 'Active' && svc.activatedAt && svc.expiresAt
+                        ? `Aktif sejak: ${svc.activatedAt} • Jatuh Tempo: ${svc.expiresAt}`
+                        : 'Menunggu verifikasi pelunasan QRIS untuk aktivasi masa layanan'}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -359,6 +432,155 @@ export function ClientAreaPage() {
               ))
             )}
           </div>
+        </section>
+      )}
+
+      {/* Profile & Security Tab (RF-04.1, UC-07) */}
+      {activeTab === 'profile' && (
+        <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
+          <h2 className="text-[17px] font-bold text-teal">Pengaturan Profil &amp; Kata Sandi</h2>
+          <p className="mt-1 text-[12px] text-teal-muted">
+            Perbarui nama lengkap, nomor HP/WhatsApp, alamat penagihan, atau ganti kata sandi akun Anda.
+          </p>
+
+          <form onSubmit={(e) => { void handleSaveProfile(e) }} noValidate className="mt-5 space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="prof-name" className="block text-[12px] font-semibold text-teal">
+                  Nama Lengkap *
+                </label>
+                <input
+                  id="prof-name"
+                  type="text"
+                  value={profName}
+                  onChange={(e) => setProfName(e.target.value)}
+                  className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                />
+                <FieldError message={profErrors.name} />
+              </div>
+
+              <div>
+                <label htmlFor="prof-phone" className="block text-[12px] font-semibold text-teal">
+                  Nomor HP / WhatsApp *
+                </label>
+                <input
+                  id="prof-phone"
+                  type="tel"
+                  value={profPhone}
+                  onChange={(e) => setProfPhone(e.target.value)}
+                  className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                />
+                <FieldError message={profErrors.phone} />
+              </div>
+
+              <div>
+                <label htmlFor="prof-company" className="block text-[12px] font-semibold text-teal">
+                  Sekolah / Perusahaan (Opsional)
+                </label>
+                <input
+                  id="prof-company"
+                  type="text"
+                  value={profCompany}
+                  onChange={(e) => setProfCompany(e.target.value)}
+                  className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="prof-address" className="block text-[12px] font-semibold text-teal">
+                  Alamat Lengkap
+                </label>
+                <input
+                  id="prof-address"
+                  type="text"
+                  value={profAddress}
+                  onChange={(e) => setProfAddress(e.target.value)}
+                  className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="prof-city" className="block text-[12px] font-semibold text-teal">
+                  Kota / Kabupaten
+                </label>
+                <input
+                  id="prof-city"
+                  type="text"
+                  value={profCity}
+                  onChange={(e) => setProfCity(e.target.value)}
+                  className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="prof-postcode" className="block text-[12px] font-semibold text-teal">
+                  Kode Pos
+                </label>
+                <input
+                  id="prof-postcode"
+                  type="text"
+                  value={profPostcode}
+                  onChange={(e) => setProfPostcode(e.target.value)}
+                  className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-border-soft pt-4">
+              <p className="text-[13px] font-bold text-teal">Ganti Kata Sandi (Opsional — kosongkan jika tidak ingin diubah)</p>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="prof-cur-pw" className="block text-[12px] font-semibold text-teal">
+                    Kata Sandi Saat Ini
+                  </label>
+                  <input
+                    id="prof-cur-pw"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                  />
+                  <FieldError message={profErrors.currentPassword} />
+                </div>
+                <div>
+                  <label htmlFor="prof-new-pw" className="block text-[12px] font-semibold text-teal">
+                    Kata Sandi Baru
+                  </label>
+                  <input
+                    id="prof-new-pw"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                  />
+                  <FieldError message={profErrors.newPassword} />
+                </div>
+                <div>
+                  <label htmlFor="prof-cfm-pw" className="block text-[12px] font-semibold text-teal">
+                    Ulangi Kata Sandi Baru
+                  </label>
+                  <input
+                    id="prof-cfm-pw"
+                    type="password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
+                  />
+                  <FieldError message={profErrors.confirmNewPassword} />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={isSavingProfile}
+                className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover disabled:opacity-50"
+              >
+                {isSavingProfile ? 'Menyimpan Perubahan...' : 'Simpan Perubahan Profil'}
+              </button>
+            </div>
+          </form>
         </section>
       )}
 

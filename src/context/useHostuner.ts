@@ -63,6 +63,17 @@ export interface HostunerContextValue {
     email: string,
     redirectTo?: string
   ) => Promise<ApiResponse<ResendVerificationResult>>
+  updateProfile: (payload: {
+    name?: string
+    phone?: string
+    company?: string
+    address?: string
+    city?: string
+    postcode?: string
+    country?: string
+    currentPassword?: string
+    newPassword?: string
+  }) => Promise<ApiResponse<UserAccount>>
   logoutUser: () => void
 
   // Cart & Order Actions
@@ -91,11 +102,19 @@ export interface HostunerContextValue {
   ) => Promise<ApiResponse<UserAccount>>
   deleteUser: (userId: number) => Promise<ApiResponse<null>>
   markInvoicePaid: (invoiceId: number) => Promise<ApiResponse<InvoiceRecord>>
-  addPaymentMethod: (pm: Omit<PaymentMethod, 'id'>) => ApiResponse<PaymentMethod>
-  togglePaymentMethod: (pmId: string) => void
-  deletePaymentMethod: (pmId: string) => void
-  addAnnouncement: (payload: { title: string; body: string }) => void
-  addKbArticle: (payload: { categorySlug: 'hosting' | 'vps'; title: string; content: string }) => void
+  addPaymentMethod: (pm: Omit<PaymentMethod, 'id'>) => Promise<ApiResponse<PaymentMethod>>
+  updatePaymentMethod: (pm: PaymentMethod) => Promise<ApiResponse<PaymentMethod>>
+  togglePaymentMethod: (pmId: string) => Promise<void>
+  deletePaymentMethod: (pmId: string) => Promise<void>
+  addAnnouncement: (payload: { title: string; body: string }) => Promise<void>
+  updateAnnouncement: (id: string, payload: { title: string; body: string }) => Promise<void>
+  deleteAnnouncement: (id: string) => Promise<void>
+  addKbArticle: (payload: { categorySlug: 'hosting' | 'vps'; title: string; content: string }) => Promise<void>
+  updateKbArticle: (
+    id: string,
+    payload: { categorySlug: 'hosting' | 'vps'; title: string; content: string }
+  ) => Promise<void>
+  deleteKbArticle: (id: string) => Promise<void>
   resetDemoData: () => void
 }
 

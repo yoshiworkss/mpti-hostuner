@@ -107,6 +107,8 @@ export interface OrderRecord {
   orderNumber: string
   totalAmountIdr: number
   orderStatus: 'pending' | 'processing' | 'active' | 'cancelled'
+  activatedAt?: string | null
+  expiresAt?: string | null
   createdAt: string
   items: CartItem[]
 }
@@ -170,17 +172,21 @@ export interface DownloadFileItem {
   fileName: string
   description: string
   fileSize: string
+  downloadUrl?: string
   updatedAt: string
 }
 
 export interface SupportTicketItem {
   id: string
+  numericId?: number
   ticketNumber: string
   userEmail?: string
   department: 'Konfirmasi Pembayaran' | 'Support'
   subject: string
   message: string
   invoiceNumber?: string
+  hasAttachment?: boolean
+  attachmentUrl?: string | null
   status: 'Open' | 'Answered' | 'Customer-Reply' | 'Closed'
   createdAt: string
 }
@@ -193,4 +199,26 @@ export interface ServerNodeStatus {
   pop3Status: 'Online' | 'Offline'
   uptime: string
   loadNote: string
+}
+
+export interface AffiliateCommissionItem {
+  id: number
+  dateLabel: string
+  productLabel: string
+  orderAmountIdr: number
+  commissionAmountIdr: number
+  status: 'Pending' | 'Active' | 'Paid'
+}
+
+export interface AffiliateSummary {
+  id: number
+  userId: number
+  referralCode: string
+  referralLink: string
+  clicks: number
+  signups: number
+  availableBalanceIdr: number
+  withdrawalStatus: 'none' | 'requested' | 'paid'
+  withdrawalRequestedAt: string | null
+  commissions: AffiliateCommissionItem[]
 }

@@ -3,13 +3,15 @@ import bcrypt from 'bcryptjs'
 import { Router } from 'express'
 import { getDb } from '../config/db.js'
 import { ENV } from '../config/env.js'
-import { clearAuthCookie, requireAuth, setAuthCookie, signAuthToken } from '../middleware/auth.js'
+import { clearAuthCookie, extractTokenFromRequest, requireAuth, setAuthCookie, signAuthToken } from '../middleware/auth.js'
+import { createRateLimiter } from '../middleware/security.js'
 import { verifyTurnstile } from '../middleware/turnstile.js'
 import { sendVerificationEmail } from '../services/emailService.js'
 import { mapUserRow } from '../utils/dto.js'
 import { appendActivityLog, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
 
 const router = Router()
+const authRateLimit = createRateLimiter({ keyPrefix: 'auth' })
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim())
@@ -47,11 +49,84 @@ router.get('/me', requireAuth, (req, res) => {
 })
 
 /**
+ * PUT /api/auth/me
+ * Allows authenticated customers/admins to update profile fields (name, phone, company, address, city, postcode, country)
+ * and optionally change password after verifying `currentPassword` (RF-04.1, UC-07).
+ */
+router.put('/me', requireAuth, (req, res) => {
+  const {
+    name,
+    phone,
+    company,
+    address,
+    city,
+    postcode,
+    country,
+    currentPassword,
+    newPassword,
+  } = req.body || {}
+
+  const cleanName = name !== undefined ? String(name).trim() : req.user.name
+  const cleanPhone = phone !== undefined ? String(phone).trim() : req.user.phone
+
+  const errors = {}
+  if (cleanName.length < 2) {
+    errors.name = 'Nama lengkap wajib diisi minimal 2 karakter.'
+  }
+  if (cleanPhone.length < 8) {
+    errors.phone = 'Nomor telepon wajib diisi minimal 8 karakter.'
+  }
+
+  let nextPasswordHash = req.user.password
+  if (newPassword !== undefined && String(newPassword).length > 0) {
+    const cleanNewPw = String(newPassword)
+    const cleanCurrentPw = String(currentPassword || '')
+    if (!cleanCurrentPw) {
+      errors.currentPassword = 'Masukkan kata sandi saat ini untuk mengganti kata sandi.'
+    } else if (!bcrypt.compareSync(cleanCurrentPw, req.user.password)) {
+      errors.currentPassword = 'Kata sandi saat ini tidak sesuai.'
+    }
+    if (cleanNewPw.length < 6) {
+      errors.newPassword = 'Kata sandi baru minimal 6 karakter.'
+    }
+    if (!errors.currentPassword && !errors.newPassword) {
+      nextPasswordHash = bcrypt.hashSync(cleanNewPw, 10)
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return sendError(res, 422, 'Validasi pembaruan profil gagal.', errors)
+  }
+
+  const db = getDb()
+  db.prepare(
+    `UPDATE users
+     SET name = ?, phone = ?, company = ?, address = ?, city = ?, postcode = ?, country = ?, password = ?
+     WHERE id = ?`
+  ).run(
+    cleanName,
+    cleanPhone,
+    company !== undefined ? (String(company).trim() || null) : req.user.company,
+    address !== undefined ? (String(address).trim() || null) : req.user.address,
+    city !== undefined ? (String(city).trim() || null) : req.user.city,
+    postcode !== undefined ? (String(postcode).trim() || null) : req.user.postcode,
+    country !== undefined ? (String(country).trim() || 'Indonesia') : (req.user.country || 'Indonesia'),
+    nextPasswordHash,
+    Number(req.user.id)
+  )
+
+  const updatedRow = db.prepare(`SELECT * FROM users WHERE id = ?`).get(Number(req.user.id))
+  appendActivityLog('user', 'PROFILE', `${updatedRow.name} (${updatedRow.email}) memperbarui profil akun`, db)
+
+  return sendSuccess(res, 200, 'Profil akun berhasil diperbarui.', mapUserRow(updatedRow))
+})
+
+/**
  * POST /api/auth/login
  * Validates credentials, Turnstile token, account status (ACTIVE vs SUSPENDED),
  * email verification status (RF-02.3 / NF-02.7 / UC-04 EX-02), and roleHint.
  */
-router.post('/login', verifyTurnstile, (req, res) => {
+router.post('/login', authRateLimit, verifyTurnstile, (req, res) => {
   const { email, password, roleHint } = req.body || {}
   const cleanEmail = String(email || '').trim().toLowerCase()
   const cleanPassword = String(password || '')
@@ -124,7 +199,7 @@ router.post('/login', verifyTurnstile, (req, res) => {
  * generates a 24h email verification token, and sends a verification email (RF-02.3, NF-02.7, UC-03).
  * Does NOT auto-login until email verification is completed.
  */
-router.post('/register', verifyTurnstile, async (req, res) => {
+router.post('/register', authRateLimit, verifyTurnstile, async (req, res) => {
   const {
     name,
     email,
@@ -305,7 +380,7 @@ router.post('/verify-email', handleVerifyEmail)
  * POST /api/auth/resend-verification
  * Generates a fresh verification token and resends the verification email.
  */
-router.post('/resend-verification', async (req, res) => {
+router.post('/resend-verification', authRateLimit, async (req, res) => {
   const { email, redirectTo } = req.body || {}
   const cleanEmail = String(email || '').trim().toLowerCase()
 
@@ -361,7 +436,7 @@ router.post('/resend-verification', async (req, res) => {
  * Clears HttpOnly JWT cookie.
  */
 router.post('/logout', (req, res) => {
-  clearAuthCookie(res)
+  clearAuthCookie(res, extractTokenFromRequest(req))
   return sendSuccess(res, 200, 'Anda telah keluar dari sesi.', null)
 })
 

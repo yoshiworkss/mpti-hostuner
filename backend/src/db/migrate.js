@@ -27,6 +27,15 @@ export function runMigrations(db = getDb()) {
     db.exec(`ALTER TABLE users ADD COLUMN verification_token_expires_at VARCHAR(40);`)
   }
   db.exec(`CREATE INDEX IF NOT EXISTS idx_users_verification_token ON users(verification_token);`)
+
+  // Idempotent in-place column migration for orders service lifecycle dates (RF-14.2 / RF-18.2 / RF-26.4)
+  const orderCols = new Set(db.prepare(`PRAGMA table_info(orders)`).all().map((c) => c.name))
+  if (!orderCols.has('activated_at')) {
+    db.exec(`ALTER TABLE orders ADD COLUMN activated_at VARCHAR(40);`)
+  }
+  if (!orderCols.has('expires_at')) {
+    db.exec(`ALTER TABLE orders ADD COLUMN expires_at VARCHAR(40);`)
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {

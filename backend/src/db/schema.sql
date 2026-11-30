@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS orders (
     order_number VARCHAR(50) UNIQUE NOT NULL,
     total_amount DECIMAL(12, 2) NOT NULL,
     order_status VARCHAR(30) NOT NULL DEFAULT 'pending' CHECK (order_status IN ('pending', 'processing', 'active', 'cancelled')),
+    activated_at VARCHAR(40),
+    expires_at VARCHAR(40),
     created_at VARCHAR(40) NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M', 'now', 'localtime')),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -185,6 +187,69 @@ CREATE TABLE IF NOT EXISTS contact_messages (
 );
 
 -- ------------------------------------------------------------------------------
+-- TABEL ERD E-12 s.d. E-16 (Downloads, Network Nodes, Payment Channels, Affiliates)
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS downloads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dl_uid VARCHAR(50) UNIQUE NOT NULL,
+    category_slug VARCHAR(30) NOT NULL DEFAULT 'manuals' CHECK (category_slug IN ('manuals', 'empty')),
+    file_name VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    file_size VARCHAR(30) NOT NULL DEFAULT '1.0 MB',
+    file_path VARCHAR(255) NOT NULL DEFAULT '',
+    updated_at VARCHAR(30) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS network_nodes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    node_uid VARCHAR(50) UNIQUE NOT NULL,
+    node_name VARCHAR(150) NOT NULL,
+    http_status VARCHAR(20) NOT NULL DEFAULT 'Online' CHECK (http_status IN ('Online', 'Maintenance')),
+    ftp_status VARCHAR(20) NOT NULL DEFAULT 'Online' CHECK (ftp_status IN ('Online', 'Offline')),
+    pop3_status VARCHAR(20) NOT NULL DEFAULT 'Online' CHECK (pop3_status IN ('Online', 'Offline')),
+    uptime VARCHAR(20) NOT NULL DEFAULT '99.98%',
+    load_note VARCHAR(255) NOT NULL DEFAULT '',
+    updated_at VARCHAR(40) NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M', 'now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS payment_channels (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_uid VARCHAR(50) UNIQUE NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    account_number VARCHAR(100) NOT NULL,
+    account_holder VARCHAR(150) NOT NULL,
+    verification_type VARCHAR(100) NOT NULL DEFAULT 'QRIS Statis + Kode Unik Rp 128',
+    active BOOLEAN NOT NULL DEFAULT 1,
+    is_primary BOOLEAN NOT NULL DEFAULT 0,
+    created_at VARCHAR(40) NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M', 'now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS affiliate_referrals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER UNIQUE NOT NULL,
+    referral_code VARCHAR(50) UNIQUE NOT NULL,
+    clicks INTEGER NOT NULL DEFAULT 0,
+    signups INTEGER NOT NULL DEFAULT 0,
+    available_balance_idr DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    withdrawal_status VARCHAR(30) NOT NULL DEFAULT 'none' CHECK (withdrawal_status IN ('none', 'requested', 'paid')),
+    withdrawal_requested_at VARCHAR(40),
+    created_at VARCHAR(40) NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M', 'now', 'localtime')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS affiliate_commissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    referral_id INTEGER NOT NULL,
+    date_label VARCHAR(30) NOT NULL,
+    product_label VARCHAR(150) NOT NULL,
+    order_amount_idr DECIMAL(12, 2) NOT NULL,
+    commission_amount_idr DECIMAL(12, 2) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'Active' CHECK (status IN ('Pending', 'Active', 'Paid')),
+    created_at VARCHAR(40) NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M', 'now', 'localtime')),
+    FOREIGN KEY (referral_id) REFERENCES affiliate_referrals(id) ON DELETE CASCADE
+);
+
+-- ------------------------------------------------------------------------------
 -- INDEKS PERFORMA
 -- ------------------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
@@ -195,3 +260,6 @@ CREATE INDEX IF NOT EXISTS idx_invoices_order ON invoices(order_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
 CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices(payment_status);
 CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets(user_id);
+CREATE INDEX IF NOT EXISTS idx_downloads_category ON downloads(category_slug);
+CREATE INDEX IF NOT EXISTS idx_affiliate_referrals_user ON affiliate_referrals(user_id);
+CREATE INDEX IF NOT EXISTS idx_affiliate_commissions_referral ON affiliate_commissions(referral_id);

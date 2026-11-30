@@ -95,6 +95,8 @@ export function mapOrderRow(row, itemRows = []) {
     orderNumber: row.order_number,
     totalAmountIdr: Number(row.total_amount),
     orderStatus: row.order_status,
+    activatedAt: row.activated_at || null,
+    expiresAt: row.expires_at || null,
     createdAt: row.created_at,
     items: itemRows.map(mapOrderItemRow),
   }
@@ -143,12 +145,15 @@ export function mapTicketRow(row) {
   if (!row) return null
   const dto = {
     id: row.ticket_uid || `t-${row.id}`,
+    numericId: Number(row.id),
     ticketNumber: row.ticket_number,
     userEmail: row.user_email,
     department: row.department,
     subject: row.subject,
     message: row.message,
     status: row.status,
+    hasAttachment: Boolean(row.attachment_path),
+    attachmentUrl: row.attachment_path ? `/api/tickets/${Number(row.id)}/attachment` : null,
     createdAt: row.created_at,
   }
   if (row.invoice_number) {
@@ -191,5 +196,66 @@ export function mapKbRow(row) {
     content: row.content,
     views: Number(row.views || 1),
     updatedAt: row.updated_at,
+  }
+}
+
+export function mapDownloadRow(row) {
+  if (!row) return null
+  return {
+    id: row.dl_uid || `dl-${row.id}`,
+    categorySlug: row.category_slug,
+    fileName: row.file_name,
+    description: row.description || '',
+    fileSize: row.file_size || '1.0 MB',
+    downloadUrl: `/api/downloads/${encodeURIComponent(row.dl_uid || String(row.id))}/file`,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function mapNetworkNodeRow(row) {
+  if (!row) return null
+  return {
+    id: row.node_uid || `srv-${row.id}`,
+    nodeName: row.node_name,
+    httpStatus: row.http_status,
+    ftpStatus: row.ftp_status,
+    pop3Status: row.pop3_status,
+    uptime: row.uptime,
+    loadNote: row.load_note || '',
+  }
+}
+
+export function mapPaymentChannelRow(row) {
+  if (!row) return null
+  return {
+    id: row.channel_uid || `ch-${row.id}`,
+    name: row.name,
+    accountNumber: row.account_number,
+    accountHolder: row.account_holder,
+    verificationType: row.verification_type || 'QRIS Statis + Kode Unik Rp 128',
+    active: Boolean(row.active),
+  }
+}
+
+export function mapAffiliateSummary(referralRow, commissionRows = [], publicUrl = 'https://hostuner.yoshiworks.web.id') {
+  if (!referralRow) return null
+  return {
+    id: Number(referralRow.id),
+    userId: Number(referralRow.user_id),
+    referralCode: referralRow.referral_code,
+    referralLink: `${publicUrl}/register?ref=${encodeURIComponent(referralRow.referral_code)}`,
+    clicks: Number(referralRow.clicks || 0),
+    signups: Number(referralRow.signups || 0),
+    availableBalanceIdr: Number(referralRow.available_balance_idr || 0),
+    withdrawalStatus: referralRow.withdrawal_status || 'none',
+    withdrawalRequestedAt: referralRow.withdrawal_requested_at || null,
+    commissions: commissionRows.map((c) => ({
+      id: Number(c.id),
+      dateLabel: c.date_label,
+      productLabel: c.product_label,
+      orderAmountIdr: Number(c.order_amount_idr),
+      commissionAmountIdr: Number(c.commission_amount_idr),
+      status: c.status,
+    })),
   }
 }

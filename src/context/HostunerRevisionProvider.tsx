@@ -200,11 +200,13 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     let active = true
 
     async function bootstrapFromBackend() {
-      const [catRes, prodRes, annRes, kbRes, meRes] = await Promise.all([
+      const [catRes, prodRes, annRes, kbRes, dlRes, pmRes, meRes] = await Promise.all([
         hostunerBackendApi.catalog.listCategories(),
         hostunerBackendApi.catalog.listProducts(),
         hostunerBackendApi.content.listAnnouncements(),
         hostunerBackendApi.content.listKbArticles(),
+        hostunerBackendApi.portal.listDownloads(),
+        hostunerBackendApi.portal.listPaymentChannels(),
         hostunerBackendApi.auth.me(),
       ])
 
@@ -222,6 +224,8 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         products: prodRes.success && prodRes.data?.length ? prodRes.data : prev.products,
         announcements: annRes.success && annRes.data?.length ? annRes.data : prev.announcements,
         kbArticles: kbRes.success && kbRes.data?.length ? kbRes.data : prev.kbArticles,
+        downloads: dlRes.success && dlRes.data?.length ? dlRes.data : prev.downloads,
+        paymentMethods: pmRes.success && pmRes.data?.length ? pmRes.data : prev.paymentMethods,
         // Reset stale localStorage activeUserId to null if Backend session is unauthenticated (401/403)
         activeUserId: authedUser ? authedUser.id : null,
       }))
@@ -1015,13 +1019,19 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         return res
       }
       const srvInv = res.data
-      const logsRes = await hostunerBackendApi.admin.listLogs()
+      const [logsRes, ordersRes] = await Promise.all([
+        hostunerBackendApi.admin.listLogs(),
+        hostunerBackendApi.orders.listMyOrders(),
+      ])
       setRevState((prev) => ({
         ...prev,
         invoices: prev.invoices.map((i) => (i.id === invoiceId ? srvInv : i)),
-        orders: prev.orders.map((o) =>
-          o.id === srvInv.orderId ? { ...o, orderStatus: 'active' } : o
-        ),
+        orders:
+          ordersRes.success && ordersRes.data
+            ? ordersRes.data
+            : prev.orders.map((o) =>
+                o.id === srvInv.orderId ? { ...o, orderStatus: 'active' } : o
+              ),
         logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
       }))
       showToast(`Invoice #${srvInv.invoiceNumber} berstatus PAID & layanan aktif!`)
@@ -1031,12 +1041,24 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     if (!inv) {
       return errorResponse('Invoice tidak ditemukan.')
     }
+    if (inv.paymentStatus === 'paid') {
+      const dupMsg = `Invoice #${inv.invoiceNumber} sudah berstatus PAID sebelumnya (pencegahan verifikasi ganda).`
+      showToast(dupMsg, 'error')
+      return errorResponse(dupMsg)
+    }
+    const now = new Date()
     const paidAt = getNowTimestamp()
+    const activatedAt = now.toISOString().slice(0, 10)
+    const expDate = new Date(now.getTime())
+    expDate.setFullYear(expDate.getFullYear() + 1)
+    const expiresAt = expDate.toISOString().slice(0, 10)
     const updatedInv: InvoiceRecord = { ...inv, paymentStatus: 'paid', paidAt }
     setRevState((prev) => ({
       ...prev,
       invoices: prev.invoices.map((i) => (i.id === invoiceId ? updatedInv : i)),
-      orders: prev.orders.map((o) => (o.id === inv.orderId ? { ...o, orderStatus: 'active' } : o)),
+      orders: prev.orders.map((o) =>
+        o.id === inv.orderId ? { ...o, orderStatus: 'active', activatedAt, expiresAt } : o
+      ),
       logs: appendRevisionLog(
         prev,
         'payment',
@@ -1048,8 +1070,71 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     return okResponse('Invoice berhasil dikonfirmasi PAID.', updatedInv)
   }
 
-  function addPaymentMethod(pm: Omit<PaymentMethod, 'id'>): ApiResponse<PaymentMethod> {
-    const newPm: PaymentMethod = { ...pm, id: `pm-${Date.now()}` }
+  async function updateProfile(payload: {
+    name?: string
+    phone?: string
+    company?: string
+    address?: string
+    city?: string
+    postcode?: string
+    country?: string
+    currentPassword?: string
+    newPassword?: string
+  }): Promise<ApiResponse<UserAccount>> {
+    if (!currentUser) {
+      return errorResponse('Silakan login terlebih dahulu.')
+    }
+
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.auth.updateProfile(payload)
+      if (!res.success || !res.data) {
+        showToast(res.message, 'error')
+        return res
+      }
+      const updatedUser = res.data
+      setRevState((prev) => ({
+        ...prev,
+        users: prev.users.map((u) => (u.id === updatedUser.id ? updatedUser : u)),
+      }))
+      showToast(res.message)
+      return res
+    }
+
+    const updatedUser: UserAccount = {
+      ...currentUser,
+      name: payload.name?.trim() || currentUser.name,
+      phone: payload.phone?.trim() || currentUser.phone,
+      company: payload.company !== undefined ? payload.company.trim() || undefined : currentUser.company,
+      address: payload.address !== undefined ? payload.address.trim() || undefined : currentUser.address,
+      city: payload.city !== undefined ? payload.city.trim() || undefined : currentUser.city,
+      postcode: payload.postcode !== undefined ? payload.postcode.trim() || undefined : currentUser.postcode,
+      country: payload.country !== undefined ? payload.country.trim() || 'Indonesia' : currentUser.country,
+    }
+    setRevState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.id === updatedUser.id ? updatedUser : u)),
+    }))
+    showToast('Profil akun berhasil diperbarui.')
+    return okResponse('Profil akun berhasil diperbarui.', updatedUser)
+  }
+
+  async function addPaymentMethod(pm: Omit<PaymentMethod, 'id'>): Promise<ApiResponse<PaymentMethod>> {
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.portal.savePaymentChannel(pm)
+      if (!res.success || !res.data) {
+        showToast(res.message, 'error')
+        return res
+      }
+      const srvPm = res.data
+      setRevState((prev) => ({
+        ...prev,
+        paymentMethods: [...prev.paymentMethods, srvPm],
+      }))
+      showToast(`Kanal QRIS "${srvPm.name}" disimpan ke server.`)
+      return res
+    }
+
+    const newPm: PaymentMethod = { ...pm, id: `qris-${Date.now()}` }
     setRevState((prev) => ({
       ...prev,
       paymentMethods: [...prev.paymentMethods, newPm],
@@ -1059,28 +1144,93 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     return okResponse('Payment method added.', newPm)
   }
 
-  function togglePaymentMethod(pmId: string) {
+  async function updatePaymentMethod(pm: PaymentMethod): Promise<ApiResponse<PaymentMethod>> {
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.portal.savePaymentChannel(pm)
+      if (!res.success || !res.data) {
+        showToast(res.message, 'error')
+        return res
+      }
+      const srvPm = res.data
+      setRevState((prev) => ({
+        ...prev,
+        paymentMethods: prev.paymentMethods.map((p) => (p.id === srvPm.id ? srvPm : p)),
+      }))
+      showToast(`Kanal QRIS "${srvPm.name}" berhasil diperbarui.`)
+      return res
+    }
+
     setRevState((prev) => ({
       ...prev,
-      paymentMethods: prev.paymentMethods.map((p) => (p.id === pmId ? { ...p, active: !p.active } : p)),
+      paymentMethods: prev.paymentMethods.map((p) => (p.id === pm.id ? pm : p)),
+      logs: appendRevisionLog(prev, 'payment', 'UPDATE', `Kanal pembayaran "${pm.name}" diperbarui Admin`),
+    }))
+    showToast(`Kanal QRIS "${pm.name}" berhasil diperbarui.`)
+    return okResponse('Kanal pembayaran diperbarui.', pm)
+  }
+
+  async function togglePaymentMethod(pmId: string) {
+    const target = revState.paymentMethods.find((p) => p.id === pmId)
+    if (!target) return
+    const toggled: PaymentMethod = { ...target, active: !target.active }
+
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.portal.savePaymentChannel(toggled)
+      if (!res.success || !res.data) {
+        showToast(res.message, 'error')
+        return
+      }
+      const srvPm = res.data
+      setRevState((prev) => ({
+        ...prev,
+        paymentMethods: prev.paymentMethods.map((p) => (p.id === pmId ? srvPm : p)),
+      }))
+      showToast('Status kanal QRIS diperbarui.', 'info')
+      return
+    }
+
+    setRevState((prev) => ({
+      ...prev,
+      paymentMethods: prev.paymentMethods.map((p) => (p.id === pmId ? toggled : p)),
     }))
     showToast('Status metode pembayaran diubah.', 'info')
   }
 
-  function deletePaymentMethod(pmId: string) {
+  async function deletePaymentMethod(pmId: string) {
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.portal.deletePaymentChannel(pmId)
+      if (!res.success) {
+        showToast(res.message, 'error')
+        return
+      }
+    }
     setRevState((prev) => ({
       ...prev,
       paymentMethods: prev.paymentMethods.filter((p) => p.id !== pmId),
     }))
-    showToast('Metode pembayaran dihapus.', 'info')
+    showToast('Kanal pembayaran dihapus.', 'info')
   }
 
-  function addAnnouncement(payload: { title: string; body: string }) {
-    const tempId = `ann-${Date.now()}`
+  async function addAnnouncement(payload: { title: string; body: string }) {
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.content.createAnnouncement(payload)
+      if (!res.success || !res.data) {
+        showToast(res.message, 'error')
+        return
+      }
+      const srvAnn = res.data
+      setRevState((prev) => ({
+        ...prev,
+        announcements: [srvAnn, ...prev.announcements],
+      }))
+      showToast('Pengumuman dipublikasikan.')
+      return
+    }
+
     const item: AnnouncementItem = {
-      id: tempId,
+      id: `ann-${Date.now()}`,
       dateLabel: 'Nov 22nd',
-      monthGroup: 'September 2026',
+      monthGroup: 'Oktober 2026',
       title: payload.title,
       body: payload.body,
     }
@@ -1090,24 +1240,67 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
       logs: appendRevisionLog(prev, 'product', 'NEWS', `Announcement baru "${payload.title}" dipublikasikan`),
     }))
     showToast('Pengumuman dipublikasikan.')
-
-    if (isBackendApiEnabled()) {
-      void hostunerBackendApi.content.createAnnouncement(payload).then((res) => {
-        if (res.success && res.data) {
-          const srvAnn = res.data
-          setRevState((prev) => ({
-            ...prev,
-            announcements: prev.announcements.map((a) => (a.id === tempId ? srvAnn : a)),
-          }))
-        }
-      })
-    }
   }
 
-  function addKbArticle(payload: { categorySlug: 'hosting' | 'vps'; title: string; content: string }) {
-    const tempId = `kb-${Date.now()}`
+  async function updateAnnouncement(id: string, payload: { title: string; body: string }) {
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.content.updateAnnouncement(id, payload)
+      if (!res.success || !res.data) {
+        showToast(res.message, 'error')
+        return
+      }
+      const srvAnn = res.data
+      setRevState((prev) => ({
+        ...prev,
+        announcements: prev.announcements.map((a) => (a.id === id ? srvAnn : a)),
+      }))
+      showToast('Pengumuman berhasil diperbarui.')
+      return
+    }
+
+    setRevState((prev) => ({
+      ...prev,
+      announcements: prev.announcements.map((a) =>
+        a.id === id ? { ...a, title: payload.title, body: payload.body } : a
+      ),
+      logs: appendRevisionLog(prev, 'product', 'UPDATE', `Pengumuman "${payload.title}" diperbarui Admin`),
+    }))
+    showToast('Pengumuman berhasil diperbarui.')
+  }
+
+  async function deleteAnnouncement(id: string) {
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.content.deleteAnnouncement(id)
+      if (!res.success) {
+        showToast(res.message, 'error')
+        return
+      }
+    }
+    setRevState((prev) => ({
+      ...prev,
+      announcements: prev.announcements.filter((a) => a.id !== id),
+    }))
+    showToast('Pengumuman berhasil dihapus.', 'info')
+  }
+
+  async function addKbArticle(payload: { categorySlug: 'hosting' | 'vps'; title: string; content: string }) {
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.content.createKbArticle(payload)
+      if (!res.success || !res.data) {
+        showToast(res.message, 'error')
+        return
+      }
+      const srvKb = res.data
+      setRevState((prev) => ({
+        ...prev,
+        kbArticles: [srvKb, ...prev.kbArticles],
+      }))
+      showToast('Artikel Knowledgebase diterbitkan.')
+      return
+    }
+
     const item: KnowledgebaseArticle = {
-      id: tempId,
+      id: `kb-${Date.now()}`,
       slug: payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       categorySlug: payload.categorySlug,
       categoryLabel: payload.categorySlug === 'hosting' ? 'Hosting' : 'VPS',
@@ -1115,7 +1308,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
       snippet: payload.content.slice(0, 96) + '...',
       content: payload.content,
       views: 1,
-      updatedAt: '2026-11-22',
+      updatedAt: new Date().toISOString().slice(0, 10),
     }
     setRevState((prev) => ({
       ...prev,
@@ -1123,18 +1316,59 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
       logs: appendRevisionLog(prev, 'product', 'ARTICLE', `Artikel KB "${payload.title}" diterbitkan`),
     }))
     showToast('Artikel Knowledgebase diterbitkan.')
+  }
 
+  async function updateKbArticle(
+    id: string,
+    payload: { categorySlug: 'hosting' | 'vps'; title: string; content: string }
+  ) {
     if (isBackendApiEnabled()) {
-      void hostunerBackendApi.content.createKbArticle(payload).then((res) => {
-        if (res.success && res.data) {
-          const srvKb = res.data
-          setRevState((prev) => ({
-            ...prev,
-            kbArticles: prev.kbArticles.map((k) => (k.id === tempId ? srvKb : k)),
-          }))
-        }
-      })
+      const res = await hostunerBackendApi.content.updateKbArticle(id, payload)
+      if (!res.success || !res.data) {
+        showToast(res.message, 'error')
+        return
+      }
+      const srvKb = res.data
+      setRevState((prev) => ({
+        ...prev,
+        kbArticles: prev.kbArticles.map((k) => (k.id === id ? srvKb : k)),
+      }))
+      showToast('Artikel Knowledgebase berhasil diperbarui.')
+      return
     }
+
+    setRevState((prev) => ({
+      ...prev,
+      kbArticles: prev.kbArticles.map((k) =>
+        k.id === id
+          ? {
+              ...k,
+              categorySlug: payload.categorySlug,
+              categoryLabel: payload.categorySlug === 'hosting' ? 'Hosting' : 'VPS',
+              title: payload.title,
+              snippet: payload.content.slice(0, 96) + '...',
+              content: payload.content,
+              updatedAt: new Date().toISOString().slice(0, 10),
+            }
+          : k
+      ),
+    }))
+    showToast('Artikel Knowledgebase berhasil diperbarui.')
+  }
+
+  async function deleteKbArticle(id: string) {
+    if (isBackendApiEnabled()) {
+      const res = await hostunerBackendApi.content.deleteKbArticle(id)
+      if (!res.success) {
+        showToast(res.message, 'error')
+        return
+      }
+    }
+    setRevState((prev) => ({
+      ...prev,
+      kbArticles: prev.kbArticles.filter((k) => k.id !== id),
+    }))
+    showToast('Artikel Knowledgebase berhasil dihapus.', 'info')
   }
 
   function resetDemoData() {
@@ -1182,6 +1416,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         registerCustomer,
         verifyEmailToken,
         resendVerificationEmail,
+        updateProfile,
         logoutUser,
         addToCart,
         updateCartItemCycle,
@@ -1194,10 +1429,15 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         deleteUser,
         markInvoicePaid,
         addPaymentMethod,
+        updatePaymentMethod,
         togglePaymentMethod,
         deletePaymentMethod,
         addAnnouncement,
+        updateAnnouncement,
+        deleteAnnouncement,
         addKbArticle,
+        updateKbArticle,
+        deleteKbArticle,
         resetDemoData,
       }}
     >

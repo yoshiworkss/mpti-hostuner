@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 import { createApp } from '../src/app.js'
 import { closeDb, getDb } from '../src/config/db.js'
-import { assertProductionEnvSecurity } from '../src/config/env.js'
+import { assertProductionEnvSecurity, BACKEND_ROOT } from '../src/config/env.js'
 import { runSeed } from '../src/db/seed.js'
+import { createRateLimiter } from '../src/middleware/security.js'
+import { escapeHtml } from '../src/services/emailService.js'
 
 /**
  * End-to-End Automated Test Suite for Hostuner-25 Backend REST API.
@@ -28,13 +32,14 @@ async function runAllTests() {
     console.log(`  [PASS #${String(passed).padStart(2, '0')}] ${label}`)
   }
 
-  async function request(path, { method = 'GET', body, cookie, origin } = {}) {
+  async function request(path, { method = 'GET', body, cookie, origin, referer, raw = false } = {}) {
     const headers = {}
     if (body !== undefined && !(body instanceof FormData)) {
       headers['Content-Type'] = 'application/json'
     }
     if (cookie) headers['Cookie'] = cookie
     if (origin) headers['Origin'] = origin
+    if (referer) headers['Referer'] = referer
 
     const res = await fetch(`${BASE}${path}`, {
       method,
@@ -49,6 +54,10 @@ async function runAllTests() {
 
     const setCookieHeader = res.headers.get('set-cookie') || ''
     const cookiePair = setCookieHeader ? setCookieHeader.split(';')[0] : null
+    if (raw) {
+      const buffer = Buffer.from(await res.arrayBuffer())
+      return { status: res.status, headers: res.headers, cookie: cookiePair, buffer, json: null }
+    }
     const json = await res.json().catch(() => null)
     return { status: res.status, headers: res.headers, cookie: cookiePair, json }
   }
@@ -444,7 +453,27 @@ async function runAllTests() {
       })
       assert.equal(budiCreateTicket.status, 201)
       assert.equal(budiCreateTicket.json.data.userEmail, 'budi@sman1solo.sch.id')
+      assert.equal(budiCreateTicket.json.data.hasAttachment, true)
+      assert.ok(budiCreateTicket.json.data.attachmentUrl)
       recordPass('POST /api/tickets (multipart/form-data file upload) creates ticket for authenticated customer -> 201')
+
+      // Authenticated Ticket Attachment Isolation (BE-04 / NF-02.8)
+      const ticketNumericId = budiCreateTicket.json.data.numericId
+      const guestAttach = await request(`/tickets/${ticketNumericId}/attachment`, { raw: true })
+      assert.equal(guestAttach.status, 401)
+      const sitiAttach = await request(`/tickets/${ticketNumericId}/attachment`, {
+        cookie: sitiCookie,
+        raw: true,
+      })
+      assert.equal(sitiAttach.status, 403)
+      const budiAttach = await request(`/tickets/${ticketNumericId}/attachment`, {
+        cookie: budiCookie,
+        raw: true,
+      })
+      assert.equal(budiAttach.status, 200)
+      assert.equal(budiAttach.headers.get('content-type'), 'image/png')
+      assert.equal(budiAttach.buffer[0], 0x89)
+      recordPass('GET /api/tickets/:id/attachment enforces 401 Guest, 403 Other User, 200 Owner (image/png)')
     }
 
     // 7. Admin Portal Guard, CRUD Product, CRUD User, Self-Delete Guard & UC-08 Atomic Confirm Paid
@@ -572,7 +601,45 @@ async function runAllTests() {
       const seedOrder101 = budiOrdersAfterPay.json.data.find((o) => o.id === 101)
       assert.ok(seedOrder101)
       assert.equal(seedOrder101.orderStatus, 'active')
-      recordPass('PATCH /api/admin/invoices/1/pay (UC-08) atomically updates invoice->paid & order->active -> 200')
+      assert.ok(seedOrder101.activatedAt && /^\d{4}-\d{2}-\d{2}$/.test(seedOrder101.activatedAt))
+      assert.ok(seedOrder101.expiresAt && /^\d{4}-\d{2}-\d{2}$/.test(seedOrder101.expiresAt))
+      recordPass('PATCH /api/admin/invoices/1/pay (UC-08) atomically updates invoice->paid & order->active with activatedAt/expiresAt -> 200')
+
+      // RF-17.4 Anti Double-Verification Guard -> 409 Conflict
+      const doublePayAttempt = await request('/admin/invoices/1/pay', {
+        method: 'PATCH',
+        cookie: adminCookie,
+      })
+      assert.equal(doublePayAttempt.status, 409)
+      recordPass('PATCH /api/admin/invoices/1/pay rejects double-verification on already PAID invoice (RF-17.4) -> 409')
+
+      // RF-19.2 Invoice Date Range Filtering & Sorting
+      const filteredInv = await request('/admin/invoices?from=2020-01-01&to=2035-12-31&sort=amount_desc', {
+        cookie: adminCookie,
+      })
+      assert.equal(filteredInv.status, 200)
+      assert.ok(filteredInv.json.data.length >= 2)
+      assert.ok(
+        filteredInv.json.data[0].breakdown.totalDueIdr >= filteredInv.json.data[1].breakdown.totalDueIdr
+      )
+      const emptyDateInv = await request('/admin/invoices?from=2099-01-01&to=2099-12-31', {
+        cookie: adminCookie,
+      })
+      assert.equal(emptyDateInv.status, 200)
+      assert.equal(emptyDateInv.json.data.length, 0)
+      recordPass('GET /api/admin/invoices supports ?from=&to=&sort=amount_desc date filtering & sorting (RF-19.2) -> 200')
+
+      // Admin can also inspect Customer ticket payment attachment (RF-17 / NF-02.8)
+      const budiTicketsForAdmin = await request('/tickets/me', { cookie: adminCookie })
+      const ticketWithFile = budiTicketsForAdmin.json.data.find((t) => t.hasAttachment)
+      assert.ok(ticketWithFile)
+      const adminAttach = await request(`/tickets/${ticketWithFile.numericId}/attachment`, {
+        cookie: adminCookie,
+        raw: true,
+      })
+      assert.equal(adminAttach.status, 200)
+      assert.equal(adminAttach.headers.get('content-type'), 'image/png')
+      recordPass('GET /api/tickets/:id/attachment allows Admin to inspect customer payment proof -> 200')
 
       // 36. Full E2E Smoke Flow (Wrong password -> Register -> Logout -> Incognito Re-login -> Checkout -> 403 Other User -> Admin Confirm PAID -> Remote Invoice PAID & Order Active)
       const smokeWrongLogin = await request('/auth/login', {
@@ -689,6 +756,318 @@ async function runAllTests() {
       assert.equal(rakaOrdersAfterPay.status, 200)
       assert.equal(rakaOrdersAfterPay.json.data[0].orderStatus, 'active')
       recordPass('Full E2E Smoke Flow (401 rollback -> Register -> Incognito Re-login -> Checkout QRIS -> 403 Ownership -> Admin UC-08 PAID -> Remote Invoice PAID & Order Active)')
+    }
+
+    // 8. Security Hardening (X-Powered-By, Security Headers, XSS Escape, CSRF Origin Guard, Rate Limiter)
+    {
+      const secRes = await request('/health', { origin: 'https://hostuner.yoshiworks.web.id' })
+      assert.equal(secRes.status, 200)
+      assert.equal(secRes.headers.get('x-powered-by'), null)
+      assert.equal(secRes.headers.get('x-content-type-options'), 'nosniff')
+      assert.equal(secRes.headers.get('x-frame-options'), 'DENY')
+      assert.ok(secRes.headers.get('content-security-policy'))
+      assert.equal(secRes.headers.get('access-control-allow-origin'), 'https://hostuner.yoshiworks.web.id')
+      recordPass('Security Headers: X-Powered-By removed, nosniff/DENY/CSP set, hostuner.yoshiworks.web.id CORS allowed')
+
+      // XSS escapeHtml check (NF-02.4)
+      const escaped = escapeHtml(`<script>alert("xss")</script> & 'test'`)
+      assert.equal(escaped, '&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &#39;test&#39;')
+      recordPass('XSS Sanitization: emailService.escapeHtml encodes dangerous HTML characters (NF-02.4)')
+
+      // CSRF Origin/Referer Guard on state-changing routes (NF-02.6)
+      const csrfBadOrigin = await request('/contact', {
+        method: 'POST',
+        origin: 'https://evil-csrf-site.example.com',
+        body: { name: 'Attacker', email: 'a@b.com', subject: 'CSRF', message: 'Forged POST' },
+      })
+      assert.equal(csrfBadOrigin.status, 403)
+
+      const csrfBadReferer = await request('/contact', {
+        method: 'POST',
+        referer: 'https://evil-csrf-site.example.com/phish.html',
+        body: { name: 'Attacker', email: 'a@b.com', subject: 'CSRF', message: 'Forged Referer' },
+      })
+      assert.equal(csrfBadReferer.status, 403)
+      recordPass('CSRF Guard (NF-02.6): Rejects untrusted Origin & Referer on state-changing POST -> 403')
+
+      // Sliding-window Rate Limiter unit verification
+      const limiter = createRateLimiter({ windowMs: 10_000, maxRequests: 2, keyPrefix: 'unit' })
+      let nextCalls = 0
+      let blockedStatus = null
+      let retryHeader = null
+      const mockReq = { ip: '127.0.0.99' }
+      const mockRes = {
+        setHeader(k, v) {
+          if (k === 'Retry-After') retryHeader = v
+        },
+        status(code) {
+          blockedStatus = code
+          return { json: () => {} }
+        },
+      }
+      limiter(mockReq, mockRes, () => { nextCalls += 1 })
+      limiter(mockReq, mockRes, () => { nextCalls += 1 })
+      limiter(mockReq, mockRes, () => { nextCalls += 1 })
+      assert.equal(nextCalls, 2)
+      assert.equal(blockedStatus, 429)
+      assert.ok(retryHeader)
+      recordPass('Rate Limiter: Sliding-window middleware returns HTTP 429 + Retry-After upon exceeding quota')
+    }
+
+    // 9. Customer Profile Update & Password Change (BE-03 / RF-04.1)
+    {
+      const guestPutMe = await request('/auth/me', {
+        method: 'PUT',
+        body: { name: 'Anonymous' },
+      })
+      assert.equal(guestPutMe.status, 401)
+
+      const updateProfile = await request('/auth/me', {
+        method: 'PUT',
+        cookie: budiCookie,
+        body: {
+          name: 'Budi Santoso, S.Pd.',
+          phone: '081226008899',
+          company: 'SMA Negeri 1 Surakarta (Updated)',
+          city: 'Surakarta',
+        },
+      })
+      assert.equal(updateProfile.status, 200)
+      assert.equal(updateProfile.json.data.name, 'Budi Santoso, S.Pd.')
+      assert.equal(updateProfile.json.data.phone, '081226008899')
+
+      const wrongCurPw = await request('/auth/me', {
+        method: 'PUT',
+        cookie: budiCookie,
+        body: {
+          currentPassword: 'WrongOldPassword!',
+          newPassword: 'NewPassword2026!',
+        },
+      })
+      assert.equal(wrongCurPw.status, 422)
+
+      const changePwOk = await request('/auth/me', {
+        method: 'PUT',
+        cookie: budiCookie,
+        body: {
+          currentPassword: 'Hostuner25!',
+          newPassword: 'NewPassword2026!',
+        },
+      })
+      assert.equal(changePwOk.status, 200)
+
+      const loginWithNewPw = await request('/auth/login', {
+        method: 'POST',
+        body: { email: 'budi@sman1solo.sch.id', password: 'NewPassword2026!' },
+      })
+      assert.equal(loginWithNewPw.status, 200)
+      budiCookie = loginWithNewPw.cookie
+      recordPass('PUT /api/auth/me updates profile, validates currentPassword, and changes password (RF-04.1) -> 200 / 422')
+    }
+
+    // 10. Admin Full Content CRUD — Announcements & Knowledgebase (RF-25.3, RF-25.4)
+    {
+      const createAnn = await request('/admin/announcements', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: {
+          title: 'Pemeliharaan Node IIX Solo',
+          body: 'Jadwal pemeliharaan rutin node IIX Surakarta pukul 02.00 WIB selama 15 menit.',
+          dateLabel: 'Nov 30th',
+          monthGroup: 'November 2026',
+        },
+      })
+      assert.equal(createAnn.status, 201)
+      const annId = createAnn.json.data.id
+
+      const updateAnn = await request(`/admin/announcements/${annId}`, {
+        method: 'PUT',
+        cookie: adminCookie,
+        body: {
+          title: 'Pemeliharaan Node IIX Solo (Selesai)',
+          body: 'Pemeliharaan rutin node IIX Surakarta telah selesai dengan normal.',
+        },
+      })
+      assert.equal(updateAnn.status, 200)
+      assert.equal(updateAnn.json.data.title, 'Pemeliharaan Node IIX Solo (Selesai)')
+
+      const delAnn = await request(`/admin/announcements/${annId}`, {
+        method: 'DELETE',
+        cookie: adminCookie,
+      })
+      assert.equal(delAnn.status, 200)
+      recordPass('POST / PUT / DELETE /api/admin/announcements full CRUD lifecycle (RF-25.3) -> 201 / 200')
+
+      const createKb = await request('/admin/kb', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: {
+          categorySlug: 'vps',
+          title: 'Konfigurasi Firewall UFW Proxmox VPS',
+          content: 'Aktifkan port 22, 80, dan 443 melalui perintah ufw allow sebelum menjalankan ufw enable.',
+        },
+      })
+      assert.equal(createKb.status, 201)
+      const kbId = createKb.json.data.id
+
+      const updateKb = await request(`/admin/kb/${kbId}`, {
+        method: 'PUT',
+        cookie: adminCookie,
+        body: {
+          categorySlug: 'vps',
+          title: 'Konfigurasi Firewall UFW Proxmox VPS (Revisi)',
+          content: 'Pastikan akses SSH diizinkan terlebih dahulu agar sesi VPS tidak terputus saat firewall diaktifkan.',
+        },
+      })
+      assert.equal(updateKb.status, 200)
+      assert.equal(updateKb.json.data.title, 'Konfigurasi Firewall UFW Proxmox VPS (Revisi)')
+
+      const delKb = await request(`/admin/kb/${kbId}`, {
+        method: 'DELETE',
+        cookie: adminCookie,
+      })
+      assert.equal(delKb.status, 200)
+      recordPass('POST / PUT / DELETE /api/admin/kb full CRUD lifecycle (RF-25.4) -> 201 / 200')
+    }
+
+    // 11. Full 16-Entity ERD Coverage: E-12 Downloads, E-13 Network Status, E-14 Payment Channels, E-15/E-16 Affiliates
+    {
+      // Verify SQLite schema contains all 16 ERD tables
+      const tables = getDb()
+        .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
+        .all()
+      assert.equal(tables.length, 16, `Expected 16 ERD tables, got ${tables.length}`)
+      recordPass('SQLite 3NF Schema Verification: All 16 ERD tables (E-01 through E-16) exist')
+
+      // E-12: Downloads + Real PDF Binary Stream (RF-23.2)
+      const dlList = await request('/downloads')
+      assert.equal(dlList.status, 200)
+      assert.ok(dlList.json.data.length >= 3)
+
+      const pdfRes = await request('/downloads/dl-1/file', { raw: true })
+      assert.equal(pdfRes.status, 200)
+      assert.equal(pdfRes.headers.get('content-type'), 'application/pdf')
+      assert.ok(pdfRes.buffer.subarray(0, 8).toString('utf-8').startsWith('%PDF-1.4'))
+
+      const adminAddDl = await request('/admin/downloads', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: {
+          fileName: 'Panduan-Backup-SQLite.pdf',
+          description: 'Panduan lengkap backup harian database SQLite.',
+          fileSize: '920 KB',
+          categorySlug: 'manuals',
+        },
+      })
+      assert.equal(adminAddDl.status, 201)
+      const adminDelDl = await request(`/admin/downloads/${adminAddDl.json.data.id}`, {
+        method: 'DELETE',
+        cookie: adminCookie,
+      })
+      assert.equal(adminDelDl.status, 200)
+      recordPass('E-12 Downloads: GET /api/downloads, real %PDF-1.4 binary stream (/file), & Admin Create/Delete -> 200/201')
+
+      // E-13: Public Network Status (NF-03.5) + Admin Node Update
+      const guestNetStatus = await request('/network-status')
+      assert.equal(guestNetStatus.status, 200)
+      assert.equal(guestNetStatus.json.data.length, 4)
+
+      const adminUpdateNode = await request('/admin/network-status/srv-1', {
+        method: 'PUT',
+        cookie: adminCookie,
+        body: { httpStatus: 'Online', uptime: '99.99%', loadNote: 'Load average 0.30 — Optimal' },
+      })
+      assert.equal(adminUpdateNode.status, 200)
+      assert.equal(adminUpdateNode.json.data.uptime, '99.99%')
+      recordPass('E-13 Network Status: Public Guest access (NF-03.5) & Admin PUT node update -> 200')
+
+      // E-14: Payment Channels (Strictly QRIS Statis Only)
+      const channels = await request('/payment-channels')
+      assert.equal(channels.status, 200)
+      assert.ok(channels.json.data.some((c) => c.id === 'qris-statis'))
+
+      const rejectBankChannel = await request('/admin/payment-channels', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: {
+          name: 'Transfer Bank BCA',
+          accountNumber: '1234567890',
+          accountHolder: 'PT Hostuner',
+        },
+      })
+      assert.equal(rejectBankChannel.status, 422)
+
+      const addQrisChannel = await request('/admin/payment-channels', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: {
+          name: 'QRIS Statis Cadangan — Hostuner Cabang Solo',
+          accountNumber: 'ID1026000099999',
+          accountHolder: 'PT Hostuner Webhosting Indonesia',
+          verificationType: 'QRIS Statis + Kode Unik Rp 128',
+        },
+      })
+      assert.equal(addQrisChannel.status, 201)
+      const qrisChanId = addQrisChannel.json.data.id
+
+      const editQrisChannel = await request(`/admin/payment-channels/${qrisChanId}`, {
+        method: 'PUT',
+        cookie: adminCookie,
+        body: {
+          name: 'QRIS Statis Cadangan — Solo Updated',
+          accountNumber: 'ID1026000099999',
+          accountHolder: 'PT Hostuner Webhosting Indonesia',
+        },
+      })
+      assert.equal(editQrisChannel.status, 200)
+      assert.equal(editQrisChannel.json.data.name, 'QRIS Statis Cadangan — Solo Updated')
+
+      const delPrimaryChannel = await request('/admin/payment-channels/qris-statis', {
+        method: 'DELETE',
+        cookie: adminCookie,
+      })
+      assert.equal(delPrimaryChannel.status, 400)
+
+      const delSecondaryChannel = await request(`/admin/payment-channels/${qrisChanId}`, {
+        method: 'DELETE',
+        cookie: adminCookie,
+      })
+      assert.equal(delSecondaryChannel.status, 200)
+      recordPass('E-14 Payment Channels: QRIS-only policy (422 bank), primary delete guard (400), & CRUD -> 200/201')
+
+      // E-15 & E-16: Affiliates (Auth-gated + Withdrawal Persistence + Duplicate 409)
+      const guestAff = await request('/affiliates')
+      assert.equal(guestAff.status, 401)
+
+      const budiAff = await request('/affiliates', { cookie: budiCookie })
+      assert.equal(budiAff.status, 200)
+      assert.equal(budiAff.json.data.referralCode, 'HOSTUNER-AFF-108')
+      assert.ok(budiAff.json.data.availableBalanceIdr > 0)
+      assert.ok(budiAff.json.data.commissions.length >= 2)
+
+      const withdrawOk = await request('/affiliates/withdraw', {
+        method: 'POST',
+        cookie: budiCookie,
+      })
+      assert.equal(withdrawOk.status, 200)
+      assert.equal(withdrawOk.json.data.withdrawalStatus, 'requested')
+
+      const withdrawDup = await request('/affiliates/withdraw', {
+        method: 'POST',
+        cookie: budiCookie,
+      })
+      assert.equal(withdrawDup.status, 409)
+      recordPass('E-15/E-16 Affiliates: Auth guard (401), live DB referral/commissions, & withdraw persistence (200 / 409 dup)')
+    }
+
+    // Cleanup any temporary proof-*.png files uploaded during the test run
+    const uploadsDir = path.join(BACKEND_ROOT, 'uploads')
+    if (fs.existsSync(uploadsDir)) {
+      for (const file of fs.readdirSync(uploadsDir)) {
+        if (file.startsWith('proof-')) {
+          fs.unlinkSync(path.join(uploadsDir, file))
+        }
+      }
     }
 
     // Re-seed clean state after tests so database is left in pristine initial state

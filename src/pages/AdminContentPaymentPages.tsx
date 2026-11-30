@@ -4,22 +4,61 @@ import { AdminAccessGuard } from '../components/admin/AdminAccessGuard'
 import { FigmaIcon } from '../components/icons/FigmaIcon'
 import { ConfirmModal, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
-import type { InvoiceRecord, PaymentMethod } from '../types/hostuner'
+import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
+import type { AnnouncementItem, InvoiceRecord, KnowledgebaseArticle, PaymentMethod } from '../types/hostuner'
 
 /**
- * Figma V6 Screen 44 — CRUD News & Artikel (`/admin/content`, UC-07)
+ * Figma V6 Screen 44 — CRUD News & Artikel (`/admin/content`, UC-07, RF-25.3, RF-25.4)
  */
 export function AdminContentPage() {
-  const { state, addAnnouncement, addKbArticle } = useHostuner()
+  const {
+    state,
+    addAnnouncement,
+    updateAnnouncement,
+    deleteAnnouncement,
+    addKbArticle,
+    updateKbArticle,
+    deleteKbArticle,
+  } = useHostuner()
 
   const [contentType, setContentType] = useState<'announcement' | 'kb'>('announcement')
   const [kbCategory, setKbCategory] = useState<'hosting' | 'vps'>('hosting')
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [activeTab, setActiveTab] = useState<'announcements' | 'kb' | 'downloads'>('announcements')
+  const [itemToDelete, setItemToDelete] = useState<{ type: 'announcement' | 'kb'; id: string; title: string } | null>(
+    null
+  )
 
-  function handlePublish(e: FormEvent) {
+  function handleStartEditAnnouncement(ann: AnnouncementItem) {
+    setContentType('announcement')
+    setEditingId(ann.id)
+    setTitle(ann.title)
+    setBody(ann.body)
+    setErrors({})
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function handleStartEditKb(art: KnowledgebaseArticle) {
+    setContentType('kb')
+    setKbCategory(art.categorySlug)
+    setEditingId(art.id)
+    setTitle(art.title)
+    setBody(art.content)
+    setErrors({})
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function handleCancelEdit() {
+    setEditingId(null)
+    setTitle('')
+    setBody('')
+    setErrors({})
+  }
+
+  async function handlePublish(e: FormEvent) {
     e.preventDefault()
     const nextErrors: Record<string, string> = {}
 
@@ -36,13 +75,22 @@ export function AdminContentPage() {
     }
 
     if (contentType === 'announcement') {
-      addAnnouncement({ title: title.trim(), body: body.trim() })
+      if (editingId) {
+        await updateAnnouncement(editingId, { title: title.trim(), body: body.trim() })
+      } else {
+        await addAnnouncement({ title: title.trim(), body: body.trim() })
+      }
       setActiveTab('announcements')
     } else {
-      addKbArticle({ categorySlug: kbCategory, title: title.trim(), content: body.trim() })
+      if (editingId) {
+        await updateKbArticle(editingId, { categorySlug: kbCategory, title: title.trim(), content: body.trim() })
+      } else {
+        await addKbArticle({ categorySlug: kbCategory, title: title.trim(), content: body.trim() })
+      }
       setActiveTab('kb')
     }
 
+    setEditingId(null)
     setTitle('')
     setBody('')
     setErrors({})
@@ -71,7 +119,9 @@ export function AdminContentPage() {
           className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft"
         >
           <h2 className="text-[17px] font-bold text-teal">
-            + Publikasikan News / Artikel Knowledgebase Baru
+            {editingId
+              ? `Edit ${contentType === 'announcement' ? 'Announcement' : 'Artikel Knowledgebase'}`
+              : '+ Publikasikan News / Artikel Knowledgebase Baru'}
           </h2>
           <p className="mt-1 text-[12px] text-teal-muted">
             Pilih tipe publikasi dan lengkapi judul beserta isi konten.
@@ -155,13 +205,24 @@ export function AdminContentPage() {
             </div>
           </div>
 
-          <div className="mt-5">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="submit"
               className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
             >
-              + Publikasikan {contentType === 'announcement' ? 'Announcement' : 'Artikel Knowledgebase'}
+              {editingId
+                ? `Simpan Perubahan ${contentType === 'announcement' ? 'Announcement' : 'Artikel KB'}`
+                : `+ Publikasikan ${contentType === 'announcement' ? 'Announcement' : 'Artikel Knowledgebase'}`}
             </button>
+            {editingId && (
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="rounded-full border border-border-soft bg-blush px-5 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon"
+              >
+                Batal Edit
+              </button>
+            )}
           </div>
         </form>
 
@@ -222,12 +283,28 @@ export function AdminContentPage() {
                     </div>
                     <p className="line-clamp-2 text-[12px] text-teal-muted">{ann.body}</p>
                   </div>
-                  <Link
-                    to="/announcements"
-                    className="shrink-0 rounded-full border border-border-soft bg-white px-4 py-1.5 text-[12px] font-semibold text-teal hover:border-salmon"
-                  >
-                    Lihat di Situs →
-                  </Link>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditAnnouncement(ann)}
+                      className="rounded-full border border-teal/30 bg-white px-3.5 py-1.5 text-[12px] font-semibold text-teal hover:bg-mint-strip"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setItemToDelete({ type: 'announcement', id: ann.id, title: ann.title })}
+                      className="rounded-full border border-salmon bg-salmon-tint px-3.5 py-1.5 text-[12px] font-semibold text-coral hover:bg-coral hover:text-white"
+                    >
+                      Hapus
+                    </button>
+                    <Link
+                      to="/announcements"
+                      className="rounded-full border border-border-soft bg-white px-3.5 py-1.5 text-[12px] font-semibold text-teal hover:border-salmon"
+                    >
+                      Lihat →
+                    </Link>
+                  </div>
                 </article>
               ))}
 
@@ -248,12 +325,28 @@ export function AdminContentPage() {
                       {art.snippet} · {art.views} tayangan · Diperbarui {art.updatedAt}
                     </p>
                   </div>
-                  <Link
-                    to={`/knowledgebase/article/${art.slug}`}
-                    className="shrink-0 rounded-full border border-border-soft bg-white px-4 py-1.5 text-[12px] font-semibold text-teal hover:border-salmon"
-                  >
-                    Buka Artikel →
-                  </Link>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditKb(art)}
+                      className="rounded-full border border-teal/30 bg-white px-3.5 py-1.5 text-[12px] font-semibold text-teal hover:bg-mint-strip"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setItemToDelete({ type: 'kb', id: art.id, title: art.title })}
+                      className="rounded-full border border-salmon bg-salmon-tint px-3.5 py-1.5 text-[12px] font-semibold text-coral hover:bg-coral hover:text-white"
+                    >
+                      Hapus
+                    </button>
+                    <Link
+                      to={`/knowledgebase/article/${art.slug}`}
+                      className="rounded-full border border-border-soft bg-white px-3.5 py-1.5 text-[12px] font-semibold text-teal hover:border-salmon"
+                    >
+                      Buka →
+                    </Link>
+                  </div>
                 </article>
               ))}
 
@@ -285,30 +378,80 @@ export function AdminContentPage() {
           </div>
         </section>
       </div>
+
+      <ConfirmModal
+        open={Boolean(itemToDelete)}
+        title={`Hapus Konten "${itemToDelete?.title ?? ''}"?`}
+        description="Konten yang dihapus tidak akan lagi tampil pada halaman publik Hostuner."
+        confirmLabel="Hapus Konten"
+        cancelLabel="Batal"
+        tone="coral"
+        onCancel={() => setItemToDelete(null)}
+        onConfirm={() => {
+          if (itemToDelete) {
+            if (itemToDelete.type === 'announcement') {
+              void deleteAnnouncement(itemToDelete.id)
+            } else {
+              void deleteKbArticle(itemToDelete.id)
+            }
+          }
+          setItemToDelete(null)
+        }}
+      />
     </AdminAccessGuard>
   )
 }
 
 /**
  * Figma V6 Screen 45 adapted to Q1 & Q2 (Static QRIS Only + Kode Unik Rp 128)
- * plus live UC-08 Invoice Payment Verification (`/admin/payments`).
+ * plus live UC-08 Invoice Payment Verification (`/admin/payments`), date range filtering & sorting (RF-19.2),
+ * authenticated ticket proof preview (RF-17 / NF-02.8), and QRIS channel Edit/CRUD (RF-26.1).
  */
 export function AdminPaymentsPage() {
-  const { state, formatPrice, addPaymentMethod, togglePaymentMethod, deletePaymentMethod, markInvoicePaid } =
-    useHostuner()
+  const {
+    state,
+    formatPrice,
+    addPaymentMethod,
+    updatePaymentMethod,
+    togglePaymentMethod,
+    deletePaymentMethod,
+    markInvoicePaid,
+  } = useHostuner()
 
+  const [editingChannelId, setEditingChannelId] = useState<string | null>(null)
   const [channelName, setChannelName] = useState('')
   const [nmid, setNmid] = useState('')
   const [merchantName, setMerchantName] = useState('PT Hostuner Webhosting Indonesia')
   const [verificationNote, setVerificationNote] = useState('QRIS Statis + Kode Unik Rp 128')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [invoiceFilter, setInvoiceFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [invoiceSort, setInvoiceSort] = useState<'newest' | 'oldest' | 'amount_desc' | 'amount_asc'>('newest')
   const [pmToDelete, setPmToDelete] = useState<PaymentMethod | null>(null)
   const [invoiceToConfirm, setInvoiceToConfirm] = useState<InvoiceRecord | null>(null)
 
   const activeCount = state.paymentMethods.filter((pm) => pm.active).length
 
-  function handleAddQrisChannel(e: FormEvent) {
+  function handleStartEditChannel(pm: PaymentMethod) {
+    setEditingChannelId(pm.id)
+    setChannelName(pm.name)
+    setNmid(pm.accountNumber)
+    setMerchantName(pm.accountHolder)
+    setVerificationNote(pm.verificationType)
+    setErrors({})
+  }
+
+  function handleCancelEditChannel() {
+    setEditingChannelId(null)
+    setChannelName('')
+    setNmid('')
+    setMerchantName('PT Hostuner Webhosting Indonesia')
+    setVerificationNote('QRIS Statis + Kode Unik Rp 128')
+    setErrors({})
+  }
+
+  async function handleSaveQrisChannel(e: FormEvent) {
     e.preventDefault()
     const nextErrors: Record<string, string> = {}
 
@@ -327,24 +470,46 @@ export function AdminPaymentsPage() {
       return
     }
 
-    addPaymentMethod({
-      name: channelName.trim(),
-      accountNumber: nmid.trim(),
-      accountHolder: merchantName.trim(),
-      verificationType: verificationNote.trim() || 'QRIS Statis + Kode Unik Rp 128',
-      active: true,
-    })
+    if (editingChannelId) {
+      const existing = state.paymentMethods.find((p) => p.id === editingChannelId)
+      const res = await updatePaymentMethod({
+        id: editingChannelId,
+        name: channelName.trim(),
+        accountNumber: nmid.trim(),
+        accountHolder: merchantName.trim(),
+        verificationType: verificationNote.trim() || 'QRIS Statis + Kode Unik Rp 128',
+        active: existing ? existing.active : true,
+      })
+      if (!res.success) return
+    } else {
+      const res = await addPaymentMethod({
+        name: channelName.trim(),
+        accountNumber: nmid.trim(),
+        accountHolder: merchantName.trim(),
+        verificationType: verificationNote.trim() || 'QRIS Statis + Kode Unik Rp 128',
+        active: true,
+      })
+      if (!res.success) return
+    }
 
-    setChannelName('')
-    setNmid('')
-    setErrors({})
+    handleCancelEditChannel()
   }
 
-  const filteredInvoices = state.invoices.filter((inv) => {
-    if (invoiceFilter === 'unpaid') return inv.paymentStatus === 'unpaid'
-    if (invoiceFilter === 'paid') return inv.paymentStatus === 'paid'
-    return true
-  })
+  const filteredInvoices = state.invoices
+    .filter((inv) => {
+      if (invoiceFilter === 'unpaid' && inv.paymentStatus !== 'unpaid') return false
+      if (invoiceFilter === 'paid' && inv.paymentStatus !== 'paid') return false
+      const createdDay = (inv.createdAt || '').slice(0, 10)
+      if (dateFrom && createdDay && createdDay < dateFrom) return false
+      if (dateTo && createdDay && createdDay > dateTo) return false
+      return true
+    })
+    .sort((a, b) => {
+      if (invoiceSort === 'oldest') return a.id - b.id
+      if (invoiceSort === 'amount_desc') return b.breakdown.totalDueIdr - a.breakdown.totalDueIdr
+      if (invoiceSort === 'amount_asc') return a.breakdown.totalDueIdr - b.breakdown.totalDueIdr
+      return b.id - a.id
+    })
 
   return (
     <AdminAccessGuard
@@ -443,14 +608,79 @@ export function AdminPaymentsPage() {
             </div>
           </div>
 
+          {/* RF-19.2: Date Range Filter & Transaction Recap Sorting */}
+          <div className="mt-4 flex flex-wrap items-end gap-3 rounded-[14px] border border-border-soft bg-blush/70 p-3.5 text-[12px]">
+            <div>
+              <label htmlFor="inv-from" className="block font-semibold text-teal">
+                Dari Tanggal
+              </label>
+              <input
+                id="inv-from"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="mt-1 rounded-[10px] border border-border-soft bg-white px-3 py-1.5 text-[12px] text-charcoal focus:border-coral focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-to" className="block font-semibold text-teal">
+                Sampai Tanggal
+              </label>
+              <input
+                id="inv-to"
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="mt-1 rounded-[10px] border border-border-soft bg-white px-3 py-1.5 text-[12px] text-charcoal focus:border-coral focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-sort" className="block font-semibold text-teal">
+                Urutkan
+              </label>
+              <select
+                id="inv-sort"
+                value={invoiceSort}
+                onChange={(e) =>
+                  setInvoiceSort(e.target.value as 'newest' | 'oldest' | 'amount_desc' | 'amount_asc')
+                }
+                className="mt-1 rounded-[10px] border border-border-soft bg-white px-3 py-1.5 text-[12px] text-charcoal focus:border-coral focus:outline-none"
+              >
+                <option value="newest">Terbaru</option>
+                <option value="oldest">Terlama</option>
+                <option value="amount_desc">Nominal Tertinggi</option>
+                <option value="amount_asc">Nominal Terendah</option>
+              </select>
+            </div>
+            {(dateFrom || dateTo || invoiceSort !== 'newest') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFrom('')
+                  setDateTo('')
+                  setInvoiceSort('newest')
+                }}
+                className="rounded-full border border-salmon bg-white px-3.5 py-1.5 font-semibold text-coral hover:bg-salmon-tint"
+              >
+                Reset Filter
+              </button>
+            )}
+          </div>
+
           <div className="mt-4 space-y-3">
             {filteredInvoices.length === 0 ? (
               <p className="rounded-[12px] border border-border-soft bg-blush px-4 py-6 text-center text-[13px] text-teal-muted">
-                Tidak ada tagihan pada status filter ini.
+                Tidak ada tagihan pada status atau rentang tanggal filter ini.
               </p>
             ) : (
               filteredInvoices.map((inv) => {
                 const isPaid = inv.paymentStatus === 'paid'
+                const proofTicket = state.tickets.find(
+                  (t) =>
+                    t.hasAttachment &&
+                    t.invoiceNumber &&
+                    t.invoiceNumber.replace(/^#/, '').toLowerCase() === inv.invoiceNumber.toLowerCase()
+                )
                 return (
                   <article
                     key={inv.id}
@@ -485,6 +715,16 @@ export function AdminPaymentsPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {proofTicket && isBackendApiEnabled() && (
+                        <a
+                          href={hostunerBackendApi.tickets.getAttachmentUrl(proofTicket.numericId ?? proofTicket.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-full border border-teal/40 bg-mint-strip px-4 py-2 text-[12px] font-semibold text-teal hover:opacity-90"
+                        >
+                          Lihat Bukti Bayar ↗
+                        </a>
+                      )}
                       <Link
                         to={`/checkout/invoice/${inv.invoiceNumber}`}
                         className="rounded-full border border-border-soft bg-white px-4 py-2 text-[12px] font-semibold text-teal hover:border-salmon"
@@ -512,16 +752,20 @@ export function AdminPaymentsPage() {
           </div>
         </section>
 
-        {/* Manage Static QRIS Channels List + Add Secondary Outlet Form */}
+        {/* Manage Static QRIS Channels List + Add/Edit Secondary Outlet Form */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <form
-            onSubmit={handleAddQrisChannel}
+            onSubmit={(e) => {
+              void handleSaveQrisChannel(e)
+            }}
             noValidate
             className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft"
           >
-            <h2 className="text-[16px] font-bold text-teal">+ Tambah Kanal / Outlet QRIS Statis</h2>
+            <h2 className="text-[16px] font-bold text-teal">
+              {editingChannelId ? 'Edit Kanal QRIS Statis' : '+ Tambah Kanal / Outlet QRIS Statis'}
+            </h2>
             <p className="mt-1 text-[12px] text-teal-muted">
-              Tambahkan profil outlet QRIS statis cadangan pada sesi aktif bila diperlukan operasional.
+              Kelola profil outlet QRIS statis resmi Hostuner yang tersimpan langsung pada database server.
             </p>
 
             <div className="mt-4 space-y-3.5">
@@ -583,12 +827,23 @@ export function AdminPaymentsPage() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="mt-5 rounded-full bg-green-cta px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
-            >
-              + Simpan Kanal QRIS
-            </button>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <button
+                type="submit"
+                className="rounded-full bg-green-cta px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
+              >
+                {editingChannelId ? 'Simpan Perubahan Kanal' : '+ Simpan Kanal QRIS'}
+              </button>
+              {editingChannelId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditChannel}
+                  className="rounded-full border border-border-soft bg-blush px-4 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon"
+                >
+                  Batal
+                </button>
+              )}
+            </div>
           </form>
 
           <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
@@ -626,13 +881,22 @@ export function AdminPaymentsPage() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
+                        onClick={() => handleStartEditChannel(pm)}
+                        className="rounded-full border border-teal/30 bg-white px-3.5 py-1 text-[11px] font-semibold text-teal hover:bg-mint-strip"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
                         disabled={disableDeactivate}
                         title={
                           disableDeactivate
                             ? 'Minimal 1 kanal QRIS Statis harus tetap aktif untuk proses checkout.'
                             : undefined
                         }
-                        onClick={() => togglePaymentMethod(pm.id)}
+                        onClick={() => {
+                          void togglePaymentMethod(pm.id)
+                        }}
                         className="rounded-full border border-teal/30 bg-white px-3.5 py-1 text-[11px] font-semibold text-teal hover:bg-mint-strip disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         {pm.active ? 'Nonaktifkan' : 'Aktifkan'}
@@ -685,7 +949,7 @@ export function AdminPaymentsPage() {
         onCancel={() => setPmToDelete(null)}
         onConfirm={() => {
           if (pmToDelete) {
-            deletePaymentMethod(pmToDelete.id)
+            void deletePaymentMethod(pmToDelete.id)
           }
           setPmToDelete(null)
         }}

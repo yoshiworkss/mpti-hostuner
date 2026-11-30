@@ -1,14 +1,18 @@
 import type {
   ActivityLog,
+  AffiliateSummary,
   AnnouncementItem,
   ApiResponse,
   CartItem,
+  DownloadFileItem,
   HostingProduct,
   InvoiceRecord,
   KnowledgebaseArticle,
   OrderRecord,
+  PaymentMethod,
   RegisterResult,
   ResendVerificationResult,
+  ServerNodeStatus,
   StoreCategory,
   SupportTicketItem,
   UserAccount,
@@ -134,13 +138,30 @@ export interface DomainCheckResult {
   note: string
 }
 
+export interface UpdateProfileApiPayload {
+  name?: string
+  phone?: string
+  company?: string
+  address?: string
+  city?: string
+  postcode?: string
+  country?: string
+  currentPassword?: string
+  newPassword?: string
+}
+
 /**
  * Typed REST API Endpoint Contract for Backend Handoff (Muhammad Hanif — Node.js + SQLite 3NF).
- * Matches 05_SRS (FR-01..FR-10) & 02_BACKEND_API_AND_DATABASE_CONTRACT.md.
+ * Matches 05_SRS (FR-01..FR-26) & 02_BACKEND_API_AND_DATABASE_CONTRACT.md.
  */
 export const hostunerBackendApi = {
   auth: {
     me: () => apiRequestWithStatus<UserAccount>('/auth/me', { method: 'GET' }),
+    updateProfile: (payload: UpdateProfileApiPayload) =>
+      apiRequest<UserAccount>('/auth/me', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
     login: (payload: LoginApiPayload) =>
       apiRequest<UserAccount>('/auth/login', {
         method: 'POST',
@@ -195,6 +216,8 @@ export const hostunerBackendApi = {
         method: 'POST',
         body: payload instanceof FormData ? payload : JSON.stringify(payload),
       }),
+    getAttachmentUrl: (ticketId: string | number) =>
+      `${BACKEND_API_BASE_URL}/tickets/${encodeURIComponent(String(ticketId))}/attachment`,
   },
   content: {
     listAnnouncements: () => apiRequest<AnnouncementItem[]>('/announcements', { method: 'GET' }),
@@ -203,17 +226,54 @@ export const hostunerBackendApi = {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+    updateAnnouncement: (id: string, payload: { title: string; body: string }) =>
+      apiRequest<AnnouncementItem>(`/admin/announcements/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    deleteAnnouncement: (id: string) =>
+      apiRequest<null>(`/admin/announcements/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     listKbArticles: () => apiRequest<KnowledgebaseArticle[]>('/kb', { method: 'GET' }),
     createKbArticle: (payload: { categorySlug: 'hosting' | 'vps'; title: string; content: string }) =>
       apiRequest<KnowledgebaseArticle>('/admin/kb', {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+    updateKbArticle: (
+      id: string,
+      payload: { categorySlug: 'hosting' | 'vps'; title: string; content: string }
+    ) =>
+      apiRequest<KnowledgebaseArticle>(`/admin/kb/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    deleteKbArticle: (id: string) =>
+      apiRequest<null>(`/admin/kb/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     sendContactMessage: (payload: { name: string; email: string; subject: string; message: string }) =>
       apiRequest<null>('/contact', {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+  },
+  portal: {
+    listDownloads: () => apiRequest<DownloadFileItem[]>('/downloads', { method: 'GET' }),
+    getDownloadFileUrl: (downloadId: string) =>
+      `${BACKEND_API_BASE_URL}/downloads/${encodeURIComponent(downloadId)}/file`,
+    listNetworkNodes: () => apiRequest<ServerNodeStatus[]>('/network-status', { method: 'GET' }),
+    listPaymentChannels: () => apiRequest<PaymentMethod[]>('/payment-channels', { method: 'GET' }),
+    savePaymentChannel: (channel: Omit<PaymentMethod, 'id'> & { id?: string }) =>
+      apiRequest<PaymentMethod>(
+        channel.id ? `/admin/payment-channels/${encodeURIComponent(channel.id)}` : '/admin/payment-channels',
+        {
+          method: channel.id ? 'PUT' : 'POST',
+          body: JSON.stringify(channel),
+        }
+      ),
+    deletePaymentChannel: (channelId: string) =>
+      apiRequest<null>(`/admin/payment-channels/${encodeURIComponent(channelId)}`, { method: 'DELETE' }),
+    getAffiliateSummary: () => apiRequest<AffiliateSummary>('/affiliates', { method: 'GET' }),
+    requestAffiliateWithdrawal: () =>
+      apiRequest<AffiliateSummary>('/affiliates/withdraw', { method: 'POST' }),
   },
   admin: {
     saveProduct: (product: Omit<HostingProduct, 'id'> & { id?: number }) =>

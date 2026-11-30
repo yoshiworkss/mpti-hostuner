@@ -127,4 +127,57 @@ router.post('/', requireAuth, optionalTicketUpload, (req, res) => {
   return sendSuccess(res, 201, `Tiket bantuan ${ticketNumber} berhasil dikirim.`, mapTicketRow(createdRow))
 })
 
+/**
+ * GET /api/tickets/:id/attachment
+ * Authenticated attachment preview/download (RF-17, NF-02.5, NF-02.8):
+ * - Rejects unauthenticated guests with HTTP 401
+ * - Enforces ownership: only ticket owner or Admin may access (HTTP 403 for other customers)
+ * - Streams file securely from non-public `backend/uploads/`
+ */
+router.get('/:id/attachment', requireAuth, (req, res) => {
+  const rawParam = String(req.params.id || '').trim()
+  const db = getDb()
+
+  const ticketRow = /^\d+$/.test(rawParam)
+    ? db.prepare(`SELECT * FROM tickets WHERE id = ?`).get(Number(rawParam))
+    : db.prepare(`SELECT * FROM tickets WHERE ticket_uid = ? OR ticket_number = ?`).get(rawParam, rawParam)
+
+  if (!ticketRow) {
+    return sendError(res, 404, 'Tiket tidak ditemukan.')
+  }
+
+  const isOwner =
+    Number(ticketRow.user_id) === Number(req.user.id) ||
+    String(ticketRow.user_email || '').toLowerCase() === String(req.user.email || '').toLowerCase()
+
+  if (req.user.role !== 'admin' && !isOwner) {
+    return sendError(
+      res,
+      403,
+      'Akses ditolak. Lampiran bukti pembayaran hanya dapat dilihat oleh pemilik tiket dan Administrator.'
+    )
+  }
+
+  if (!ticketRow.attachment_path) {
+    return sendError(res, 404, 'Tiket ini tidak memiliki lampiran berkas.')
+  }
+
+  const safeName = path.basename(ticketRow.attachment_path)
+  const fullPath = path.join(uploadDir, safeName)
+  if (!fs.existsSync(fullPath)) {
+    return sendError(res, 404, 'Berkas lampiran tidak ditemukan di server.')
+  }
+
+  const ext = path.extname(safeName).toLowerCase()
+  const contentTypeMap = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.pdf': 'application/pdf',
+  }
+  res.setHeader('Content-Type', contentTypeMap[ext] || 'application/octet-stream')
+  res.setHeader('Content-Disposition', `inline; filename="${safeName}"`)
+  return res.sendFile(fullPath)
+})
+
 export default router

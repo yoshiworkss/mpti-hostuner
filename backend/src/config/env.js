@@ -13,12 +13,24 @@ const DEFAULT_ORIGINS = [
   'http://127.0.0.1:5173',
   'http://localhost:4173',
   'https://mpti-hostuner.vercel.app',
+  'https://hostuner.yoshiworks.web.id',
 ]
 
 const parsedOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
   .split(',')
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean)
+
+const appPublicUrl = (process.env.APP_PUBLIC_URL || 'https://hostuner.yoshiworks.web.id')
+  .trim()
+  .replace(/\/+$/, '')
+
+const resolvedAllowedOrigins = Array.from(
+  new Set([
+    ...(parsedOrigins.length > 0 ? parsedOrigins : DEFAULT_ORIGINS),
+    ...(appPublicUrl ? [appPublicUrl] : []),
+  ])
+)
 
 const nodeEnv = process.env.NODE_ENV || 'development'
 const rawJwtSecret = (process.env.JWT_SECRET || '').trim()
@@ -46,7 +58,7 @@ export const ENV = {
   JWT_SECRET: rawJwtSecret || 'hostuner-25-mpti-uns-default-dev-secret',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   COOKIE_NAME: process.env.COOKIE_NAME || 'hostuner_token',
-  CORS_ALLOWED_ORIGINS: parsedOrigins.length > 0 ? parsedOrigins : DEFAULT_ORIGINS,
+  CORS_ALLOWED_ORIGINS: resolvedAllowedOrigins,
   TURNSTILE_SECRET_KEY: (process.env.TURNSTILE_SECRET_KEY || '').trim(),
   TURNSTILE_DEV_BYPASS:
     process.env.TURNSTILE_DEV_BYPASS !== undefined
@@ -57,7 +69,7 @@ export const ENV = {
   // Locked at Rp 128 per final decision (QRIS Statis verification code)
   UNIQUE_VERIFICATION_CODE_IDR: 128,
   // Email Verification (RF-02.3, NF-02.7, UC-03, UC-04 EX-02)
-  APP_PUBLIC_URL: (process.env.APP_PUBLIC_URL || 'https://hostuner.yoshiworks.web.id').trim().replace(/\/+$/, ''),
+  APP_PUBLIC_URL: appPublicUrl,
   SMTP_HOST: (process.env.SMTP_HOST || '').trim(),
   SMTP_PORT: Number(process.env.SMTP_PORT || 587),
   SMTP_SECURE: process.env.SMTP_SECURE === 'true',
@@ -65,4 +77,9 @@ export const ENV = {
   SMTP_PASS: (process.env.SMTP_PASS || '').trim(),
   SMTP_FROM: (process.env.SMTP_FROM || 'Hostuner Portal <no-reply@hostuner.yoshiworks.web.id>').trim(),
   EMAIL_VERIFICATION_TTL_HOURS: Number(process.env.EMAIL_VERIFICATION_TTL_HOURS || 24),
+  // Security hardening (NF-02.6): idle session timeout, SameSite policy, & auth rate limiting
+  SESSION_IDLE_TIMEOUT_MINUTES: Number(process.env.SESSION_IDLE_TIMEOUT_MINUTES || 120),
+  COOKIE_SAME_SITE: (process.env.COOKIE_SAME_SITE || '').trim().toLowerCase(),
+  RATE_LIMIT_AUTH_MAX: Number(process.env.RATE_LIMIT_AUTH_MAX || 60),
+  RATE_LIMIT_WINDOW_MS: Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
 }

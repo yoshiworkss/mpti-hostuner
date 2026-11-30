@@ -29,7 +29,9 @@ export function QrisInvoicePage() {
   }>({ param: '', status: 'idle', invoice: null })
 
   const isDev = import.meta.env.DEV
-  const qrisImageUrl = import.meta.env.VITE_HOSTUNER_QRIS_IMAGE_URL as string | undefined
+  const qrisImageUrl =
+    (import.meta.env.VITE_HOSTUNER_QRIS_IMAGE_URL as string | undefined)?.trim() ||
+    '/qris-hostuner-demo.svg'
   const normalizedParam = (invoiceNumber ?? '').replace(/^#/, '').trim().toLowerCase()
 
   useEffect(() => {

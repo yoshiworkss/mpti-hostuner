@@ -8,6 +8,15 @@ export function isSmtpConfigured() {
   return Boolean(ENV.SMTP_HOST && ENV.SMTP_USER && ENV.SMTP_PASS)
 }
 
+export function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 /**
  * Sends a registration email verification link (RF-02.3, NF-02.7, UC-03).
  * - Uses real SMTP via nodemailer when SMTP_HOST/USER/PASS are configured.
@@ -16,6 +25,8 @@ export function isSmtpConfigured() {
  */
 export async function sendVerificationEmail({ to, name, verifyUrl, expiresHours = ENV.EMAIL_VERIFICATION_TTL_HOURS }) {
   const safeName = String(name || 'Pelanggan Hostuner').trim()
+  const escapedNameHtml = escapeHtml(safeName)
+  const escapedUrlHtml = escapeHtml(verifyUrl)
 
   if (!isSmtpConfigured()) {
     console.log(`[email:simulation] Verification link for ${to}: ${verifyUrl}`)
@@ -57,14 +68,14 @@ export async function sendVerificationEmail({ to, name, verifyUrl, expiresHours 
         <h2 style="margin: 0; font-size: 20px;">Verifikasi Email Akun Hostuner-25</h2>
       </div>
       <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 12px 12px;">
-        <p>Halo <strong>${safeName}</strong>,</p>
+        <p>Halo <strong>${escapedNameHtml}</strong>,</p>
         <p>Terima kasih telah mendaftar di Website Portal <strong>Hostuner-25</strong>. Sebelum dapat login dan melakukan pemesanan layanan, silakan verifikasi alamat email Anda melalui tombol di bawah ini:</p>
         <p style="margin: 24px 0; text-align: center;">
-          <a href="${verifyUrl}" style="background: #ea6f58; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 999px; font-weight: bold; display: inline-block;">
+          <a href="${escapedUrlHtml}" style="background: #ea6f58; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 999px; font-weight: bold; display: inline-block;">
             Verifikasi Email Sekarang
           </a>
         </p>
-        <p style="font-size: 12px; color: #6b7280;">Atau salin tautan berikut ke browser Anda:<br/><a href="${verifyUrl}" style="color: #23535f;">${verifyUrl}</a></p>
+        <p style="font-size: 12px; color: #6b7280;">Atau salin tautan berikut ke browser Anda:<br/><a href="${escapedUrlHtml}" style="color: #23535f;">${escapedUrlHtml}</a></p>
         <p style="font-size: 12px; color: #6b7280;">Tautan ini berlaku selama ${expiresHours} jam. Abaikan email ini jika Anda tidak merasa mendaftar.</p>
       </div>
     </div>

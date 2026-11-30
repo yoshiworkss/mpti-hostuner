@@ -21,13 +21,33 @@ const VALID_PROMO_CODES: Record<string, string> = {
  */
 export function ReviewCheckoutPage() {
   const navigate = useNavigate()
-  const { role, includePpn11, setIncludePpn11, formatPrice, updateCartItemCycle, showToast } = useHostuner()
+  const {
+    role,
+    currentUser,
+    includePpn11,
+    setIncludePpn11,
+    formatPrice,
+    updateCartItemCycle,
+    updateProfile,
+    showToast,
+  } = useHostuner()
   const { reviewItems, reviewSource, moveReviewDraftToCart, createOrderForReviewItems } = useRevisionCart()
 
   const [promoInput, setPromoInput] = useState('')
   const [promoError, setPromoError] = useState<string | undefined>(undefined)
   const [promoSuccess, setPromoSuccess] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // RF-09.1 & RF-09.2: Single-Step Checkout Customer Personal & Billing Information Form
+  const [buyerName, setBuyerName] = useState(currentUser?.name ?? '')
+  const buyerEmail = currentUser?.email ?? ''
+  const [buyerPhone, setBuyerPhone] = useState(currentUser?.phone ?? '')
+  const [buyerAddress, setBuyerAddress] = useState(
+    currentUser?.address ||
+      [currentUser?.city, currentUser?.country].filter(Boolean).join(', ') ||
+      ''
+  )
+  const [buyerErrors, setBuyerErrors] = useState<Record<string, string>>({})
 
   const isDev = import.meta.env.DEV
 
@@ -138,8 +158,44 @@ export function ReviewCheckoutPage() {
 
   async function handleCheckoutNow() {
     if (isSubmitting) return
+
+    // RF-09.2: Validate personal & billing contact fields before submitting order
+    const nextBuyerErrors: Record<string, string> = {}
+    if (buyerName.trim().length < 2) {
+      nextBuyerErrors.name = 'Nama lengkap pemesan wajib diisi minimal 2 karakter.'
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail.trim())) {
+      nextBuyerErrors.email = 'Alamat email pemesan tidak valid.'
+    }
+    if (buyerPhone.trim().length < 8) {
+      nextBuyerErrors.phone = 'Nomor HP/WhatsApp pemesan wajib diisi minimal 8 digit.'
+    }
+    if (buyerAddress.trim().length < 5) {
+      nextBuyerErrors.address = 'Alamat lengkap pemesan wajib diisi minimal 5 karakter.'
+    }
+    if (Object.keys(nextBuyerErrors).length > 0) {
+      setBuyerErrors(nextBuyerErrors)
+      showToast('Mohon lengkapi data diri pemesan terlebih dahulu.', 'error')
+      return
+    }
+    setBuyerErrors({})
+
     setIsSubmitting(true)
     try {
+      // Sync updated contact/address to user profile if changed
+      if (
+        currentUser &&
+        (buyerName.trim() !== currentUser.name ||
+          buyerPhone.trim() !== currentUser.phone ||
+          buyerAddress.trim() !== (currentUser.address ?? ''))
+      ) {
+        await updateProfile({
+          name: buyerName.trim(),
+          phone: buyerPhone.trim(),
+          address: buyerAddress.trim(),
+        })
+      }
+
       const res = await createOrderForReviewItems()
       if (!res.success || !res.data) {
         showToast(res.message, 'error')
@@ -255,6 +311,89 @@ export function ReviewCheckoutPage() {
                     )}
                   </div>
                 ))}
+              </div>
+            </section>
+
+            {/* RF-09.1 & RF-09.2: Customer Billing Data Form (Single-Step Checkout) */}
+            <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[17px] font-bold text-teal">Data Diri &amp; Alamat Pemesan</h2>
+                <span className="rounded-full bg-mint-strip px-3 py-0.5 text-[11px] font-bold text-teal">
+                  Terisi Otomatis dari Profil
+                </span>
+              </div>
+              <p className="mt-1 text-[12px] text-teal-muted">
+                Pastikan nama lengkap, email, nomor HP/WhatsApp, dan alamat penagihan sudah benar sebelum menerbitkan invoice QRIS.
+              </p>
+
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="checkout-name" className="block text-[12px] font-semibold text-teal">
+                    Nama Lengkap *
+                  </label>
+                  <input
+                    id="checkout-name"
+                    type="text"
+                    value={buyerName}
+                    onChange={(e) => {
+                      setBuyerName(e.target.value)
+                      if (buyerErrors.name) setBuyerErrors((p) => ({ ...p, name: '' }))
+                    }}
+                    placeholder="Nama lengkap pemesan"
+                    className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-salmon focus:bg-white focus:outline-none"
+                  />
+                  <FieldError message={buyerErrors.name} />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-email" className="block text-[12px] font-semibold text-teal">
+                    Alamat Email *
+                  </label>
+                  <input
+                    id="checkout-email"
+                    type="email"
+                    value={buyerEmail}
+                    readOnly
+                    className="mt-1 w-full rounded-[12px] border border-border-soft bg-blush px-3.5 py-2.5 text-[13px] text-teal-muted focus:outline-none"
+                  />
+                  <FieldError message={buyerErrors.email} />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-phone" className="block text-[12px] font-semibold text-teal">
+                    Nomor HP / WhatsApp *
+                  </label>
+                  <input
+                    id="checkout-phone"
+                    type="tel"
+                    value={buyerPhone}
+                    onChange={(e) => {
+                      setBuyerPhone(e.target.value)
+                      if (buyerErrors.phone) setBuyerErrors((p) => ({ ...p, phone: '' }))
+                    }}
+                    placeholder="Contoh: 0812-3456-7890"
+                    className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-salmon focus:bg-white focus:outline-none"
+                  />
+                  <FieldError message={buyerErrors.phone} />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-address" className="block text-[12px] font-semibold text-teal">
+                    Alamat Lengkap Penagihan *
+                  </label>
+                  <input
+                    id="checkout-address"
+                    type="text"
+                    value={buyerAddress}
+                    onChange={(e) => {
+                      setBuyerAddress(e.target.value)
+                      if (buyerErrors.address) setBuyerErrors((p) => ({ ...p, address: '' }))
+                    }}
+                    placeholder="Jl. Rajawali I No. 2, Surakarta"
+                    className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-salmon focus:bg-white focus:outline-none"
+                  />
+                  <FieldError message={buyerErrors.address} />
+                </div>
               </div>
             </section>
 

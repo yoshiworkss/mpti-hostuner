@@ -14,7 +14,9 @@
     "db:migrate": "node src/db/migrate.js",
     "db:seed": "node src/db/seed.js",
     "db:reset": "node src/db/seed.js --reset",
-    "test": "node tests/api.test.js"
+    "db:backup": "node scripts/backup-db.js",
+    "test": "node tests/api.test.js",
+    "test:load": "node tests/load.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
