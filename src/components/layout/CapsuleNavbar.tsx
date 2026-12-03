@@ -60,9 +60,9 @@ export function CapsuleNavbar() {
       {/* Desktop Floating Red Capsule Navbar (matches Figma 2309:6013) */}
       <nav
         aria-label="Navigasi Utama"
-        className="flex h-[54px] items-center justify-between rounded-[16px] bg-coral px-[16px] py-[10px] shadow-soft md:px-[24px]"
+        className="flex h-[54px] items-center justify-between rounded-[16px] bg-coral px-[16px] py-[10px] shadow-soft lg:px-[24px]"
       >
-        <div className="hidden w-full items-center justify-between md:flex">
+        <div className="hidden w-full items-center justify-between lg:flex">
           <Link to="/" className={pillClass(isHome)}>
             Home
           </Link>
@@ -180,8 +180,8 @@ export function CapsuleNavbar() {
           </div>
         </div>
 
-        {/* Mobile Header Capsule Controls (< 768px) */}
-        <div className="flex w-full items-center justify-between md:hidden">
+        {/* Mobile & Tablet Header Capsule Controls (< 1024px) */}
+        <div className="flex w-full items-center justify-between lg:hidden">
           <Link to="/" className="text-[14px] font-bold text-white">
             Portal Hostuner
           </Link>
@@ -268,9 +268,9 @@ export function CapsuleNavbar() {
         </div>
       )}
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile & Tablet Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="mt-2 space-y-2 rounded-[16px] border border-salmon-border bg-white p-4 shadow-soft md:hidden">
+        <div className="mt-2 space-y-2 rounded-[16px] border border-salmon-border bg-white p-4 shadow-soft lg:hidden">
           <div className="grid grid-cols-2 gap-2">
             <Link to="/" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-semibold text-teal">
               Home
