@@ -571,7 +571,7 @@ export function AdminPaymentsPage() {
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-[17px] font-bold text-teal">
-                Verifikasi Pembayaran Tagihan QRIS (UC-08)
+                Verifikasi Pembayaran Tagihan QRIS
               </h2>
               <p className="text-[12px] text-teal-muted">
                 Cocokkan mutasi QRIS masuk lalu klik Tandai Lunas agar invoice berubah menjadi PAID dan layanan pelanggan aktif.

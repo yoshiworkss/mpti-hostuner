@@ -84,7 +84,18 @@ router.post('/', requireAuth, optionalTicketUpload, (req, res) => {
   if (cleanMessage.length < 5) {
     errors.message = 'Isi pesan tiket wajib diisi minimal 5 karakter.'
   }
+  if (cleanDept === 'Konfirmasi Pembayaran' && !req.file) {
+    errors.attachment =
+      'Bukti pembayaran QRIS (.jpg, .jpeg, .png, atau .pdf, maks. 2 MB) wajib diunggah untuk tiket Konfirmasi Pembayaran.'
+  }
   if (Object.keys(errors).length > 0) {
+    if (req.file && req.file.path && fs.existsSync(req.file.path)) {
+      try {
+        fs.unlinkSync(req.file.path)
+      } catch {
+        // Ignore cleanup failure
+      }
+    }
     return sendError(res, 422, 'Validasi form tiket gagal.', errors)
   }
 

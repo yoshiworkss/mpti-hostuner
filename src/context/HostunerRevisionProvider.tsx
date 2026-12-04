@@ -69,11 +69,41 @@ function appendRevisionLog(
  * - Automatically resets `activeUserId` to `null` if `/api/auth/me` returns HTTP 401 on bootstrap.
  * - Falls back cleanly to `localStorage` when `VITE_API_BASE_URL` is empty.
  */
+const LANGUAGE_STORAGE_KEY = 'hostuner_language_v1'
+
+function loadInitialLanguage(): LanguageCode {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+    if (saved === 'English' || saved === 'Indonesia') return saved
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'Indonesia'
+}
+
 export function HostunerRevisionProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [revState, setRevState] = useState<RevisionPersistedState>(() => loadRevisionState())
-  const [language, setLanguage] = useState<LanguageCode>('English')
+  const [language, setLanguageState] = useState<LanguageCode>(() => loadInitialLanguage())
   const [toasts, setToasts] = useState<ToastMessage[]>([])
+
+  const setLanguage = useCallback((lang: LanguageCode) => {
+    setLanguageState(lang)
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, lang)
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [])
+
+  const t = useCallback(
+    (idText: string, enText: string) => (language === 'English' ? enText : idText),
+    [language]
+  )
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'English' ? 'en' : 'id'
+  }, [language])
 
   const currentUser = revState.users.find((u) => u.id === revState.activeUserId) ?? null
   const role: UserRole = currentUser ? currentUser.role : 'guest'
@@ -1402,6 +1432,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         role,
         language,
         setLanguage,
+        t,
         currency: revState.currency,
         setCurrency,
         includePpn11: revState.includePpn11,

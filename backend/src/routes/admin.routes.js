@@ -5,6 +5,7 @@ import { DEFAULT_DEMO_PASSWORD } from '../db/seedData.js'
 import { requireAdmin, requireAuth } from '../middleware/auth.js'
 import { mapInvoiceRow, mapLogRow, mapProductRow, mapUserRow } from '../utils/dto.js'
 import { appendActivityLog, formatIdr, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
+import { validatePhoneNumber } from '../utils/validation.js'
 
 const router = Router()
 
@@ -289,8 +290,9 @@ router.post('/users', (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     errors.email = 'Format alamat email tidak valid.'
   }
-  if (cleanPhone.length < 8) {
-    errors.phone = 'Nomor telepon minimal 8 digit.'
+  const phoneErr = validatePhoneNumber(cleanPhone)
+  if (phoneErr) {
+    errors.phone = phoneErr
   }
   if (Object.keys(errors).length > 0) {
     return sendError(res, 422, 'Validasi data user gagal.', errors)
@@ -364,8 +366,9 @@ router.put('/users/:id', (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     errors.email = 'Format alamat email tidak valid.'
   }
-  if (cleanPhone.length < 8) {
-    errors.phone = 'Nomor telepon minimal 8 digit.'
+  const phoneErr = validatePhoneNumber(cleanPhone)
+  if (phoneErr) {
+    errors.phone = phoneErr
   }
   if (Object.keys(errors).length > 0) {
     return sendError(res, 422, 'Validasi pembaruan user gagal.', errors)

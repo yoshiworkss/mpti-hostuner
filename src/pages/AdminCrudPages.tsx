@@ -5,6 +5,7 @@ import { FigmaIcon } from '../components/icons/FigmaIcon'
 import { ConfirmModal, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import type { BillingCycle, HostingProduct, UserAccount } from '../types/hostuner'
+import { validatePhoneNumber } from '../utils/validation'
 
 function buildSlug(name: string): string {
   return name
@@ -609,8 +610,9 @@ export function AdminUsersPage() {
     } else if (state.users.some((u) => u.email.toLowerCase() === cleanEmail && u.id !== form.id)) {
       nextErrors.email = 'Alamat email sudah terdaftar pada akun lain.'
     }
-    if (form.phone.trim().length < 8) {
-      nextErrors.phone = 'Nomor telepon minimal 8 digit.'
+    const phoneErr = validatePhoneNumber(form.phone)
+    if (phoneErr) {
+      nextErrors.phone = phoneErr
     }
 
     if (Object.keys(nextErrors).length > 0) {

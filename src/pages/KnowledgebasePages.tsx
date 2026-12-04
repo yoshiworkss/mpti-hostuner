@@ -33,7 +33,7 @@ function useKbCategoryItems(activeSlug?: string): SidebarItemConfig[] {
  */
 export function KnowledgebaseIndexPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { state } = useHostuner()
+  const { state, t } = useHostuner()
 
   const activeQuery = (searchParams.get('q') ?? '').trim()
   const [inputState, setInputState] = useState<{ qParam: string; text: string }>({
@@ -61,7 +61,12 @@ export function KnowledgebaseIndexPage() {
     e.preventDefault()
     const clean = inputText.trim()
     if (!clean) {
-      setSearchError('Masukkan kata kunci pencarian artikel terlebih dahulu (contoh: cPanel atau WordPress).')
+      setSearchError(
+        t(
+          'Masukkan kata kunci pencarian artikel terlebih dahulu (contoh: cPanel atau WordPress).',
+          'Please enter a search keyword first (e.g. cPanel or WordPress).'
+        )
+      )
       return
     }
     setSearchError(undefined)
@@ -73,27 +78,29 @@ export function KnowledgebaseIndexPage() {
       sidebar={
         <SupportSidebar
           activeSupportKey="knowledgebase"
-          topCard={<SidebarCardSection title="Categories" items={categoryItems} />}
+          topCard={<SidebarCardSection title={t('Kategori', 'Categories')} items={categoryItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo={activeQuery ? '/knowledgebase' : undefined}
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={
           activeQuery
             ? [
-                { label: 'Portal Home', to: '/' },
-                { label: 'Knowledgebase', to: '/knowledgebase' },
-                { label: `Search Results ("${activeQuery}")` },
+                { label: t('Beranda', 'Portal Home'), to: '/' },
+                { label: t('Panduan', 'Knowledgebase'), to: '/knowledgebase' },
+                { label: t(`Hasil Pencarian ("${activeQuery}")`, `Search Results ("${activeQuery}")`) },
               ]
-            : [{ label: 'Portal Home', to: '/' }, { label: 'Knowledgebase' }]
+            : [{ label: t('Beranda', 'Portal Home'), to: '/' }, { label: t('Panduan', 'Knowledgebase') }]
         }
       />
 
       <header>
         <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-          {activeQuery ? `Knowledgebase Search: "${activeQuery}"` : 'Knowledgebase'}
+          {activeQuery
+            ? t(`Pencarian Panduan: "${activeQuery}"`, `Knowledgebase Search: "${activeQuery}"`)
+            : t('Panduan (Knowledgebase)', 'Knowledgebase')}
         </h1>
       </header>
 
@@ -102,13 +109,16 @@ export function KnowledgebaseIndexPage() {
         <div className="flex flex-col gap-2 rounded-[18px] border border-border-soft bg-white p-2 shadow-soft sm:flex-row sm:items-center sm:rounded-full sm:py-1.5 sm:pr-1.5 sm:pl-5">
           <input
             type="search"
-            aria-label="Cari artikel Knowledgebase"
+            aria-label={t('Cari artikel Panduan', 'Search Knowledgebase articles')}
             value={inputText}
             onChange={(e) => {
               setInputState({ qParam: activeQuery, text: e.target.value })
               if (searchError) setSearchError(undefined)
             }}
-            placeholder="Have a question? Start your search here."
+            placeholder={t(
+              'Punya pertanyaan? Mulai pencarian panduan di sini...',
+              'Have a question? Start your search here.'
+            )}
             className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-[14px] text-charcoal placeholder:text-teal-muted focus:outline-none sm:px-0"
           />
           <button

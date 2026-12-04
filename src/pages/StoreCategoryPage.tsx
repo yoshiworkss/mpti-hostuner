@@ -15,7 +15,7 @@ import type { BillingCycle } from '../types/hostuner'
  */
 export function StoreCategoryPage() {
   const { slug } = useParams<{ slug: string }>()
-  const { state } = useHostuner()
+  const { state, t } = useHostuner()
 
   const activeCategory =
     state.categories.find((cat) => cat.slug === slug) ?? state.categories[0]
@@ -66,10 +66,10 @@ export function StoreCategoryPage() {
     <PageShell sidebar={<StoreSidebar activeCategorySlug={activeCategory.slug} />}>
       <BreadcrumbBackBar
         backTo="/"
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={[
-          { label: 'Home', to: '/' },
-          { label: 'Store', to: '/store/hosting-iix' },
+          { label: t('Beranda', 'Home'), to: '/' },
+          { label: t('Layanan', 'Store'), to: '/store/hosting-iix' },
           { label: activeCategory.name },
         ]}
       />
@@ -81,7 +81,7 @@ export function StoreCategoryPage() {
             {activeCategory.name}
           </h1>
           <span className="rounded-full bg-salmon-tint px-3 py-1 text-[11px] font-bold text-coral">
-            {categoryProducts.length} Paket Tersedia
+            {t(`${categoryProducts.length} Paket Tersedia`, `${categoryProducts.length} Plans Available`)}
           </span>
         </div>
         <p className="mt-1 text-[13px] text-teal-muted">{activeCategory.description}</p>
@@ -105,7 +105,10 @@ export function StoreCategoryPage() {
                   setQueryState({ slug: activeCategory.slug, q: e.target.value })
                   setPageState({ key: filterKey, page: 1 })
                 }}
-                placeholder={`Cari paket atau spesifikasi di ${activeCategory.name}...`}
+                placeholder={t(
+                  `Cari paket atau spesifikasi di ${activeCategory.name}...`,
+                  `Search plans or specs in ${activeCategory.name}...`
+                )}
                 className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
               />
             </div>
@@ -123,19 +126,21 @@ export function StoreCategoryPage() {
                     : 'border border-border-soft bg-blush text-teal hover:border-salmon'
                 }`}
               >
-                {freeDomainOnly ? '✓ Gratis Domain' : 'Filter: Gratis Domain'}
+                {freeDomainOnly
+                  ? t('✓ Gratis Domain', '✓ Free Domain')
+                  : t('Filter: Gratis Domain', 'Filter: Free Domain')}
               </button>
 
               <div
                 role="group"
-                aria-label="Pilih Siklus Tagihan"
+                aria-label={t('Pilih Siklus Tagihan', 'Choose Billing Cycle')}
                 className="inline-flex items-center rounded-full border border-salmon-border bg-blush p-1"
               >
                 {(
                   [
                     { key: 'default', label: 'Default' },
-                    { key: 'monthly', label: 'Monthly' },
-                    { key: 'annually', label: 'Annually (-15%)' },
+                    { key: 'monthly', label: t('Bulanan', 'Monthly') },
+                    { key: 'annually', label: t('Tahunan (-15%)', 'Annually (-15%)') },
                   ] as const
                 ).map((opt) => (
                   <button

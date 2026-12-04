@@ -8,7 +8,7 @@ interface TopUtilityBarProps {
 }
 
 export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
-  const { currentUser, role, language, setLanguage, state, logoutUser } = useHostuner()
+  const { currentUser, role, language, setLanguage, t, state, logoutUser } = useHostuner()
   const [langOpen, setLangOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
@@ -27,7 +27,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
           <span className="flex flex-col leading-tight">
             <span className="text-[21px] font-bold text-coral">Hostuner.Com — Admin Portal</span>
             <span className="text-[11px] font-normal text-teal">
-              Back-Office Management: Logs, CRUD &amp; Payment Settings
+              {t('Manajemen Back-Office: Log, CRUD & Pengaturan Pembayaran', 'Back-Office Management: Logs, CRUD & Payment Settings')}
             </span>
           </span>
         </Link>
@@ -35,13 +35,13 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
         <div className="flex flex-wrap items-center gap-[10px]">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-strip px-[14px] py-[6px] text-[12px] font-semibold text-teal">
             <FigmaIcon name="user-filled" size={14} />
-            Halo, {currentUser?.name ?? 'Admin Hostuner'} (Superadmin Aktif)
+            {t('Halo', 'Hello')}, {currentUser?.name ?? 'Admin Hostuner'} ({t('Superadmin Aktif', 'Active Superadmin')})
           </span>
           <Link
             to="/client"
             className="rounded-full bg-salmon-tint px-[12px] py-[6px] text-[12px] font-semibold text-coral transition-colors hover:bg-coral hover:text-white"
           >
-            Switch to Client Area →
+            {t('Beralih ke Client Area →', 'Switch to Client Area →')}
           </Link>
           <button
             type="button"
@@ -51,7 +51,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
             }}
             className="rounded-full bg-white px-[12px] py-[6px] text-[12px] font-semibold text-coral shadow-xs transition-colors hover:bg-salmon-tint"
           >
-            Logout
+            {t('Keluar', 'Logout')}
           </button>
         </div>
       </div>
@@ -77,7 +77,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
             type="button"
             onClick={() => setLangOpen((v) => !v)}
             aria-expanded={langOpen}
-            aria-label="Pilih bahasa"
+            aria-label={t('Pilih bahasa', 'Choose language')}
             className="inline-flex items-center gap-[6px] rounded-full bg-white px-[12px] py-[5px] text-[12px] font-semibold text-teal shadow-xs transition-colors hover:bg-mint-strip"
           >
             <FigmaIcon name="globe-teal" size={15} />
@@ -85,7 +85,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
           </button>
           {langOpen && (
             <div className="absolute right-0 z-40 mt-2 w-40 rounded-[14px] border border-salmon-border bg-white p-1.5 shadow-soft">
-              {(['English', 'Indonesia'] as const).map((lang) => (
+              {(['Indonesia', 'English'] as const).map((lang) => (
                 <button
                   key={lang}
                   type="button"
@@ -113,7 +113,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
           }`}
         >
           <FigmaIcon name="cart-teal" size={15} />
-          <span>View Cart ({state.cart.length})</span>
+          <span>{t(`Lihat Keranjang (${state.cart.length})`, `View Cart (${state.cart.length})`)}</span>
         </Link>
 
         {/* Role-aware Auth Status */}
@@ -127,7 +127,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
                   : 'text-[14px] font-medium text-teal hover:text-coral'
               }
             >
-              Login
+              {t('Masuk', 'Login')}
             </Link>
             <span className="text-[14px] text-teal-muted">|</span>
             <Link
@@ -138,7 +138,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
                   : 'text-[14px] font-medium text-teal hover:text-coral'
               }
             >
-              Register
+              {t('Daftar', 'Register')}
             </Link>
           </div>
         )}
@@ -149,7 +149,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
               to="/client"
               className="rounded-full bg-mint-strip px-[14px] py-[6px] text-[12px] font-semibold text-teal transition-colors hover:bg-mint sm:text-[13px]"
             >
-              Selamat Datang, {currentUser.name} (Akun Aktif)
+              {t('Selamat Datang', 'Welcome')}, {currentUser.name} ({t('Akun Aktif', 'Active Account')})
             </Link>
             <span className="hidden text-[14px] text-teal sm:inline">|</span>
             <button
@@ -160,7 +160,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
               }}
               className="text-[13px] font-semibold text-coral hover:underline"
             >
-              Logout
+              {t('Keluar', 'Logout')}
             </button>
           </div>
         )}
@@ -181,7 +181,7 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
               }}
               className="text-[13px] font-semibold text-coral hover:underline"
             >
-              Logout
+              {t('Keluar', 'Logout')}
             </button>
           </div>
         )}

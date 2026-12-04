@@ -12,7 +12,7 @@ type MonthFilter = 'all' | 'September 2026' | 'Agustus 2025' | 'Oktober 2026'
  * `04 — Announcements Archive (By Date)`.
  */
 export function AnnouncementsPage() {
-  const { state, showToast } = useHostuner()
+  const { state, t, showToast } = useHostuner()
   const [selectedMonth, setSelectedMonth] = useState<MonthFilter>('all')
   const [expandedId, setExpandedId] = useState<string | null>(state.announcements[0]?.id ?? null)
 
@@ -27,7 +27,7 @@ export function AnnouncementsPage() {
 
   const byDateItems: SidebarItemConfig[] = [
     {
-      label: 'Semua Pengumuman',
+      label: t('Semua Pengumuman', 'All Announcements'),
       badge: state.announcements.length,
       active: selectedMonth === 'all',
       onClick: () => setSelectedMonth('all'),
@@ -62,16 +62,16 @@ export function AnnouncementsPage() {
       sidebar={
         <SupportSidebar
           activeSupportKey="announcements"
-          topCard={<SidebarCardSection title="By Date" items={byDateItems} />}
+          topCard={<SidebarCardSection title={t('Berdasarkan Tanggal', 'By Date')} items={byDateItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo="/"
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={[
-          { label: 'Portal Home', to: '/' },
-          { label: 'Announcements' },
+          { label: t('Beranda', 'Portal Home'), to: '/' },
+          { label: t('Pengumuman', 'Announcements') },
           ...(selectedMonth !== 'all' ? [{ label: selectedMonth }] : []),
         ]}
       />
@@ -79,12 +79,18 @@ export function AnnouncementsPage() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-            Announcements
+            {t('Pengumuman', 'Announcements')}
           </h1>
           <p className="mt-0.5 text-[13px] text-teal-muted">
             {selectedMonth === 'all'
-              ? 'Pembaruan pemeliharaan server, peningkatan infrastruktur, dan pengumuman resmi Hostuner.'
-              : `Menampilkan arsip pengumuman bulan ${selectedMonth}.`}
+              ? t(
+                  'Pembaruan pemeliharaan server, peningkatan infrastruktur, dan pengumuman resmi Hostuner.',
+                  'Server maintenance updates, infrastructure upgrades, and official Hostuner announcements.'
+                )
+              : t(
+                  `Menampilkan arsip pengumuman bulan ${selectedMonth}.`,
+                  `Showing announcements archive for ${selectedMonth}.`
+                )}
           </p>
         </div>
         {selectedMonth !== 'all' && (

@@ -423,7 +423,7 @@ export function AdminLogsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-[17px] font-bold text-teal">
-                  Konfirmasi Pembayaran QRIS Statis (UC-08)
+                  Konfirmasi Pembayaran QRIS Statis
                 </h2>
                 <p className="text-[12px] text-teal-muted">
                   Verifikasi tagihan pelanggan agar status invoice berubah menjadi PAID dan tercatat pada Log Payment.

@@ -63,7 +63,7 @@ function parseDomainQuery(raw: string): { primaryDomain: string; sld: string; tl
 export function DomainRegisterPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { state, role, formatPrice, addToCart, showToast } = useHostuner()
+  const { state, role, t, formatPrice, addToCart, showToast } = useHostuner()
 
   const activeQuery = (searchParams.get('q') ?? '').trim()
   const hasQuery = activeQuery.length > 0
@@ -117,7 +117,12 @@ export function DomainRegisterPage() {
     e.preventDefault()
     const clean = inputText.trim().toLowerCase()
     if (!clean) {
-      setErrorMsg('Masukkan nama domain yang ingin Anda cek (contoh: hostunerproject.com).')
+      setErrorMsg(
+        t(
+          'Masukkan nama domain yang ingin Anda cek (contoh: hostunerproject.com).',
+          'Please enter a domain name to check (e.g. hostunerproject.com).'
+        )
+      )
       return
     }
     if (!/^[a-z0-9.-]+$/.test(clean)) {
@@ -158,21 +163,23 @@ export function DomainRegisterPage() {
     <PageShell sidebar={<StoreSidebar activeActionSlug="register" />}>
       <BreadcrumbBackBar
         backTo={hasQuery ? '/domain/register' : '/'}
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={
           hasQuery
             ? [
-                { label: 'Portal Home', to: '/' },
-                { label: 'Register Domain', to: '/domain/register' },
-                { label: 'Search Results (List View)' },
+                { label: t('Beranda', 'Portal Home'), to: '/' },
+                { label: t('Daftar Domain', 'Register Domain'), to: '/domain/register' },
+                { label: t('Hasil Pencarian', 'Search Results (List View)') },
               ]
-            : [{ label: 'Portal Home', to: '/' }, { label: 'Register Domain' }]
+            : [{ label: t('Beranda', 'Portal Home'), to: '/' }, { label: t('Daftar Domain', 'Register Domain') }]
         }
       />
 
       <header>
         <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-          {hasQuery ? 'Domain Search Results (List View)' : 'Register Domain'}
+          {hasQuery
+            ? t('Hasil Pencarian Domain', 'Domain Search Results (List View)')
+            : t('Daftar Domain Baru', 'Register Domain')}
         </h1>
         <div className="mt-3 h-[1.5px] w-full bg-salmon/55" />
       </header>
@@ -180,11 +187,16 @@ export function DomainRegisterPage() {
       {/* Domain Search Box */}
       <section className="rounded-[20px] border border-salmon-border bg-hero-blush p-5 shadow-soft md:p-6">
         <p className="text-[16px] font-bold text-teal">
-          {hasQuery ? `Showing availability results for: "${activeQuery}"` : 'Find your new domain name'}
+          {hasQuery
+            ? t(`Menampilkan hasil ketersediaan untuk: "${activeQuery}"`, `Showing availability results for: "${activeQuery}"`)
+            : t('Temukan nama domain baru Anda', 'Find your new domain name')}
         </p>
         {!hasQuery && (
           <p className="mt-1 text-[13px] text-teal-muted">
-            Enter your name or keywords below to check availability.
+            {t(
+              'Masukkan nama atau kata kunci di bawah untuk mengecek ketersediaan domain.',
+              'Enter your name or keywords below to check availability.'
+            )}
           </p>
         )}
 
@@ -192,20 +204,20 @@ export function DomainRegisterPage() {
           <div className="flex flex-col gap-2 rounded-[18px] bg-white p-2 shadow-soft sm:flex-row sm:items-center sm:rounded-full sm:py-1.5 sm:pr-1.5 sm:pl-5">
             <input
               type="text"
-              aria-label="Nama domain yang dicari"
+              aria-label={t('Nama domain yang dicari', 'Domain name to search')}
               value={inputText}
               onChange={(e) => {
                 setInputState({ qParam: activeQuery, text: e.target.value })
                 if (errorMsg) setErrorMsg(undefined)
               }}
-              placeholder="Find your new domain name..."
+              placeholder={t('Cari nama domain baru Anda...', 'Find your new domain name...')}
               className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-[14px] text-charcoal placeholder:text-teal-muted focus:outline-none sm:px-0"
             />
             <button
               type="submit"
               className="inline-flex h-[38px] min-w-[122px] items-center justify-center rounded-full bg-teal px-6 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
             >
-              {hasQuery ? 'Search Again' : 'Search'}
+              {hasQuery ? t('Cari Lagi', 'Search Again') : t('Cari Domain', 'Search')}
             </button>
           </div>
           <FieldError message={errorMsg} />

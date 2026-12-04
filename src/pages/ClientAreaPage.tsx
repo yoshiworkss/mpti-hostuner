@@ -6,6 +6,7 @@ import { PageShell } from '../components/layout/PageShell'
 import { RestrictedPageGate } from '../components/support/RestrictedPageGate'
 import { BreadcrumbBackBar, ConfirmModal, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
+import { validatePhoneNumber } from '../utils/validation'
 
 type ClientTab = 'dashboard' | 'services' | 'domains' | 'invoices' | 'tickets' | 'profile'
 
@@ -27,7 +28,7 @@ interface ActiveServiceItem {
  */
 export function ClientAreaPage() {
   const navigate = useNavigate()
-  const { state, currentUser, role, formatPrice, updateProfile } = useHostuner()
+  const { state, currentUser, role, language, t, formatPrice, updateProfile } = useHostuner()
   const [activeTab, setActiveTab] = useState<ClientTab>('dashboard')
   const [panelInfoModal, setPanelInfoModal] = useState<ActiveServiceItem | null>(null)
 
@@ -166,12 +167,24 @@ export function ClientAreaPage() {
     if (isSavingProfile) return
 
     const errs: Record<string, string> = {}
-    if (profName.trim().length < 2) errs.name = 'Nama lengkap minimal 2 karakter.'
-    if (profPhone.trim().length < 8) errs.phone = 'Nomor telepon minimal 8 digit.'
+    if (profName.trim().length < 2) {
+      errs.name = t('Nama lengkap minimal 2 karakter.', 'Full name must be at least 2 characters.')
+    }
+    const phoneErr = validatePhoneNumber(profPhone, language)
+    if (phoneErr) errs.phone = phoneErr
     if (newPassword.length > 0) {
-      if (!currentPassword) errs.currentPassword = 'Masukkan kata sandi saat ini.'
-      if (newPassword.length < 6) errs.newPassword = 'Kata sandi baru minimal 6 karakter.'
-      if (newPassword !== confirmNewPassword) errs.confirmNewPassword = 'Konfirmasi kata sandi baru tidak cocok.'
+      if (!currentPassword) {
+        errs.currentPassword = t('Masukkan kata sandi saat ini.', 'Please enter your current password.')
+      }
+      if (newPassword.length < 6) {
+        errs.newPassword = t('Kata sandi baru minimal 6 karakter.', 'New password must be at least 6 characters.')
+      }
+      if (newPassword !== confirmNewPassword) {
+        errs.confirmNewPassword = t(
+          'Konfirmasi kata sandi baru tidak cocok.',
+          'New password confirmation does not match.'
+        )
+      }
     }
     if (Object.keys(errs).length > 0) {
       setProfErrors(errs)

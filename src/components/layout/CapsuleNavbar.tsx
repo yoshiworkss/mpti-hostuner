@@ -4,7 +4,7 @@ import { useHostuner } from '../../context/useHostuner'
 import { FigmaIcon } from '../icons/FigmaIcon'
 
 export function CapsuleNavbar() {
-  const { state, role, logoutUser } = useHostuner()
+  const { state, role, t, logoutUser } = useHostuner()
   const [activeOverlay, setActiveOverlay] = useState<{
     kind: 'store' | 'account' | 'mobile'
     path: string
@@ -64,7 +64,7 @@ export function CapsuleNavbar() {
       >
         <div className="hidden w-full items-center justify-between lg:flex">
           <Link to="/" className={pillClass(isHome)}>
-            Home
+            {t('Beranda', 'Home')}
           </Link>
 
           <button
@@ -73,7 +73,7 @@ export function CapsuleNavbar() {
             onClick={() => toggleOverlay('store')}
             className={pillClass(isStore || storeOpen)}
           >
-            <span>Store</span>
+            <span>{t('Layanan', 'Store')}</span>
             <FigmaIcon
               name={isStore || storeOpen ? 'caret-down' : 'caret-down-white'}
               size={14}
@@ -82,23 +82,23 @@ export function CapsuleNavbar() {
           </button>
 
           <Link to="/announcements" className={pillClass(isAnnouncements)}>
-            Announcements
+            {t('Pengumuman', 'Announcements')}
           </Link>
 
           <Link to="/knowledgebase" className={pillClass(isKnowledgebase)}>
-            Knowledgebase
+            {t('Panduan', 'Knowledgebase')}
           </Link>
 
           <Link to="/network-status" className={pillClass(isNetwork)}>
-            Network Status
+            {t('Status Jaringan', 'Network Status')}
           </Link>
 
           <Link to="/affiliates" className={pillClass(isAffiliates)}>
-            Affiliates
+            {t('Afiliasi', 'Affiliates')}
           </Link>
 
           <Link to="/contact" className={pillClass(isContact)}>
-            Contact Us
+            {t('Hubungi Kami', 'Contact Us')}
           </Link>
 
           <div className="relative">
@@ -108,7 +108,7 @@ export function CapsuleNavbar() {
               onClick={() => toggleOverlay('account')}
               className={pillClass(isAccount || accountOpen)}
             >
-              <span>Account</span>
+              <span>{t('Akun', 'Account')}</span>
               <FigmaIcon
                 name={isAccount || accountOpen ? 'caret-down' : 'caret-down-white'}
                 size={14}
@@ -124,19 +124,19 @@ export function CapsuleNavbar() {
                       to="/login"
                       className="block rounded-[10px] px-3 py-2 text-[13px] font-semibold text-teal hover:bg-salmon-tint hover:text-coral"
                     >
-                      Login Client / Admin
+                      {t('Masuk Klien / Admin', 'Login Client / Admin')}
                     </Link>
                     <Link
                       to="/register"
                       className="block rounded-[10px] px-3 py-2 text-[13px] font-medium text-teal hover:bg-salmon-tint hover:text-coral"
                     >
-                      Register Akun Baru
+                      {t('Daftar Akun Baru', 'Register New Account')}
                     </Link>
                     <Link
                       to="/password-reset"
                       className="block rounded-[10px] px-3 py-2 text-[13px] font-medium text-teal-muted hover:bg-blush hover:text-coral"
                     >
-                      Forgot Password?
+                      {t('Lupa Kata Sandi?', 'Forgot Password?')}
                     </Link>
                   </>
                 ) : (
@@ -145,20 +145,20 @@ export function CapsuleNavbar() {
                       to="/client"
                       className="block rounded-[10px] px-3 py-2 text-[13px] font-semibold text-teal hover:bg-salmon-tint hover:text-coral"
                     >
-                      Client Area Dashboard
+                      {t('Dashboard Client Area', 'Client Area Dashboard')}
                     </Link>
                     <Link
                       to="/tickets"
                       className="block rounded-[10px] px-3 py-2 text-[13px] font-medium text-teal hover:bg-salmon-tint hover:text-coral"
                     >
-                      My Support Tickets
+                      {t('Tiket Dukungan Saya', 'My Support Tickets')}
                     </Link>
                     {role === 'admin' && (
                       <Link
                         to="/admin"
                         className="block rounded-[10px] px-3 py-2 text-[13px] font-semibold text-coral hover:bg-salmon-tint"
                       >
-                        🛡️ Buka Admin Portal
+                        {t('🛡️ Buka Admin Portal', '🛡️ Open Admin Portal')}
                       </Link>
                     )}
                     <div className="my-1 h-px bg-border-soft" />
@@ -171,7 +171,7 @@ export function CapsuleNavbar() {
                       }}
                       className="w-full rounded-[10px] px-3 py-2 text-left text-[13px] font-semibold text-coral hover:bg-salmon-tint"
                     >
-                      Logout
+                      {t('Keluar', 'Logout')}
                     </button>
                   </>
                 )}
@@ -190,16 +190,16 @@ export function CapsuleNavbar() {
               to="/store/hosting-iix"
               className="rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-coral"
             >
-              Store
+              {t('Layanan', 'Store')}
             </Link>
             <button
               type="button"
               onClick={() => toggleOverlay('mobile')}
               aria-expanded={mobileMenuOpen}
-              aria-label="Buka menu navigasi"
+              aria-label={t('Buka menu navigasi', 'Open navigation menu')}
               className="rounded-full bg-white/20 px-3 py-1.5 text-[12px] font-semibold text-white"
             >
-              {mobileMenuOpen ? 'Tutup ✕' : 'Menu ☰'}
+              {mobileMenuOpen ? t('Tutup ✕', 'Close ✕') : 'Menu ☰'}
             </button>
           </div>
         </div>
@@ -210,14 +210,17 @@ export function CapsuleNavbar() {
         <div className="absolute left-0 right-0 z-50 mt-3 rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-[17px] font-bold text-teal">
-              Store Categories ({state.categories.length}) &amp; Domain Actions
+              {t(
+                `Kategori Layanan (${state.categories.length}) & Aksi Domain`,
+                `Store Categories (${state.categories.length}) & Domain Actions`
+              )}
             </h2>
             <Link
               to="/store/hosting-iix"
               className="inline-flex items-center gap-2 rounded-full bg-coral px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-coral-hover"
             >
               <FigmaIcon name="search" size={14} />
-              <span>Browse All (Hosting IIX)</span>
+              <span>{t('Lihat Semua (Hosting IIX)', 'Browse All (Hosting IIX)')}</span>
             </Link>
           </div>
 
@@ -247,21 +250,21 @@ export function CapsuleNavbar() {
               to="/domain/register"
               className="flex items-center justify-between rounded-[12px] border border-border-soft bg-mint-strip/60 px-4 py-2.5 text-[13px] font-semibold text-teal hover:border-teal"
             >
-              <span>Register a New Domain</span>
+              <span>{t('Daftar Domain Baru', 'Register a New Domain')}</span>
               <span>→</span>
             </Link>
             <Link
               to="/domain/transfer"
               className="flex items-center justify-between rounded-[12px] border border-border-soft bg-mint-strip/60 px-4 py-2.5 text-[13px] font-semibold text-teal hover:border-teal"
             >
-              <span>Transfer Domains to Us</span>
+              <span>{t('Transfer Domain ke Kami', 'Transfer Domains to Us')}</span>
               <span>→</span>
             </Link>
             <Link
               to="/cart"
               className="flex items-center justify-between rounded-[12px] border border-border-soft bg-mint-strip/60 px-4 py-2.5 text-[13px] font-semibold text-teal hover:border-teal"
             >
-              <span>View Shopping Cart ({state.cart.length})</span>
+              <span>{t(`Lihat Keranjang Belanja (${state.cart.length})`, `View Shopping Cart (${state.cart.length})`)}</span>
               <FigmaIcon name="cart-teal" size={14} />
             </Link>
           </div>
@@ -273,34 +276,34 @@ export function CapsuleNavbar() {
         <div className="mt-2 space-y-2 rounded-[16px] border border-salmon-border bg-white p-4 shadow-soft lg:hidden">
           <div className="grid grid-cols-2 gap-2">
             <Link to="/" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-semibold text-teal">
-              Home
+              {t('Beranda', 'Home')}
             </Link>
             <Link to="/store/hosting-iix" className="rounded-[10px] bg-salmon-tint px-3 py-2 text-[13px] font-semibold text-coral">
-              Store (9 Kategori)
+              {t('Layanan (9 Kategori)', 'Store (9 Categories)')}
             </Link>
             <Link to="/domain/register" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-medium text-teal">
-              Cek Domain
+              {t('Cek Domain', 'Check Domain')}
             </Link>
             <Link to="/announcements" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-medium text-teal">
-              Announcements
+              {t('Pengumuman', 'Announcements')}
             </Link>
             <Link to="/knowledgebase" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-medium text-teal">
-              Knowledgebase
+              {t('Panduan', 'Knowledgebase')}
             </Link>
             <Link to="/downloads" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-medium text-teal">
-              Downloads
+              {t('Unduhan', 'Downloads')}
             </Link>
             <Link to="/network-status" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-medium text-teal">
-              Network Status
+              {t('Status Jaringan', 'Network Status')}
             </Link>
             <Link to="/affiliates" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-medium text-teal">
-              Affiliates
+              {t('Afiliasi', 'Affiliates')}
             </Link>
             <Link to="/contact" className="rounded-[10px] bg-blush px-3 py-2 text-[13px] font-medium text-teal">
-              Contact Us
+              {t('Hubungi Kami', 'Contact Us')}
             </Link>
             <Link to={role === 'admin' ? '/admin' : role === 'customer' ? '/client' : '/login'} className="rounded-[10px] bg-mint-strip px-3 py-2 text-[13px] font-semibold text-teal">
-              {role === 'admin' ? 'Admin Portal' : role === 'customer' ? 'Client Area' : 'Login / Register'}
+              {role === 'admin' ? 'Admin Portal' : role === 'customer' ? 'Client Area' : t('Masuk / Daftar', 'Login / Register')}
             </Link>
           </div>
         </div>

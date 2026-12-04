@@ -9,6 +9,7 @@ import { verifyTurnstile } from '../middleware/turnstile.js'
 import { sendVerificationEmail } from '../services/emailService.js'
 import { mapUserRow } from '../utils/dto.js'
 import { appendActivityLog, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
+import { validatePhoneNumber } from '../utils/validation.js'
 
 const router = Router()
 const authRateLimit = createRateLimiter({ keyPrefix: 'auth' })
@@ -73,8 +74,9 @@ router.put('/me', requireAuth, (req, res) => {
   if (cleanName.length < 2) {
     errors.name = 'Nama lengkap wajib diisi minimal 2 karakter.'
   }
-  if (cleanPhone.length < 8) {
-    errors.phone = 'Nomor telepon wajib diisi minimal 8 karakter.'
+  const phoneErr = validatePhoneNumber(cleanPhone)
+  if (phoneErr) {
+    errors.phone = phoneErr
   }
 
   let nextPasswordHash = req.user.password
@@ -228,8 +230,9 @@ router.post('/register', authRateLimit, verifyTurnstile, async (req, res) => {
   if (cleanPassword.length < 6) {
     errors.password = 'Password wajib diisi minimal 6 karakter.'
   }
-  if (cleanPhone.length < 8) {
-    errors.phone = 'Nomor telepon wajib diisi minimal 8 karakter.'
+  const phoneErr = validatePhoneNumber(cleanPhone)
+  if (phoneErr) {
+    errors.phone = phoneErr
   }
   if (Object.keys(errors).length > 0) {
     return sendError(res, 422, 'Validasi data pendaftaran gagal.', errors)

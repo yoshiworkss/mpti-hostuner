@@ -8,6 +8,7 @@ import { FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { useRevisionCart } from '../context/useRevisionCart'
 import { isBackendApiEnabled } from '../services/apiClient'
+import { validatePhoneNumber } from '../utils/validation'
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -23,7 +24,7 @@ function isValidEmail(email: string): boolean {
 export function LoginRevisionPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { state, loginUser, resendVerificationEmail } = useHostuner()
+  const { state, t, loginUser, resendVerificationEmail } = useHostuner()
   const { pendingAuthItem } = useRevisionCart()
 
   const redirectTo = searchParams.get('redirect')
@@ -282,7 +283,7 @@ export function LoginRevisionPage() {
 
               <div>
                 <label htmlFor="login-password" className="block text-[12px] font-bold text-teal">
-                  Password
+                  {t('Kata Sandi', 'Password')}
                 </label>
                 <div className="mt-1.5 flex items-center gap-2.5 rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 focus-within:border-salmon focus-within:bg-white">
                   <FigmaIcon name="lock" size={16} className="text-teal-muted" />
@@ -294,7 +295,7 @@ export function LoginRevisionPage() {
                       setPassword(e.target.value)
                       if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }))
                     }}
-                    placeholder="Enter Password here"
+                    placeholder={t('Masukkan kata sandi di sini', 'Enter Password here')}
                     className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                   />
                   <button
@@ -302,7 +303,7 @@ export function LoginRevisionPage() {
                     onClick={() => setShowPassword((prev) => !prev)}
                     className="text-[11px] font-semibold text-teal-muted hover:text-coral"
                   >
-                    {showPassword ? 'Hide' : 'Show'}
+                    {showPassword ? t('Sembunyikan', 'Hide') : t('Tampilkan', 'Show')}
                   </button>
                 </div>
                 <FieldError message={errors.password} />
@@ -316,7 +317,7 @@ export function LoginRevisionPage() {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="h-3.5 w-3.5 rounded accent-coral"
                   />
-                  <span>Remember Me</span>
+                  <span>{t('Ingat Saya', 'Remember Me')}</span>
                 </label>
 
                 {isDev && (
@@ -358,10 +359,10 @@ export function LoginRevisionPage() {
                 className="w-full rounded-full bg-teal py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {isSubmitting
-                  ? 'Memverifikasi Kredensial...'
+                  ? t('Memverifikasi Kredensial...', 'Verifying Credentials...')
                   : loginMode === 'admin'
-                    ? 'Masuk ke Dashboard Admin'
-                    : 'Login'}
+                    ? t('Masuk ke Dashboard Admin', 'Sign In to Admin Dashboard')
+                    : t('Masuk', 'Login')}
               </button>
 
               {/* Q6: Stays visible per Figma 34, switches form to Admin Mode (still requires email/password/captcha) */}
@@ -372,22 +373,22 @@ export function LoginRevisionPage() {
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-salmon bg-salmon-tint/60 py-3 text-[13px] font-bold text-coral transition-colors hover:bg-salmon-tint"
                 >
                   <FigmaIcon name="dashboard" size={15} className="text-coral" />
-                  <span>Login as Admin (Buka Dashboard Admin) →</span>
+                  <span>{t('Masuk sebagai Admin (Buka Dashboard Admin) →', 'Login as Admin (Open Admin Dashboard) →')}</span>
                 </button>
               )}
             </form>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] text-teal">
-              <span>Don&apos;t have an account?</span>
+              <span>{t('Belum punya akun?', "Don't have an account?")}</span>
               <Link
                 to={redirectTo ? `/register?redirect=${encodeURIComponent(redirectTo)}` : '/register'}
                 className="font-bold text-coral hover:underline"
               >
-                Register
+                {t('Daftar', 'Register')}
               </Link>
               <span className="text-teal-muted">|</span>
               <Link to="/password-reset" className="font-semibold text-teal hover:text-coral hover:underline">
-                Forgot Password?
+                {t('Lupa Kata Sandi?', 'Forgot Password?')}
               </Link>
             </div>
           </div>
@@ -557,7 +558,7 @@ export function PasswordResetRevisionPage() {
 export function RegisterRevisionPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { state, registerCustomer, resendVerificationEmail } = useHostuner()
+  const { state, language, t, registerCustomer, resendVerificationEmail } = useHostuner()
   const { pendingAuthItem } = useRevisionCart()
 
   const redirectTo = searchParams.get('redirect')
@@ -600,18 +601,22 @@ export function RegisterRevisionPage() {
     e.preventDefault()
     const next: Record<string, string | undefined> = {}
 
-    if (!firstName.trim()) next.firstName = 'Nama depan wajib diisi.'
-    if (!lastName.trim()) next.lastName = 'Nama belakang wajib diisi.'
+    if (!firstName.trim()) next.firstName = t('Nama depan wajib diisi.', 'First name is required.')
+    if (!lastName.trim()) next.lastName = t('Nama belakang wajib diisi.', 'Last name is required.')
     if (!email.trim() || !isValidEmail(email)) {
-      next.email = 'Masukkan alamat email yang valid.'
+      next.email = t('Masukkan alamat email yang valid.', 'Please enter a valid email address.')
     } else if (
       !isBackendApiEnabled() &&
       state.users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())
     ) {
-      next.email = 'Email ini sudah terdaftar. Silakan masuk melalui halaman Login.'
+      next.email = t(
+        'Email ini sudah terdaftar. Silakan masuk melalui halaman Login.',
+        'This email is already registered. Please sign in on the Login page.'
+      )
     }
-    if (phone.trim().length < 8) {
-      next.phone = 'Nomor telepon wajib diisi minimal 8 digit (contoh: +62 812...).'
+    const phoneErr = validatePhoneNumber(phone, language)
+    if (phoneErr) {
+      next.phone = phoneErr
     }
 
     if (Object.values(next).some(Boolean)) {
@@ -787,19 +792,29 @@ export function RegisterRevisionPage() {
             {verificationState ? (
               <div className="space-y-4">
                 <span className="inline-flex rounded-full bg-green-soft px-3.5 py-1 text-[11px] font-bold tracking-wider text-green-cta uppercase">
-                  Pendaftaran Berhasil • Verifikasi Email
+                  {t('Pendaftaran Berhasil • Verifikasi Email', 'Registration Successful • Email Verification')}
                 </span>
-                <h2 className="text-[26px] font-bold text-teal">Verifikasi Alamat Email Anda</h2>
+                <h2 className="text-[26px] font-bold text-teal">
+                  {t('Verifikasi Alamat Email Anda', 'Verify Your Email Address')}
+                </h2>
                 <p className="text-[13px] leading-relaxed text-charcoal">
-                  Akun Anda untuk email <strong className="text-teal">{verificationState.email}</strong> berhasil
-                  disimpan. Sesuai kebijakan keamanan Hostuner (RF-02.3), silakan selesaikan verifikasi email terlebih
-                  dahulu agar akun aktif dan dapat digunakan untuk login.
+                  {t('Akun Anda untuk email ', 'Your account for email ')}
+                  <strong className="text-teal">{verificationState.email}</strong>
+                  {t(
+                    ' berhasil disimpan. Sesuai kebijakan keamanan Hostuner, silakan selesaikan verifikasi email terlebih dahulu agar akun aktif dan dapat digunakan untuk login.',
+                    ' has been saved. In accordance with Hostuner security policy, please complete email verification first to activate your account and sign in.'
+                  )}
                 </p>
 
                 {verificationState.deliveryMode === 'smtp' ? (
                   <div className="rounded-[14px] border border-green-cta bg-green-soft p-4 text-[12px] text-charcoal">
-                    ✓ Tautan verifikasi telah dikirim ke kotak masuk <strong>{verificationState.email}</strong>. Periksa
-                    folder Inbox atau Spam Anda lalu klik tombol verifikasi.
+                    ✓{' '}
+                    {t('Tautan verifikasi telah dikirim ke kotak masuk ', 'A verification link has been sent to ')}
+                    <strong>{verificationState.email}</strong>
+                    {t(
+                      '. Periksa folder Inbox atau Spam Anda lalu klik tombol verifikasi.',
+                      '. Please check your Inbox or Spam folder and click the verification button.'
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-2.5 rounded-[14px] border border-salmon bg-salmon-tint/60 p-4 text-[12px] text-charcoal">

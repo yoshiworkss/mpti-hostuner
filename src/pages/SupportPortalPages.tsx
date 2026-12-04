@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FigmaIcon } from '../components/icons/FigmaIcon'
 import { SidebarCardSection, SupportSidebar, type SidebarItemConfig } from '../components/layout/HybridSidebar'
@@ -9,6 +9,7 @@ import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
 import { STATIC_SERVER_NODES } from '../services/hostunerApi'
 import type { AffiliateSummary, ServerNodeStatus, SupportTicketItem } from '../types/hostuner'
+import { validateTicketAttachment } from '../utils/validation'
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -20,7 +21,7 @@ function isValidEmail(email: string): boolean {
  * - Fetches live nodes from GET /api/network-status (table `network_nodes`), falling back to STATIC_SERVER_NODES.
  */
 export function NetworkStatusPage() {
-  const { role } = useHostuner()
+  const { role, t } = useHostuner()
   const [issueTab, setIssueTab] = useState<'open' | 'scheduled' | 'resolved'>('open')
   const [nodes, setNodes] = useState<ServerNodeStatus[]>(STATIC_SERVER_NODES)
 
@@ -101,15 +102,18 @@ export function NetworkStatusPage() {
       <section className="rounded-[20px] border border-border-soft bg-white p-6 shadow-soft">
         <h2 className="text-[16px] font-bold text-teal">
           {issueTab === 'open'
-            ? 'Open Network Issues (0)'
+            ? t('Gangguan Jaringan Aktif (0)', 'Open Network Issues (0)')
             : issueTab === 'scheduled'
-              ? 'Scheduled Maintenance (1)'
-              : 'Resolved Maintenance History (4)'}
+              ? t('Pemeliharaan Terjadwal (1)', 'Scheduled Maintenance (1)')
+              : t('Riwayat Pemeliharaan Selesai (4)', 'Resolved Maintenance History (4)')}
         </h2>
 
         {issueTab === 'open' && (
           <p className="mt-2 rounded-[12px] bg-green-soft px-4 py-3 text-[13px] font-medium text-green-cta">
-            ✓ Tidak ada gangguan jaringan aktif saat ini. Seluruh klaster Hosting IIX &amp; Proxmox VPS berjalan normal.
+            {t(
+              '✓ Tidak ada gangguan jaringan aktif saat ini. Seluruh klaster Hosting IIX & Proxmox VPS berjalan normal.',
+              '✓ No active network outages at this time. All Hosting IIX & Proxmox VPS clusters are operating normally.'
+            )}
           </p>
         )}
 
@@ -379,7 +383,7 @@ export function AffiliatesPage() {
  * `31 My Support Tickets (After Login — Authenticated View)`.
  */
 export function TicketsPage() {
-  const { state, role, currentUser } = useHostuner()
+  const { state, role, currentUser, t } = useHostuner()
   const [statusFilter, setStatusFilter] = useState<'All' | SupportTicketItem['status']>('All')
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null)
 
@@ -442,19 +446,19 @@ export function TicketsPage() {
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[24px] font-bold tracking-wide text-teal uppercase md:text-[26px]">
-          My Support Tickets
+          {t('Tiket Dukungan Saya', 'My Support Tickets')}
         </h1>
         <Link
           to="/tickets/open"
           className="rounded-full bg-coral px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-coral-hover"
         >
-          + Open Ticket
+          {t('+ Buka Tiket', '+ Open Ticket')}
         </Link>
       </header>
 
       <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
         <h2 className="text-[17px] font-bold text-teal">
-          Your Existing Tickets History ({filteredTickets.length})
+          {t(`Riwayat Tiket Anda (${filteredTickets.length})`, `Your Existing Tickets History (${filteredTickets.length})`)}
         </h2>
 
         {filteredTickets.length === 0 ? (
@@ -518,7 +522,7 @@ export function TicketsPage() {
  */
 export function OpenTicketPage() {
   const [searchParams] = useSearchParams()
-  const { role, currentUser, submitTicket } = useHostuner()
+  const { role, currentUser, language, t, submitTicket } = useHostuner()
 
   const prefilledInvoice = (searchParams.get('invoice') ?? '').trim()
   const initialDept: SupportTicketItem['department'] =
@@ -539,6 +543,21 @@ export function OpenTicketPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
   const [createdTicketNumber, setCreatedTicketNumber] = useState<string | null>(null)
+  const hydratedUserIdRef = useRef<number | null>(currentUser?.id ?? null)
+
+  useEffect(() => {
+    if (!currentUser) {
+      hydratedUserIdRef.current = null
+      return
+    }
+    if (hydratedUserIdRef.current !== currentUser.id) {
+      hydratedUserIdRef.current = currentUser.id
+      setName(currentUser.name ?? '')
+      setEmail(currentUser.email ?? '')
+    }
+  }, [currentUser])
+
+  const isPaymentDepartment = department === 'Konfirmasi Pembayaran'
 
   if (role === 'guest' || !currentUser) {
     const querySuffix = searchParams.toString()
@@ -576,10 +595,21 @@ export function OpenTicketPage() {
     if (isSubmitting) return
     const next: Record<string, string | undefined> = {}
 
-    if (!name.trim()) next.name = 'Nama pengirim wajib diisi.'
-    if (!email.trim() || !isValidEmail(email)) next.email = 'Alamat email valid wajib diisi.'
-    if (!subject.trim()) next.subject = 'Subjek tiket wajib diisi.'
-    if (message.trim().length < 10) next.message = 'Isi pesan minimal 10 karakter agar tim kami dapat membantu.'
+    if (!name.trim()) next.name = t('Nama pengirim wajib diisi.', 'Sender name is required.')
+    if (!email.trim() || !isValidEmail(email)) {
+      next.email = t('Alamat email valid wajib diisi.', 'A valid email address is required.')
+    }
+    if (!subject.trim()) next.subject = t('Subjek tiket wajib diisi.', 'Ticket subject is required.')
+    if (message.trim().length < 10) {
+      next.message = t(
+        'Isi pesan minimal 10 karakter agar tim kami dapat membantu.',
+        'Message must be at least 10 characters so our team can assist you.'
+      )
+    }
+    const attachmentErr = validateTicketAttachment(attachmentFile, isPaymentDepartment, language)
+    if (attachmentErr) {
+      next.attachment = attachmentErr
+    }
 
     if (Object.values(next).some(Boolean)) {
       setErrors(next)
@@ -633,10 +663,13 @@ export function OpenTicketPage() {
 
       <header>
         <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-          Open Ticket
+          {t('Buka Tiket', 'Open Ticket')}
         </h1>
         <p className="mt-1 text-[13px] text-teal-muted">
-          Kirim pertanyaan teknis Hosting/VPS atau konfirmasi bukti scan QRIS Statis Anda kepada tim Hostuner.
+          {t(
+            'Kirim pertanyaan teknis Hosting/VPS atau konfirmasi bukti scan QRIS Statis Anda kepada tim Hostuner.',
+            'Submit a Hosting/VPS technical support inquiry or upload your Static QRIS payment proof to the Hostuner team.'
+          )}
         </p>
       </header>
 
@@ -728,11 +761,16 @@ export function OpenTicketPage() {
               <select
                 id="ticket-dept"
                 value={department}
-                onChange={(e) => setDepartment(e.target.value as SupportTicketItem['department'])}
+                onChange={(e) => {
+                  setDepartment(e.target.value as SupportTicketItem['department'])
+                  clearErr('attachment')
+                }}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] font-medium text-teal focus:border-salmon focus:bg-white focus:outline-none"
               >
-                <option value="Konfirmasi Pembayaran">Konfirmasi Pembayaran (QRIS)</option>
-                <option value="Support">Support (Technical)</option>
+                <option value="Konfirmasi Pembayaran">
+                  {t('Konfirmasi Pembayaran (QRIS)', 'Payment Confirmation (QRIS)')}
+                </option>
+                <option value="Support">{t('Dukungan Teknis (Support)', 'Support (Technical)')}</option>
               </select>
             </div>
 
@@ -771,7 +809,12 @@ export function OpenTicketPage() {
 
           <div>
             <label htmlFor="ticket-message" className="block text-[12px] font-bold text-teal">
-              Message &amp; Attachments (.jpg, .png, .pdf)
+              {t('Pesan & Lampiran (.jpg, .png, .pdf, maks. 2 MB)', 'Message & Attachments (.jpg, .png, .pdf, max 2 MB)')}
+              {isPaymentDepartment && (
+                <span className="ml-1.5 rounded-full bg-salmon-tint px-2 py-0.5 text-[10px] font-bold text-coral">
+                  {t('Bukti Bayar Wajib *', 'Payment Proof Required *')}
+                </span>
+              )}
             </label>
             <textarea
               id="ticket-message"
@@ -781,28 +824,61 @@ export function OpenTicketPage() {
                 setMessage(e.target.value)
                 clearErr('message')
               }}
-              placeholder="Tuliskan detail kendala atau rincian pembayaran QRIS Statis Anda..."
+              placeholder={t(
+                'Tuliskan detail kendala atau rincian pembayaran QRIS Statis Anda...',
+                'Describe your technical issue or Static QRIS payment details...'
+              )}
               className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
             />
             <FieldError message={errors.message} />
 
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px]">
-              <label className="cursor-pointer rounded-full border border-salmon-border bg-blush px-4 py-1.5 font-semibold text-teal hover:border-coral hover:text-coral">
-                <span>Pilih Bukti Lampiran (.jpg / .png / .pdf)</span>
-                <input
-                  type="file"
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] ?? null
-                    setAttachmentFile(file)
-                    setAttachmentName(file ? file.name : '')
-                  }}
-                />
-              </label>
-              {attachmentName && (
-                <span className="font-medium text-green-cta">✓ Terlampir: {attachmentName}</span>
-              )}
+            <div className="mt-2.5 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-3 text-[12px]">
+                <label
+                  className={`cursor-pointer rounded-full border px-4 py-1.5 font-semibold transition-colors ${
+                    errors.attachment
+                      ? 'border-coral bg-salmon-tint text-coral'
+                      : 'border-salmon-border bg-blush text-teal hover:border-coral hover:text-coral'
+                  }`}
+                >
+                  <span>
+                    {isPaymentDepartment
+                      ? t(
+                          'Unggah Bukti Pembayaran QRIS * (.jpg / .png / .pdf)',
+                          'Upload QRIS Payment Proof * (.jpg / .png / .pdf)'
+                        )
+                      : t(
+                          'Pilih Lampiran Opsional (.jpg / .png / .pdf)',
+                          'Choose Optional Attachment (.jpg / .png / .pdf)'
+                        )}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.pdf"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null
+                      const fileErr = file ? validateTicketAttachment(file, false, language) : null
+                      if (fileErr) {
+                        setAttachmentFile(null)
+                        setAttachmentName('')
+                        setErrors((prev) => ({ ...prev, attachment: fileErr }))
+                        e.target.value = ''
+                        return
+                      }
+                      setAttachmentFile(file)
+                      setAttachmentName(file ? file.name : '')
+                      clearErr('attachment')
+                    }}
+                  />
+                </label>
+                {attachmentName && (
+                  <span className="font-medium text-green-cta">
+                    ✓ {t('Terlampir', 'Attached')}: {attachmentName}
+                  </span>
+                )}
+              </div>
+              <FieldError message={errors.attachment} />
             </div>
           </div>
 
@@ -811,7 +887,7 @@ export function OpenTicketPage() {
             disabled={isSubmitting}
             className="rounded-full bg-teal px-8 py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
           >
-            {isSubmitting ? 'Mengirim Tiket...' : 'Submit Ticket'}
+            {isSubmitting ? t('Mengirim Tiket...', 'Submitting Ticket...') : t('Kirim Tiket', 'Submit Ticket')}
           </button>
         </form>
       )}
@@ -824,7 +900,7 @@ export function OpenTicketPage() {
  * Keeps Captcha strictly on Auth pages per user's Auth-Only Captcha rule.
  */
 export function ContactUsPage() {
-  const { currentUser, showToast } = useHostuner()
+  const { currentUser, t, showToast } = useHostuner()
 
   const [name, setName] = useState(currentUser?.name ?? '')
   const [email, setEmail] = useState(currentUser?.email ?? '')
@@ -833,6 +909,19 @@ export function ContactUsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
   const [sent, setSent] = useState(false)
+  const hydratedContactRef = useRef<number | null>(currentUser?.id ?? null)
+
+  useEffect(() => {
+    if (!currentUser) {
+      hydratedContactRef.current = null
+      return
+    }
+    if (hydratedContactRef.current !== currentUser.id) {
+      hydratedContactRef.current = currentUser.id
+      setName(currentUser.name ?? '')
+      setEmail(currentUser.email ?? '')
+    }
+  }, [currentUser])
 
   function clearErr(key: string) {
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }))
@@ -843,10 +932,14 @@ export function ContactUsPage() {
     if (isSubmitting) return
     const next: Record<string, string | undefined> = {}
 
-    if (!name.trim()) next.name = 'Nama Anda wajib diisi.'
-    if (!email.trim() || !isValidEmail(email)) next.email = 'Alamat email valid wajib diisi.'
-    if (!subject.trim()) next.subject = 'Subjek pertanyaan wajib diisi.'
-    if (message.trim().length < 10) next.message = 'Pesan wajib diisi minimal 10 karakter.'
+    if (!name.trim()) next.name = t('Nama Anda wajib diisi.', 'Your name is required.')
+    if (!email.trim() || !isValidEmail(email)) {
+      next.email = t('Alamat email valid wajib diisi.', 'A valid email address is required.')
+    }
+    if (!subject.trim()) next.subject = t('Subjek pertanyaan wajib diisi.', 'Subject is required.')
+    if (message.trim().length < 10) {
+      next.message = t('Pesan wajib diisi minimal 10 karakter.', 'Message must be at least 10 characters.')
+    }
 
     if (Object.values(next).some(Boolean)) {
       setErrors(next)

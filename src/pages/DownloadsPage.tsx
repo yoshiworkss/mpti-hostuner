@@ -80,7 +80,7 @@ function useDownloadCategoryItems(activeSlug?: string): SidebarItemConfig[] {
 export function DownloadsPage() {
   const { category } = useParams<{ category?: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { state, showToast } = useHostuner()
+  const { state, t, showToast } = useHostuner()
 
   const activeQuery = (searchParams.get('q') ?? '').trim()
   const [inputState, setInputState] = useState<{ qParam: string; text: string }>({
@@ -110,7 +110,12 @@ export function DownloadsPage() {
     e.preventDefault()
     const clean = inputText.trim()
     if (!clean) {
-      setSearchError('Masukkan nama berkas atau kata kunci panduan (contoh: cPanel, DNS, atau Virtualizor).')
+      setSearchError(
+        t(
+          'Masukkan nama berkas atau kata kunci panduan (contoh: cPanel, DNS, atau Virtualizor).',
+          'Please enter a filename or guide keyword (e.g. cPanel, DNS, or Virtualizor).'
+        )
+      )
       return
     }
     setSearchError(undefined)
@@ -154,25 +159,25 @@ export function DownloadsPage() {
       sidebar={
         <SupportSidebar
           activeSupportKey="downloads"
-          topCard={<SidebarCardSection title="Categories" items={categoryItems} />}
+          topCard={<SidebarCardSection title={t('Kategori', 'Categories')} items={categoryItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo={activeCategorySlug || activeQuery ? '/downloads' : undefined}
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={
           activeCategorySlug && categoryTitle
             ? [
-                { label: 'Portal Home', to: '/' },
-                { label: 'Downloads', to: '/downloads' },
+                { label: t('Beranda', 'Portal Home'), to: '/' },
+                { label: t('Unduhan', 'Downloads'), to: '/downloads' },
                 { label: categoryTitle },
               ]
             : activeQuery
               ? [
-                  { label: 'Portal Home', to: '/' },
-                  { label: 'Downloads', to: '/downloads' },
-                  { label: `Search Results ("${activeQuery}")` },
+                  { label: t('Beranda', 'Portal Home'), to: '/' },
+                  { label: t('Unduhan', 'Downloads'), to: '/downloads' },
+                  { label: t(`Hasil Pencarian ("${activeQuery}")`, `Search Results ("${activeQuery}")`) },
                 ]
               : [{ label: 'Portal Home', to: '/' }, { label: 'Downloads' }]
         }

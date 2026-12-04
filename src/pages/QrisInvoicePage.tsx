@@ -19,7 +19,7 @@ import type { InvoiceRecord } from '../types/hostuner'
 export function QrisInvoicePage() {
   const { invoiceNumber } = useParams<{ invoiceNumber: string }>()
   const navigate = useNavigate()
-  const { state, role, currentUser, formatPrice, markInvoicePaid, showToast } = useHostuner()
+  const { state, role, currentUser, t, formatPrice, markInvoicePaid, showToast } = useHostuner()
 
   const [confirmPayModalOpen, setConfirmPayModalOpen] = useState(false)
   const [remoteState, setRemoteState] = useState<{
@@ -221,7 +221,7 @@ export function QrisInvoicePage() {
         {/* Header Title & Status Pill */}
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[23px] font-bold tracking-wide text-teal uppercase md:text-[26px]">
-            Payment Checkout &amp; Rincian Tagihan Transparan
+            {t('Pembayaran & Rincian Tagihan Transparan', 'Payment Checkout & Transparent Invoice')}
           </h1>
           <span
             className={`rounded-full px-4 py-1.5 text-[11px] font-bold tracking-wide uppercase ${
@@ -238,11 +238,15 @@ export function QrisInvoicePage() {
             {/* Rincian Tagihan Transparan */}
             <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
               <h2 className="text-[18px] font-bold text-teal">
-                Rincian Tagihan Transparan (Invoice #{invoice.invoiceNumber})
+                {t(
+                  `Rincian Tagihan Transparan (Invoice #${invoice.invoiceNumber})`,
+                  `Transparent Invoice Breakdown (Invoice #${invoice.invoiceNumber})`
+                )}
               </h2>
               <p className="mt-1 text-[12px] text-teal-muted">
-                Diterbitkan untuk: <strong className="text-teal">{invoice.customerName}</strong> (
-                {invoice.customerEmail}) • Jatuh Tempo: <strong className="text-teal">{invoice.dueDate}</strong>
+                {t('Diterbitkan untuk:', 'Issued to:')} <strong className="text-teal">{invoice.customerName}</strong> (
+                {invoice.customerEmail}) • {t('Jatuh Tempo:', 'Due Date:')}{' '}
+                <strong className="text-teal">{invoice.dueDate}</strong>
               </p>
 
               <div className="mt-4 space-y-2.5 text-[13px]">

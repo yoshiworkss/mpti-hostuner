@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar, FieldError } from '../components/ui/FeedbackStates'
@@ -6,6 +6,7 @@ import { useHostuner } from '../context/useHostuner'
 import { useRevisionCart } from '../context/useRevisionCart'
 import { calculateBillingBreakdown } from '../services/hostunerApi'
 import { STATIC_QRIS_PAYMENT_METHOD } from '../services/hostunerRevisionStore'
+import { validatePhoneNumber } from '../utils/validation'
 
 const VALID_PROMO_CODES: Record<string, string> = {
   HOSTUNER15: 'Kode promo HOSTUNER15 valid — diskon tahunan 15% aktif pada siklus Annually.',
@@ -24,6 +25,8 @@ export function ReviewCheckoutPage() {
   const {
     role,
     currentUser,
+    language,
+    t,
     includePpn11,
     setIncludePpn11,
     formatPrice,
@@ -48,6 +51,25 @@ export function ReviewCheckoutPage() {
       ''
   )
   const [buyerErrors, setBuyerErrors] = useState<Record<string, string>>({})
+  const hydratedUserIdRef = useRef<number | null>(currentUser?.id ?? null)
+
+  // Synchronize initial profile auto-fill if currentUser hydrates asynchronously after mount
+  useEffect(() => {
+    if (!currentUser) {
+      hydratedUserIdRef.current = null
+      return
+    }
+    if (hydratedUserIdRef.current !== currentUser.id) {
+      hydratedUserIdRef.current = currentUser.id
+      setBuyerName(currentUser.name ?? '')
+      setBuyerPhone(currentUser.phone ?? '')
+      setBuyerAddress(
+        currentUser.address ||
+          [currentUser.city, currentUser.country].filter(Boolean).join(', ') ||
+          ''
+      )
+    }
+  }, [currentUser])
 
   const isDev = import.meta.env.DEV
 
@@ -162,20 +184,33 @@ export function ReviewCheckoutPage() {
     // RF-09.2: Validate personal & billing contact fields before submitting order
     const nextBuyerErrors: Record<string, string> = {}
     if (buyerName.trim().length < 2) {
-      nextBuyerErrors.name = 'Nama lengkap pemesan wajib diisi minimal 2 karakter.'
+      nextBuyerErrors.name = t(
+        'Nama lengkap pemesan wajib diisi minimal 2 karakter.',
+        'Customer full name is required (minimum 2 characters).'
+      )
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail.trim())) {
-      nextBuyerErrors.email = 'Alamat email pemesan tidak valid.'
+      nextBuyerErrors.email = t('Alamat email pemesan tidak valid.', 'Customer email address is invalid.')
     }
-    if (buyerPhone.trim().length < 8) {
-      nextBuyerErrors.phone = 'Nomor HP/WhatsApp pemesan wajib diisi minimal 8 digit.'
+    const phoneErr = validatePhoneNumber(buyerPhone, language)
+    if (phoneErr) {
+      nextBuyerErrors.phone = phoneErr
     }
     if (buyerAddress.trim().length < 5) {
-      nextBuyerErrors.address = 'Alamat lengkap pemesan wajib diisi minimal 5 karakter.'
+      nextBuyerErrors.address = t(
+        'Alamat lengkap pemesan wajib diisi minimal 5 karakter.',
+        'Complete billing address is required (minimum 5 characters).'
+      )
     }
     if (Object.keys(nextBuyerErrors).length > 0) {
       setBuyerErrors(nextBuyerErrors)
-      showToast('Mohon lengkapi data diri pemesan terlebih dahulu.', 'error')
+      showToast(
+        t(
+          'Mohon lengkapi data diri pemesan terlebih dahulu.',
+          'Please complete your personal & billing information first.'
+        ),
+        'error'
+      )
       return
     }
     setBuyerErrors({})
@@ -217,27 +252,39 @@ export function ReviewCheckoutPage() {
       <div className="space-y-6">
         <BreadcrumbBackBar
           backTo={reviewSource === 'cart' ? '/cart' : '/store/hosting-iix'}
-          backLabel={reviewSource === 'cart' ? '← Kembali ke Shopping Cart' : '← Kembali ke Store'}
+          backLabel={
+            reviewSource === 'cart'
+              ? t('← Kembali ke Keranjang Belanja', '← Back to Shopping Cart')
+              : t('← Kembali ke Layanan', '← Back to Store')
+          }
           segments={[
-            { label: 'Home', to: '/' },
-            ...(reviewSource === 'cart' ? [{ label: 'Shopping Cart', to: '/cart' }] : []),
-            { label: 'Review & Checkout' },
+            { label: t('Beranda', 'Home'), to: '/' },
+            ...(reviewSource === 'cart'
+              ? [{ label: t('Keranjang Belanja', 'Shopping Cart'), to: '/cart' }]
+              : []),
+            { label: t('Tinjau & Checkout', 'Review & Checkout') },
           ]}
         />
 
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-              Review &amp; Checkout
+              {t('Tinjau & Checkout', 'Review & Checkout')}
             </h1>
             <p className="mt-0.5 text-[13px] text-teal-muted">
               {reviewSource === 'draft'
-                ? 'Periksa detail pesanan baru Anda. Anda dapat langsung Checkout atau menyimpannya terlebih dahulu ke Shopping Cart.'
-                : 'Menampilkan item yang Anda pilih dari Shopping Cart. Item lain di keranjang tidak ikut terbayar.'}
+                ? t(
+                    'Periksa detail pesanan baru Anda. Anda dapat langsung Checkout atau menyimpannya terlebih dahulu ke Keranjang Belanja.',
+                    'Review your new order details. You can proceed straight to Checkout or save it to your Shopping Cart first.'
+                  )
+                : t(
+                    'Menampilkan item yang Anda pilih dari Keranjang Belanja. Item lain di keranjang tidak ikut terbayar.',
+                    'Showing only the items you selected from your Shopping Cart. Other cart items will not be charged.'
+                  )}
             </p>
           </div>
           <span className="rounded-full bg-salmon-tint px-4 py-1.5 text-[12px] font-bold text-coral">
-            {reviewItems.length} Item Siap Dibayar
+            {t(`${reviewItems.length} Item Siap Dibayar`, `${reviewItems.length} Item(s) Ready to Pay`)}
           </span>
         </header>
 
@@ -317,19 +364,24 @@ export function ReviewCheckoutPage() {
             {/* RF-09.1 & RF-09.2: Customer Billing Data Form (Single-Step Checkout) */}
             <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-[17px] font-bold text-teal">Data Diri &amp; Alamat Pemesan</h2>
+                <h2 className="text-[17px] font-bold text-teal">
+                  {t('Data Diri & Alamat Pemesan', 'Personal & Billing Information')}
+                </h2>
                 <span className="rounded-full bg-mint-strip px-3 py-0.5 text-[11px] font-bold text-teal">
-                  Terisi Otomatis dari Profil
+                  {t('Terisi Otomatis dari Profil', 'Auto-Filled from Profile')}
                 </span>
               </div>
               <p className="mt-1 text-[12px] text-teal-muted">
-                Pastikan nama lengkap, email, nomor HP/WhatsApp, dan alamat penagihan sudah benar sebelum menerbitkan invoice QRIS.
+                {t(
+                  'Pastikan nama lengkap, email, nomor HP/WhatsApp (8–15 digit angka, standar internasional), dan alamat penagihan sudah benar sebelum menerbitkan invoice QRIS.',
+                  'Verify your full name, email, phone/WhatsApp number (8–15 digits, international standard), and billing address before generating the QRIS invoice.'
+                )}
               </p>
 
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="checkout-name" className="block text-[12px] font-semibold text-teal">
-                    Nama Lengkap *
+                    {t('Nama Lengkap *', 'Full Name *')}
                   </label>
                   <input
                     id="checkout-name"
@@ -339,7 +391,7 @@ export function ReviewCheckoutPage() {
                       setBuyerName(e.target.value)
                       if (buyerErrors.name) setBuyerErrors((p) => ({ ...p, name: '' }))
                     }}
-                    placeholder="Nama lengkap pemesan"
+                    placeholder={t('Nama lengkap pemesan', 'Customer full name')}
                     className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-salmon focus:bg-white focus:outline-none"
                   />
                   <FieldError message={buyerErrors.name} />
@@ -347,7 +399,7 @@ export function ReviewCheckoutPage() {
 
                 <div>
                   <label htmlFor="checkout-email" className="block text-[12px] font-semibold text-teal">
-                    Alamat Email *
+                    {t('Alamat Email *', 'Email Address *')}
                   </label>
                   <input
                     id="checkout-email"
@@ -361,17 +413,18 @@ export function ReviewCheckoutPage() {
 
                 <div>
                   <label htmlFor="checkout-phone" className="block text-[12px] font-semibold text-teal">
-                    Nomor HP / WhatsApp *
+                    {t('Nomor HP / WhatsApp *', 'Phone / WhatsApp Number *')}
                   </label>
                   <input
                     id="checkout-phone"
                     type="tel"
+                    inputMode="tel"
                     value={buyerPhone}
                     onChange={(e) => {
                       setBuyerPhone(e.target.value)
                       if (buyerErrors.phone) setBuyerErrors((p) => ({ ...p, phone: '' }))
                     }}
-                    placeholder="Contoh: 0812-3456-7890"
+                    placeholder={t('Contoh: 0812-3456-7890 atau +62 812...', 'e.g. +62 812-3456-7890 or +1 415...')}
                     className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-salmon focus:bg-white focus:outline-none"
                   />
                   <FieldError message={buyerErrors.phone} />
@@ -379,7 +432,7 @@ export function ReviewCheckoutPage() {
 
                 <div>
                   <label htmlFor="checkout-address" className="block text-[12px] font-semibold text-teal">
-                    Alamat Lengkap Penagihan *
+                    {t('Alamat Lengkap Penagihan *', 'Complete Billing Address *')}
                   </label>
                   <input
                     id="checkout-address"
@@ -389,7 +442,7 @@ export function ReviewCheckoutPage() {
                       setBuyerAddress(e.target.value)
                       if (buyerErrors.address) setBuyerErrors((p) => ({ ...p, address: '' }))
                     }}
-                    placeholder="Jl. Rajawali I No. 2, Surakarta"
+                    placeholder={t('Jl. Rajawali I No. 2, Surakarta', 'Street address, city, postal code')}
                     className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-salmon focus:bg-white focus:outline-none"
                   />
                   <FieldError message={buyerErrors.address} />
@@ -489,7 +542,7 @@ export function ReviewCheckoutPage() {
           <aside className="w-full shrink-0 md:sticky md:top-6 md:w-[310px] lg:w-[340px]">
             <div className="overflow-hidden rounded-[20px] border border-salmon-border bg-white shadow-soft">
               <div className="bg-coral px-6 py-4">
-                <h2 className="text-[17px] font-bold text-white">Order Summary</h2>
+                <h2 className="text-[17px] font-bold text-white">{t('Ringkasan Pesanan', 'Order Summary')}</h2>
               </div>
 
               <div className="space-y-3 p-6 text-[13px]">
@@ -498,38 +551,41 @@ export function ReviewCheckoutPage() {
                   <span className="font-semibold">{formatPrice(breakdown.subtotalIdr)}</span>
                 </div>
                 <div className="flex items-center justify-between text-teal">
-                  <span>Setup Fee:</span>
+                  <span>{t('Biaya Setup:', 'Setup Fee:')}</span>
                   <span className="font-semibold">{formatPrice(breakdown.setupFeeIdr)}</span>
                 </div>
                 <div className="flex items-center justify-between text-teal">
-                  <span>Domain 1 Year:</span>
+                  <span>{t('Domain 1 Tahun:', 'Domain 1 Year:')}</span>
                   <span
                     className={`font-semibold ${hasFreeDomain && breakdown.domainPriceIdr === 0 ? 'text-green-cta' : ''}`}
                   >
                     {hasFreeDomain && breakdown.domainPriceIdr === 0
-                      ? 'FREE'
+                      ? t('GRATIS', 'FREE')
                       : formatPrice(breakdown.domainPriceIdr)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-teal">
-                  <span>Pajak PPN ({breakdown.taxRatePercent}%):</span>
+                  <span>{t(`Pajak PPN (${breakdown.taxRatePercent}%):`, `VAT Tax (${breakdown.taxRatePercent}%):`)}</span>
                   <span className="font-semibold">{formatPrice(breakdown.taxAmountIdr)}</span>
                 </div>
                 <div className="flex items-center justify-between text-teal">
-                  <span>Kode Unik QRIS:</span>
+                  <span>{t('Kode Unik QRIS:', 'QRIS Unique Code:')}</span>
                   <span className="font-semibold">{formatPrice(breakdown.uniqueVerificationCodeIdr)}</span>
                 </div>
 
                 {breakdown.annualDiscountSavedIdr > 0 && (
                   <div className="rounded-[10px] bg-green-soft px-3 py-1.5 text-[11px] font-semibold text-green-cta">
-                    ✓ Estimasi Hemat Siklus Tahunan (~15%): {formatPrice(breakdown.annualDiscountSavedIdr)}
+                    {t(
+                      `✓ Estimasi Hemat Siklus Tahunan (~15%): ${formatPrice(breakdown.annualDiscountSavedIdr)}`,
+                      `✓ Estimated Annual Savings (~15%): ${formatPrice(breakdown.annualDiscountSavedIdr)}`
+                    )}
                   </div>
                 )}
 
                 <div className="my-2 h-px bg-border-soft" />
 
                 <div>
-                  <p className="text-[16px] font-bold text-teal">Total Due Today:</p>
+                  <p className="text-[16px] font-bold text-teal">{t('Total Tagihan Hari Ini:', 'Total Due Today:')}</p>
                   <p className="mt-1 text-right text-[24px] font-bold text-teal">
                     {formatPrice(breakdown.totalDueIdr)}
                   </p>
@@ -544,7 +600,11 @@ export function ReviewCheckoutPage() {
                   }}
                   className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-green-cta px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-green-cta-hover disabled:cursor-not-allowed disabled:opacity-55"
                 >
-                  <span>{isSubmitting ? 'Menerbitkan Invoice QRIS...' : 'Checkout →'}</span>
+                  <span>
+                    {isSubmitting
+                      ? t('Menerbitkan Invoice QRIS...', 'Generating QRIS Invoice...')
+                      : t('Checkout →', 'Checkout →')}
+                  </span>
                 </button>
 
                 {/* Kaishan Feedback #3: Add to Cart button directly below Checkout */}
@@ -554,14 +614,14 @@ export function ReviewCheckoutPage() {
                     onClick={handleAddToCartInstead}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-coral bg-white px-6 py-2.5 text-[13px] font-semibold text-coral transition-colors hover:bg-salmon-tint"
                   >
-                    <span>+ Add to Cart</span>
+                    <span>{t('+ Tambah ke Keranjang', '+ Add to Cart')}</span>
                   </button>
                 ) : (
                   <Link
                     to="/cart"
                     className="inline-flex w-full items-center justify-center rounded-full border border-salmon-border bg-blush px-6 py-2.5 text-[13px] font-semibold text-teal transition-colors hover:border-coral hover:text-coral"
                   >
-                    ← Ubah Pilihan di Shopping Cart
+                    {t('← Ubah Pilihan di Keranjang', '← Edit Selection in Shopping Cart')}
                   </Link>
                 )}
               </div>

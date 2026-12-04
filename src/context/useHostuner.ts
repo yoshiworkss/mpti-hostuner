@@ -28,6 +28,7 @@ export interface HostunerContextValue {
   role: UserRole
   language: LanguageCode
   setLanguage: (lang: LanguageCode) => void
+  t: (idText: string, enText: string) => string
   currency: CurrencyCode
   setCurrency: (cur: CurrencyCode) => void
   includePpn11: boolean

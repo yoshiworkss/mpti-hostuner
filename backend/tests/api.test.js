@@ -222,6 +222,31 @@ async function runAllTests() {
       assert.equal(sitiLogin.status, 200)
       sitiCookie = sitiLogin.cookie
 
+      const badPhoneLetters = await request('/auth/register', {
+        method: 'POST',
+        body: {
+          name: 'Invalid Phone User',
+          email: 'badphone@student.uns.ac.id',
+          password: 'Hostuner25!',
+          phone: 'abcdefgh',
+        },
+      })
+      assert.equal(badPhoneLetters.status, 422)
+      assert.ok(badPhoneLetters.json.errors?.phone)
+
+      const badPhoneShortDigits = await request('/auth/register', {
+        method: 'POST',
+        body: {
+          name: 'Short Phone User',
+          email: 'shortphone@student.uns.ac.id',
+          password: 'Hostuner25!',
+          phone: '+62 --- 12',
+        },
+      })
+      assert.equal(badPhoneShortDigits.status, 422)
+      assert.ok(badPhoneShortDigits.json.errors?.phone)
+      recordPass('POST /api/auth/register rejects non-digit letters & <8 pure digits in phone -> 422')
+
       const dupReg = await request('/auth/register', {
         method: 'POST',
         body: {
@@ -437,6 +462,34 @@ async function runAllTests() {
       })
       assert.equal(guestPostTicket.status, 401)
       recordPass('GET /api/tickets/me & POST /api/tickets reject Guest (requireAuth) -> 401')
+
+      // Payment Confirmation ticket WITHOUT attachment MUST be rejected -> 422
+      const payNoFile = await request('/tickets', {
+        method: 'POST',
+        cookie: budiCookie,
+        body: {
+          department: 'Konfirmasi Pembayaran',
+          subject: 'Konfirmasi tanpa bukti transfer',
+          message: 'Saya sudah bayar tapi lupa melampirkan bukti.',
+          invoiceNumber: 'INV-2026-0892',
+        },
+      })
+      assert.equal(payNoFile.status, 422)
+      assert.ok(payNoFile.json.errors?.attachment)
+
+      // Technical Support ticket WITHOUT attachment remains optional -> 201 (UC-16 AP-01)
+      const supportNoFile = await request('/tickets', {
+        method: 'POST',
+        cookie: budiCookie,
+        body: {
+          department: 'Support',
+          subject: 'Bantuan setting DNS domain sekolah',
+          message: 'Mohon panduan mengatur A record untuk subdomain cbt.',
+        },
+      })
+      assert.equal(supportNoFile.status, 201)
+      assert.equal(supportNoFile.json.data.hasAttachment, false)
+      recordPass('POST /api/tickets enforces mandatory attachment on Konfirmasi Pembayaran (422) & optional on Support (201)')
 
       const formData = new FormData()
       formData.append('department', 'Konfirmasi Pembayaran')

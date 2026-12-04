@@ -92,11 +92,13 @@ export function SidebarCardSection({ title, items, defaultOpen = true }: Sidebar
 }
 
 export function CurrencySwitcherCard() {
-  const { currency, setCurrency } = useHostuner()
+  const { currency, setCurrency, t } = useHostuner()
 
   return (
     <div className="rounded-[16px] border border-salmon-border bg-white p-[16px] shadow-soft">
-      <p className="mb-2.5 text-[11px] font-bold tracking-wide text-teal-muted uppercase">CHOOSE CURRENCY</p>
+      <p className="mb-2.5 text-[11px] font-bold tracking-wide text-teal-muted uppercase">
+        {t('PILIH MATA UANG', 'CHOOSE CURRENCY')}
+      </p>
       <div className="grid grid-cols-2 gap-2.5">
         {(['IDR', 'USD'] as const).map((code) => {
           const active = currency === code
@@ -121,7 +123,7 @@ export function CurrencySwitcherCard() {
 }
 
 export function StoreSidebar({ activeCategorySlug, activeActionSlug }: { activeCategorySlug?: string; activeActionSlug?: string }) {
-  const { state } = useHostuner()
+  const { state, t } = useHostuner()
 
   const categoryItems: SidebarItemConfig[] = state.categories.map((cat) => ({
     label: cat.name,
@@ -132,19 +134,19 @@ export function StoreSidebar({ activeCategorySlug, activeActionSlug }: { activeC
 
   const actionItems: SidebarItemConfig[] = [
     {
-      label: 'Register a New Domain',
+      label: t('Daftar Domain Baru', 'Register a New Domain'),
       to: '/domain/register',
       badge: '→',
       active: activeActionSlug === 'register',
     },
     {
-      label: 'Transfer Domain to Us',
+      label: t('Transfer Domain ke Kami', 'Transfer Domain to Us'),
       to: '/domain/transfer',
       badge: '→',
       active: activeActionSlug === 'transfer',
     },
     {
-      label: 'View Cart',
+      label: t('Lihat Keranjang', 'View Cart'),
       to: '/cart',
       iconName: 'cart-teal',
       active: activeActionSlug === 'cart',
@@ -152,9 +154,9 @@ export function StoreSidebar({ activeCategorySlug, activeActionSlug }: { activeC
   ]
 
   return (
-    <aside aria-label="Sidebar Toko" className="w-full shrink-0 space-y-4 md:w-[250px] lg:w-[290px]">
-      <SidebarCardSection title="Categories" items={categoryItems} />
-      <SidebarCardSection title="Actions" items={actionItems} />
+    <aside aria-label={t('Sidebar Toko', 'Store Sidebar')} className="w-full shrink-0 space-y-4 md:w-[250px] lg:w-[290px]">
+      <SidebarCardSection title={t('Kategori', 'Categories')} items={categoryItems} />
+      <SidebarCardSection title={t('Aksi Cepat', 'Actions')} items={actionItems} />
       <CurrencySwitcherCard />
     </aside>
   )
@@ -168,41 +170,42 @@ export function SupportSidebar({
   topCard?: ReactNode
 }) {
   const location = useLocation()
+  const { t } = useHostuner()
   const p = location.pathname
 
   const supportItems: SidebarItemConfig[] = [
     {
-      label: 'My Support Tickets',
+      label: t('Tiket Dukungan Saya', 'My Support Tickets'),
       to: '/tickets',
       iconName: 'tickets',
       active: activeSupportKey === 'tickets' || p === '/tickets',
     },
     {
-      label: 'Announcements',
+      label: t('Pengumuman', 'Announcements'),
       to: '/announcements',
       iconName: 'announcement',
       active: activeSupportKey === 'announcements' || p.startsWith('/announcements'),
     },
     {
-      label: 'Knowledgebase',
+      label: t('Panduan (Knowledgebase)', 'Knowledgebase'),
       to: '/knowledgebase',
       iconName: 'book-open',
       active: activeSupportKey === 'knowledgebase' || p.startsWith('/knowledgebase'),
     },
     {
-      label: 'Downloads',
+      label: t('Unduhan', 'Downloads'),
       to: '/downloads',
       iconName: 'arrow-down-square',
       active: activeSupportKey === 'downloads' || p.startsWith('/downloads'),
     },
     {
-      label: 'Network Status',
+      label: t('Status Jaringan', 'Network Status'),
       to: '/network-status',
       iconName: 'satellite-dish',
       active: activeSupportKey === 'network' || p.startsWith('/network-status'),
     },
     {
-      label: 'Open Ticket',
+      label: t('Buka Tiket', 'Open Ticket'),
       to: '/tickets/open',
       iconName: 'ticket',
       active: activeSupportKey === 'open-ticket' || p === '/tickets/open',
@@ -210,9 +213,9 @@ export function SupportSidebar({
   ]
 
   return (
-    <aside aria-label="Sidebar Dukungan" className="w-full shrink-0 space-y-4 md:w-[250px] lg:w-[290px]">
+    <aside aria-label={t('Sidebar Dukungan', 'Support Sidebar')} className="w-full shrink-0 space-y-4 md:w-[250px] lg:w-[290px]">
       {topCard}
-      <SidebarCardSection title="Support" items={supportItems} />
+      <SidebarCardSection title={t('Dukungan', 'Support')} items={supportItems} />
     </aside>
   )
 }
