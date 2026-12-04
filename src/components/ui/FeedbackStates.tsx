@@ -17,12 +17,14 @@ interface BreadcrumbBackBarProps {
 /**
  * Matches Figma V6 Interactive Breadcrumb & Back Path pill bar.
  */
-export function BreadcrumbBackBar({ backTo, backLabel = '← Back', segments }: BreadcrumbBackBarProps) {
+export function BreadcrumbBackBar({ backTo, backLabel, segments }: BreadcrumbBackBarProps) {
   const navigate = useNavigate()
+  const { t } = useHostuner()
+  const resolvedBackLabel = backLabel ?? t('← Kembali', '← Back')
 
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={t('Navigasi breadcrumb', 'Breadcrumb')}
       className="inline-flex flex-wrap items-center gap-[10px] rounded-full border border-salmon-border bg-white px-[14px] py-[8px]"
     >
       {backTo && (
@@ -31,7 +33,7 @@ export function BreadcrumbBackBar({ backTo, backLabel = '← Back', segments }: 
           onClick={() => navigate(backTo)}
           className="inline-flex items-center gap-[6px] rounded-full border border-salmon bg-salmon-tint px-[12px] py-[5px] text-[12px] font-semibold text-coral transition-colors hover:bg-coral hover:text-white"
         >
-          {backLabel}
+          {resolvedBackLabel}
         </button>
       )}
       <div className="flex flex-wrap items-center gap-[8px] text-[12px]">
@@ -73,11 +75,13 @@ export function LoadingSkeleton({
   variant?: 'cards' | 'list' | 'table'
   count?: number
 }) {
+  const { t } = useHostuner()
+
   if (variant === 'table') {
     return (
       <div
         role="status"
-        aria-label="Memuat data tabel"
+        aria-label={t('Memuat data tabel', 'Loading table data')}
         className="space-y-3 rounded-[16px] border border-border-soft bg-white p-6 shadow-soft"
       >
         <div className="h-5 w-48 animate-pulse rounded-[8px] bg-input-bg" />
@@ -90,7 +94,7 @@ export function LoadingSkeleton({
 
   if (variant === 'list') {
     return (
-      <div role="status" aria-label="Memuat daftar" className="space-y-3">
+      <div role="status" aria-label={t('Memuat daftar', 'Loading list')} className="space-y-3">
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
@@ -108,7 +112,7 @@ export function LoadingSkeleton({
   }
 
   return (
-    <div role="status" aria-label="Memuat katalog" className="grid grid-cols-1 gap-6 md:grid-cols-2">
+    <div role="status" aria-label={t('Memuat katalog', 'Loading catalog')} className="grid grid-cols-1 gap-6 md:grid-cols-2">
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
@@ -163,14 +167,18 @@ export function ConfirmModal({
   open,
   title,
   description,
-  confirmLabel = 'Konfirmasi',
-  cancelLabel = 'Batal',
+  confirmLabel,
+  cancelLabel,
   tone = 'coral',
   onConfirm,
   onCancel,
   children,
 }: ConfirmModalProps) {
+  const { t } = useHostuner()
   if (!open) return null
+
+  const resolvedConfirmLabel = confirmLabel ?? t('Konfirmasi', 'Confirm')
+  const resolvedCancelLabel = cancelLabel ?? t('Batal', 'Cancel')
 
   const confirmClass =
     tone === 'green'
@@ -198,14 +206,14 @@ export function ConfirmModal({
             onClick={onCancel}
             className="rounded-full border border-border-soft bg-blush px-5 py-2 text-[13px] font-semibold text-teal transition-colors hover:bg-input-bg"
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
             className={`rounded-full px-5 py-2 text-[13px] font-semibold transition-colors ${confirmClass}`}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </button>
         </div>
       </div>
@@ -214,7 +222,7 @@ export function ConfirmModal({
 }
 
 export function ToastStack() {
-  const { toasts, dismissToast } = useHostuner()
+  const { toasts, dismissToast, t } = useHostuner()
   if (toasts.length === 0) return null
 
   return (
@@ -222,26 +230,26 @@ export function ToastStack() {
       aria-live="polite"
       className="fixed right-4 bottom-4 z-50 flex max-w-[360px] flex-col gap-2"
     >
-      {toasts.map((t) => {
+      {toasts.map((toast) => {
         const badgeStyle =
-          t.type === 'error'
+          toast.type === 'error'
             ? 'border-coral bg-salmon-tint text-coral'
-            : t.type === 'info'
+            : toast.type === 'info'
               ? 'border-teal/30 bg-mint-strip text-teal'
               : 'border-green-cta bg-green-soft text-charcoal'
         return (
           <div
-            key={t.id}
+            key={toast.id}
             className={`flex items-center justify-between gap-3 rounded-[14px] border px-4 py-3 text-[13px] font-medium shadow-soft ${badgeStyle}`}
           >
             <div className="flex items-center gap-2">
               <FigmaIcon name="announcement" size={16} />
-              <span>{t.text}</span>
+              <span>{toast.text}</span>
             </div>
             <button
               type="button"
-              onClick={() => dismissToast(t.id)}
-              aria-label="Tutup notifikasi"
+              onClick={() => dismissToast(toast.id)}
+              aria-label={t('Tutup notifikasi', 'Dismiss notification')}
               className="rounded-full px-2 py-0.5 text-[12px] font-bold opacity-70 hover:opacity-100"
             >
               ×

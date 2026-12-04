@@ -25,6 +25,12 @@ export function AnnouncementsPage() {
       ? state.announcements
       : state.announcements.filter((a) => a.monthGroup === selectedMonth)
 
+  const formatMonth = (month: string): string => {
+    if (month === 'Agustus 2025') return t('Agustus 2025', 'August 2025')
+    if (month === 'Oktober 2026') return t('Oktober 2026', 'October 2026')
+    return month
+  }
+
   const byDateItems: SidebarItemConfig[] = [
     {
       label: t('Semua Pengumuman', 'All Announcements'),
@@ -33,27 +39,34 @@ export function AnnouncementsPage() {
       onClick: () => setSelectedMonth('all'),
     },
     {
-      label: 'September 2026',
+      label: formatMonth('September 2026'),
       badge: sepCount,
       active: selectedMonth === 'September 2026',
       onClick: () => setSelectedMonth('September 2026'),
     },
     {
-      label: 'Agustus 2025',
+      label: formatMonth('Agustus 2025'),
       badge: augCount,
       active: selectedMonth === 'Agustus 2025',
       onClick: () => setSelectedMonth('Agustus 2025'),
     },
     {
-      label: 'Oktober 2026',
+      label: formatMonth('Oktober 2026'),
       badge: oktCount,
       active: selectedMonth === 'Oktober 2026',
       onClick: () => setSelectedMonth('Oktober 2026'),
     },
     {
-      label: 'View RSS Feed',
+      label: t('Lihat RSS Feed', 'View RSS Feed'),
       iconName: 'satellite-dish',
-      onClick: () => showToast('RSS Feed pengumuman Hostuner aktif (announcements.xml).', 'info'),
+      onClick: () =>
+        showToast(
+          t(
+            'RSS Feed pengumuman Hostuner aktif (announcements.xml).',
+            'Hostuner announcements RSS Feed is active (announcements.xml).'
+          ),
+          'info'
+        ),
     },
   ]
 
@@ -72,7 +85,7 @@ export function AnnouncementsPage() {
         segments={[
           { label: t('Beranda', 'Portal Home'), to: '/' },
           { label: t('Pengumuman', 'Announcements') },
-          ...(selectedMonth !== 'all' ? [{ label: selectedMonth }] : []),
+          ...(selectedMonth !== 'all' ? [{ label: formatMonth(selectedMonth) }] : []),
         ]}
       />
 
@@ -88,8 +101,8 @@ export function AnnouncementsPage() {
                   'Server maintenance updates, infrastructure upgrades, and official Hostuner announcements.'
                 )
               : t(
-                  `Menampilkan arsip pengumuman bulan ${selectedMonth}.`,
-                  `Showing announcements archive for ${selectedMonth}.`
+                  `Menampilkan arsip pengumuman bulan ${formatMonth(selectedMonth)}.`,
+                  `Showing announcements archive for ${formatMonth(selectedMonth)}.`
                 )}
           </p>
         </div>
@@ -99,23 +112,31 @@ export function AnnouncementsPage() {
             onClick={() => setSelectedMonth('all')}
             className="rounded-full border border-salmon-border bg-white px-4 py-1.5 text-[12px] font-semibold text-coral hover:bg-salmon-tint"
           >
-            Tampilkan Semua
+            {t('Tampilkan Semua', 'Show All')}
           </button>
         )}
       </header>
 
       {filteredAnnouncements.length === 0 ? (
         <section className="rounded-[20px] border border-salmon-border bg-white p-8 text-center shadow-soft">
-          <h2 className="text-[18px] font-bold text-teal">Belum ada pengumuman pada periode {selectedMonth}</h2>
+          <h2 className="text-[18px] font-bold text-teal">
+            {t(
+              `Belum ada pengumuman pada periode ${formatMonth(selectedMonth)}`,
+              `No announcements found for ${formatMonth(selectedMonth)}`
+            )}
+          </h2>
           <p className="mt-2 text-[13px] text-teal-muted">
-            Pilih periode lain di sidebar kiri untuk melihat arsip pengumuman resmi Hostuner.
+            {t(
+              'Pilih periode lain di sidebar kiri untuk melihat arsip pengumuman resmi Hostuner.',
+              'Select another period in the left sidebar to view official Hostuner announcement archives.'
+            )}
           </p>
           <button
             type="button"
             onClick={() => setSelectedMonth('all')}
             className="mt-4 rounded-full bg-coral px-6 py-2 text-[13px] font-semibold text-white hover:bg-coral-hover"
           >
-            Lihat Semua Pengumuman
+            {t('Lihat Semua Pengumuman', 'View All Announcements')}
           </button>
         </section>
       ) : (
@@ -149,7 +170,10 @@ export function AnnouncementsPage() {
                   <div className="border-t border-border-soft bg-white px-5 py-4 text-[13px] leading-relaxed text-teal">
                     <p>{item.body}</p>
                     <p className="mt-3 text-[11px] font-semibold text-teal-muted">
-                      Periode Arsip: {item.monthGroup} • Tim Operasional Hostuner
+                      {t(
+                        `Periode Arsip: ${formatMonth(item.monthGroup)} • Tim Operasional Hostuner`,
+                        `Archive Period: ${formatMonth(item.monthGroup)} • Hostuner Operations Team`
+                      )}
                     </p>
                   </div>
                 )}

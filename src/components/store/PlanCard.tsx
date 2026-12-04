@@ -14,11 +14,11 @@ interface PlanCardProps {
  * `11 Paket Hosting Sekolah`, `13 Proxmox VPS Virtualizor`).
  */
 export function PlanCard({ product, cycleOverride = 'default', variant = 'grid' }: PlanCardProps) {
-  const { formatPrice } = useHostuner()
+  const { formatPrice, t } = useHostuner()
 
   const activeCycle: BillingCycle = cycleOverride === 'default' ? product.displayCycle : cycleOverride
   const activePriceIdr = activeCycle === 'annually' ? product.priceAnnual : product.priceMonthly
-  const cycleSuffix = activeCycle === 'annually' ? '/Annually' : '/Monthly'
+  const cycleSuffix = activeCycle === 'annually' ? t('/Tahunan', '/Annually') : t('/Bulanan', '/Monthly')
   const orderHref = `/order/domain?product=${encodeURIComponent(product.slug)}&cycle=${activeCycle}`
 
   if (variant === 'wide') {
@@ -29,7 +29,7 @@ export function PlanCard({ product, cycleOverride = 'default', variant = 'grid' 
           <div className="flex items-center gap-2">
             {product.isFreeDomain && (
               <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
-                Gratis Domain .sch.id
+                {t('Gratis Domain .sch.id', 'Free .sch.id Domain')}
               </span>
             )}
             {product.stockLabel && (
@@ -62,7 +62,7 @@ export function PlanCard({ product, cycleOverride = 'default', variant = 'grid' 
               className="inline-flex min-w-[200px] items-center justify-center gap-2 rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
             >
               <FigmaIcon name="cart" size={16} />
-              <span>Order Now</span>
+              <span>{t('Pesan Sekarang', 'Order Now')}</span>
             </Link>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function PlanCard({ product, cycleOverride = 'default', variant = 'grid' 
         <h2 className="text-[17px] font-bold leading-snug text-white">{product.name}</h2>
         {product.isFreeDomain && (
           <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-bold text-coral">
-            Gratis Domain
+            {t('Gratis Domain', 'Free Domain')}
           </span>
         )}
       </div>
@@ -108,7 +108,7 @@ export function PlanCard({ product, cycleOverride = 'default', variant = 'grid' 
           className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-full bg-green-cta px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
         >
           <FigmaIcon name="cart" size={16} />
-          <span>Order Now</span>
+          <span>{t('Pesan Sekarang', 'Order Now')}</span>
         </Link>
       </div>
     </article>
@@ -119,31 +119,39 @@ export function PlanCard({ product, cycleOverride = 'default', variant = 'grid' 
  * Matches Figma Page FIX V6 Empty Category Notice (06–10 & 12 Proxmox VPS).
  */
 export function EmptyProductGroupCard({ categoryName }: { categoryName: string }) {
+  const { t } = useHostuner()
+
   return (
     <div className="rounded-[20px] border border-salmon-border bg-white px-6 py-10 text-center shadow-soft md:px-10 md:py-12">
       <span className="inline-flex rounded-full bg-salmon-tint px-4 py-1 text-[10px] font-bold tracking-wider text-coral uppercase">
-        Hostuner Product Group Notice
+        {t('Info Kategori Produk Hostuner', 'Hostuner Product Group Notice')}
       </span>
       <h2 className="mt-4 text-[21px] font-bold text-teal">
-        Product group does not contain any visible products
+        {t(
+          'Kategori produk ini belum memiliki paket yang ditampilkan',
+          'Product group does not contain any visible products'
+        )}
       </h2>
       <p className="mx-auto mt-2.5 max-w-[460px] text-[13px] leading-relaxed text-teal-muted">
-        Saat ini kategori <strong className="text-teal">&quot;{categoryName}&quot;</strong> belum memiliki paket aktif
-        yang ditampilkan. Silakan pilih kategori Hosting IIX, Paket Hosting Sekolah, atau Proxmox VPS Virtualizor pada
-        sidebar di samping.
+        {t('Saat ini kategori', 'Currently the')}{' '}
+        <strong className="text-teal">&quot;{categoryName}&quot;</strong>{' '}
+        {t(
+          'belum memiliki paket aktif yang ditampilkan. Silakan pilih kategori Hosting IIX, Paket Hosting Sekolah, atau Proxmox VPS Virtualizor pada sidebar di samping.',
+          'category does not have any active plans listed. Please select Hosting IIX, School Hosting Plans, or Proxmox VPS Virtualizor from the sidebar.'
+        )}
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Link
           to="/store/hosting-iix"
           className="rounded-full bg-coral px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-coral-hover"
         >
-          Explore Hosting IIX →
+          {t('Jelajahi Hosting IIX →', 'Explore Hosting IIX →')}
         </Link>
         <Link
           to="/store/proxmox-vps-virtualizor"
           className="rounded-full bg-mint px-6 py-2.5 text-[13px] font-semibold text-teal transition-colors hover:bg-mint-strip"
         >
-          Explore Proxmox VPS Virtualizor
+          {t('Jelajahi Proxmox VPS Virtualizor', 'Explore Proxmox VPS Virtualizor')}
         </Link>
       </div>
     </div>

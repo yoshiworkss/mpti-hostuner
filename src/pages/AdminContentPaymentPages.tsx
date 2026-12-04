@@ -19,6 +19,7 @@ export function AdminContentPage() {
     addKbArticle,
     updateKbArticle,
     deleteKbArticle,
+    t,
   } = useHostuner()
 
   const [contentType, setContentType] = useState<'announcement' | 'kb'>('announcement')
@@ -63,10 +64,10 @@ export function AdminContentPage() {
     const nextErrors: Record<string, string> = {}
 
     if (title.trim().length < 5) {
-      nextErrors.title = 'Judul konten minimal 5 karakter.'
+      nextErrors.title = t('Judul konten minimal 5 karakter.', 'Content title must be at least 5 characters.')
     }
     if (body.trim().length < 15) {
-      nextErrors.body = 'Isi konten minimal 15 karakter.'
+      nextErrors.body = t('Isi konten minimal 15 karakter.', 'Content body must be at least 15 characters.')
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -98,17 +99,23 @@ export function AdminContentPage() {
 
   return (
     <AdminAccessGuard
-      breadcrumbs={[{ label: 'Admin Portal', to: '/admin' }, { label: 'CRUD News & Artikel' }]}
+      breadcrumbs={[{ label: 'Admin Portal', to: '/admin' }, { label: t('CRUD News & Artikel', 'CRUD News & Articles') }]}
       backTo="/admin"
       returnPath="/admin/content"
     >
       <div className="space-y-6">
         <header className="space-y-1">
           <h1 className="text-[26px] font-bold tracking-tight text-teal uppercase">
-            CRUD News &amp; Artikel (Announcements, KB &amp; Files)
+            {t(
+              'CRUD News & Artikel (Announcements, KB & Files)',
+              'CRUD News & Articles (Announcements, KB & Files)'
+            )}
           </h1>
           <p className="text-[13px] text-teal-muted">
-            Publikasikan pengumuman resmi Hostuner atau artikel dokumentasi Knowledgebase yang langsung tampil pada halaman publik.
+            {t(
+              'Publikasikan pengumuman resmi Hostuner atau artikel dokumentasi Knowledgebase yang langsung tampil pada halaman publik.',
+              'Publish official Hostuner announcements or Knowledgebase documentation articles that appear immediately on public pages.'
+            )}
           </p>
         </header>
 
@@ -120,17 +127,25 @@ export function AdminContentPage() {
         >
           <h2 className="text-[17px] font-bold text-teal">
             {editingId
-              ? `Edit ${contentType === 'announcement' ? 'Announcement' : 'Artikel Knowledgebase'}`
-              : '+ Publikasikan News / Artikel Knowledgebase Baru'}
+              ? contentType === 'announcement'
+                ? t('Edit Announcement', 'Edit Announcement')
+                : t('Edit Artikel Knowledgebase', 'Edit Knowledgebase Article')
+              : t(
+                  '+ Publikasikan News / Artikel Knowledgebase Baru',
+                  '+ Publish New News / Knowledgebase Article'
+                )}
           </h2>
           <p className="mt-1 text-[12px] text-teal-muted">
-            Pilih tipe publikasi dan lengkapi judul beserta isi konten.
+            {t(
+              'Pilih tipe publikasi dan lengkapi judul beserta isi konten.',
+              'Select the publication type and fill in the title and content body.'
+            )}
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label htmlFor="cnt-type" className="block text-[12px] font-semibold text-teal">
-                Tipe Konten *
+                {t('Tipe Konten *', 'Content Type *')}
               </label>
               <select
                 id="cnt-type"
@@ -139,14 +154,14 @@ export function AdminContentPage() {
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               >
                 <option value="announcement">Announcement / News</option>
-                <option value="kb">Artikel Knowledgebase</option>
+                <option value="kb">{t('Artikel Knowledgebase', 'Knowledgebase Article')}</option>
               </select>
             </div>
 
             {contentType === 'kb' ? (
               <div>
                 <label htmlFor="cnt-kb-cat" className="block text-[12px] font-semibold text-teal">
-                  Folder Kategori Knowledgebase *
+                  {t('Folder Kategori Knowledgebase *', 'Knowledgebase Category Folder *')}
                 </label>
                 <select
                   id="cnt-kb-cat"
@@ -154,14 +169,16 @@ export function AdminContentPage() {
                   onChange={(e) => setKbCategory(e.target.value as 'hosting' | 'vps')}
                   className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
                 >
-                  <option value="hosting">Hosting (Panduan cPanel, SSL, Email)</option>
+                  <option value="hosting">
+                    {t('Hosting (Panduan cPanel, SSL, Email)', 'Hosting (cPanel, SSL, Email Guides)')}
+                  </option>
                   <option value="vps">VPS (Proxmox, SSH, Firewall)</option>
                 </select>
               </div>
             ) : (
               <div className="flex items-end">
                 <div className="w-full rounded-[12px] border border-border-soft bg-blush px-3.5 py-2.5 text-[12px] text-teal-muted">
-                  Akan diterbitkan ke halaman publik{' '}
+                  {t('Akan diterbitkan ke halaman publik', 'Will be published to the public page')}{' '}
                   <Link to="/announcements" className="font-semibold text-coral hover:underline">
                     /announcements
                   </Link>
@@ -172,7 +189,7 @@ export function AdminContentPage() {
 
             <div className="md:col-span-2">
               <label htmlFor="cnt-title" className="block text-[12px] font-semibold text-teal">
-                Judul News / Artikel *
+                {t('Judul News / Artikel *', 'News / Article Title *')}
               </label>
               <input
                 id="cnt-title"
@@ -181,8 +198,14 @@ export function AdminContentPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={
                   contentType === 'announcement'
-                    ? 'Contoh: Promo Akhir Tahun Hosting IIX & Maintenance Terjadwal'
-                    : 'Contoh: Cara Instalasi SSL dan Firewall UFW di Proxmox VPS'
+                    ? t(
+                        'Contoh: Promo Akhir Tahun Hosting IIX & Maintenance Terjadwal',
+                        'Example: Year-End Hosting IIX Promo & Scheduled Maintenance'
+                      )
+                    : t(
+                        'Contoh: Cara Instalasi SSL dan Firewall UFW di Proxmox VPS',
+                        'Example: How to Install SSL and UFW Firewall on Proxmox VPS'
+                      )
                 }
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
@@ -191,14 +214,17 @@ export function AdminContentPage() {
 
             <div className="md:col-span-2">
               <label htmlFor="cnt-body" className="block text-[12px] font-semibold text-teal">
-                Isi Konten / Ringkasan Panduan *
+                {t('Isi Konten / Ringkasan Panduan *', 'Content Body / Guide Summary *')}
               </label>
               <textarea
                 id="cnt-body"
                 rows={4}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                placeholder="Tuliskan isi pengumuman lengkap atau langkah-langkah teknis panduan pelanggan..."
+                placeholder={t(
+                  'Tuliskan isi pengumuman lengkap atau langkah-langkah teknis panduan pelanggan...',
+                  'Write the full announcement details or step-by-step customer technical guide...'
+                )}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.body} />
@@ -211,8 +237,12 @@ export function AdminContentPage() {
               className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
             >
               {editingId
-                ? `Simpan Perubahan ${contentType === 'announcement' ? 'Announcement' : 'Artikel KB'}`
-                : `+ Publikasikan ${contentType === 'announcement' ? 'Announcement' : 'Artikel Knowledgebase'}`}
+                ? contentType === 'announcement'
+                  ? t('Simpan Perubahan Announcement', 'Save Announcement Changes')
+                  : t('Simpan Perubahan Artikel KB', 'Save KB Article Changes')
+                : contentType === 'announcement'
+                  ? t('+ Publikasikan Announcement', '+ Publish Announcement')
+                  : t('+ Publikasikan Artikel Knowledgebase', '+ Publish Knowledgebase Article')}
             </button>
             {editingId && (
               <button
@@ -220,7 +250,7 @@ export function AdminContentPage() {
                 onClick={handleCancelEdit}
                 className="rounded-full border border-border-soft bg-blush px-5 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon"
               >
-                Batal Edit
+                {t('Batal Edit', 'Cancel Edit')}
               </button>
             )}
           </div>
@@ -229,7 +259,9 @@ export function AdminContentPage() {
         {/* Live Published Content Directory */}
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[17px] font-bold text-teal">Daftar Konten Terpublikasi</h2>
+            <h2 className="text-[17px] font-bold text-teal">
+              {t('Daftar Konten Terpublikasi', 'Published Content Directory')}
+            </h2>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -296,13 +328,13 @@ export function AdminContentPage() {
                       onClick={() => setItemToDelete({ type: 'announcement', id: ann.id, title: ann.title })}
                       className="rounded-full border border-salmon bg-salmon-tint px-3.5 py-1.5 text-[12px] font-semibold text-coral hover:bg-coral hover:text-white"
                     >
-                      Hapus
+                      {t('Hapus', 'Delete')}
                     </button>
                     <Link
                       to="/announcements"
                       className="rounded-full border border-border-soft bg-white px-3.5 py-1.5 text-[12px] font-semibold text-teal hover:border-salmon"
                     >
-                      Lihat →
+                      {t('Lihat →', 'View →')}
                     </Link>
                   </div>
                 </article>
@@ -322,7 +354,8 @@ export function AdminContentPage() {
                       <h3 className="text-[14px] font-bold text-teal">{art.title}</h3>
                     </div>
                     <p className="text-[12px] text-teal-muted">
-                      {art.snippet} · {art.views} tayangan · Diperbarui {art.updatedAt}
+                      {art.snippet} · {art.views} {t('tayangan', 'views')} · {t('Diperbarui', 'Updated')}{' '}
+                      {art.updatedAt}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -338,13 +371,13 @@ export function AdminContentPage() {
                       onClick={() => setItemToDelete({ type: 'kb', id: art.id, title: art.title })}
                       className="rounded-full border border-salmon bg-salmon-tint px-3.5 py-1.5 text-[12px] font-semibold text-coral hover:bg-coral hover:text-white"
                     >
-                      Hapus
+                      {t('Hapus', 'Delete')}
                     </button>
                     <Link
                       to={`/knowledgebase/article/${art.slug}`}
                       className="rounded-full border border-border-soft bg-white px-3.5 py-1.5 text-[12px] font-semibold text-teal hover:border-salmon"
                     >
-                      Buka →
+                      {t('Buka →', 'Open →')}
                     </Link>
                   </div>
                 </article>
@@ -364,14 +397,14 @@ export function AdminContentPage() {
                       <h3 className="text-[14px] font-bold text-teal">{dl.fileName}</h3>
                     </div>
                     <p className="text-[12px] text-teal-muted">
-                      {dl.description} · Diperbarui {dl.updatedAt}
+                      {dl.description} · {t('Diperbarui', 'Updated')} {dl.updatedAt}
                     </p>
                   </div>
                   <Link
                     to="/downloads/manuals"
                     className="shrink-0 rounded-full border border-border-soft bg-white px-4 py-1.5 text-[12px] font-semibold text-teal hover:border-salmon"
                   >
-                    Lihat Downloads →
+                    {t('Lihat Downloads →', 'View Downloads →')}
                   </Link>
                 </article>
               ))}
@@ -381,10 +414,16 @@ export function AdminContentPage() {
 
       <ConfirmModal
         open={Boolean(itemToDelete)}
-        title={`Hapus Konten "${itemToDelete?.title ?? ''}"?`}
-        description="Konten yang dihapus tidak akan lagi tampil pada halaman publik Hostuner."
-        confirmLabel="Hapus Konten"
-        cancelLabel="Batal"
+        title={t(
+          `Hapus Konten "${itemToDelete?.title ?? ''}"?`,
+          `Delete Content "${itemToDelete?.title ?? ''}"?`
+        )}
+        description={t(
+          'Konten yang dihapus tidak akan lagi tampil pada halaman publik Hostuner.',
+          'Deleted content will no longer appear on Hostuner public pages.'
+        )}
+        confirmLabel={t('Hapus Konten', 'Delete Content')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="coral"
         onCancel={() => setItemToDelete(null)}
         onConfirm={() => {
@@ -416,6 +455,7 @@ export function AdminPaymentsPage() {
     togglePaymentMethod,
     deletePaymentMethod,
     markInvoicePaid,
+    t,
   } = useHostuner()
 
   const [editingChannelId, setEditingChannelId] = useState<string | null>(null)
@@ -456,13 +496,19 @@ export function AdminPaymentsPage() {
     const nextErrors: Record<string, string> = {}
 
     if (channelName.trim().length < 4) {
-      nextErrors.channelName = 'Nama kanal QRIS minimal 4 karakter.'
+      nextErrors.channelName = t(
+        'Nama kanal QRIS minimal 4 karakter.',
+        'QRIS channel name must be at least 4 characters.'
+      )
     }
     if (nmid.trim().length < 6) {
-      nextErrors.nmid = 'NMID / Merchant ID QRIS wajib diisi (minimal 6 karakter).'
+      nextErrors.nmid = t(
+        'NMID / Merchant ID QRIS wajib diisi (minimal 6 karakter).',
+        'QRIS NMID / Merchant ID is required (at least 6 characters).'
+      )
     }
     if (merchantName.trim().length < 3) {
-      nextErrors.merchantName = 'Nama merchant wajib diisi.'
+      nextErrors.merchantName = t('Nama merchant wajib diisi.', 'Merchant name is required.')
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -513,18 +559,27 @@ export function AdminPaymentsPage() {
 
   return (
     <AdminAccessGuard
-      breadcrumbs={[{ label: 'Admin Portal', to: '/admin' }, { label: 'Pengaturan QRIS' }]}
+      breadcrumbs={[{ label: 'Admin Portal', to: '/admin' }, { label: t('Pengaturan QRIS', 'QRIS Settings') }]}
       backTo="/admin"
       returnPath="/admin/payments"
     >
       <div className="space-y-6">
         <header className="space-y-1">
           <h1 className="text-[26px] font-bold tracking-tight text-teal uppercase">
-            Pengaturan Pembayaran QRIS Statis &amp; Verifikasi Tagihan
+            {t(
+              'Pengaturan Pembayaran QRIS Statis & Verifikasi Tagihan',
+              'Static QRIS Payment Settings & Invoice Verification'
+            )}
           </h1>
           <p className="text-[13px] text-teal-muted">
-            Hostuner hanya memproses pembayaran melalui <strong>QRIS Statis Resmi</strong> dengan verifikasi kode unik{' '}
-            <strong>Rp 128</strong>. Konfirmasi pelunasan tagihan pelanggan pada panel di bawah ini.
+            {t('Hostuner hanya memproses pembayaran melalui ', 'Hostuner processes payments exclusively via ')}
+            <strong>{t('QRIS Statis Resmi', 'Official Static QRIS')}</strong>
+            {t(' dengan verifikasi kode unik ', ' with unique verification code ')}
+            <strong>Rp 128</strong>
+            {t(
+              '. Konfirmasi pelunasan tagihan pelanggan pada panel di bawah ini.',
+              '. Confirm customer invoice settlements in the panel below.'
+            )}
           </p>
         </header>
 
@@ -537,14 +592,23 @@ export function AdminPaymentsPage() {
               </span>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-[17px] font-bold text-teal">Kanal Utama: QRIS Statis Resmi Hostuner</h2>
+                  <h2 className="text-[17px] font-bold text-teal">
+                    {t('Kanal Utama: QRIS Statis Resmi Hostuner', 'Primary Channel: Official Hostuner Static QRIS')}
+                  </h2>
                   <span className="rounded-full bg-green-soft px-2.5 py-0.5 text-[10px] font-bold text-green-cta uppercase">
-                    AKTIF · DEFAULT CHECKOUT
+                    {t('AKTIF · DEFAULT CHECKOUT', 'ACTIVE · DEFAULT CHECKOUT')}
                   </span>
                 </div>
                 <p className="mt-1 text-[12px] text-teal-muted">
-                  Seluruh transaksi checkout pelanggan diarahkan ke kode QRIS Statis resmi dengan penambahan kode unik{' '}
-                  <strong>Rp 128</strong> untuk mempercepat pencocokan mutasi pembayaran.
+                  {t(
+                    'Seluruh transaksi checkout pelanggan diarahkan ke kode QRIS Statis resmi dengan penambahan kode unik ',
+                    'All customer checkout transactions are routed to the official Static QRIS code with a unique code addition of '
+                  )}
+                  <strong>Rp 128</strong>
+                  {t(
+                    ' untuk mempercepat pencocokan mutasi pembayaran.',
+                    ' to speed up payment transfer reconciliation.'
+                  )}
                 </p>
               </div>
             </div>
@@ -552,16 +616,24 @@ export function AdminPaymentsPage() {
 
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="rounded-[12px] border border-border-soft bg-blush p-3.5">
-              <p className="text-[11px] font-bold tracking-wide text-teal-muted uppercase">Nama Merchant</p>
+              <p className="text-[11px] font-bold tracking-wide text-teal-muted uppercase">
+                {t('Nama Merchant', 'Merchant Name')}
+              </p>
               <p className="mt-1 text-[13px] font-bold text-teal">PT Hostuner Webhosting Indonesia</p>
             </div>
             <div className="rounded-[12px] border border-border-soft bg-blush p-3.5">
-              <p className="text-[11px] font-bold tracking-wide text-teal-muted uppercase">NMID Resmi</p>
+              <p className="text-[11px] font-bold tracking-wide text-teal-muted uppercase">
+                {t('NMID Resmi', 'Official NMID')}
+              </p>
               <p className="mt-1 font-mono text-[13px] font-bold text-charcoal">ID1025008941203</p>
             </div>
             <div className="rounded-[12px] border border-border-soft bg-blush p-3.5">
-              <p className="text-[11px] font-bold tracking-wide text-teal-muted uppercase">Mode Verifikasi</p>
-              <p className="mt-1 text-[13px] font-bold text-coral">QRIS Statis + Kode Unik Rp 128</p>
+              <p className="text-[11px] font-bold tracking-wide text-teal-muted uppercase">
+                {t('Mode Verifikasi', 'Verification Mode')}
+              </p>
+              <p className="mt-1 text-[13px] font-bold text-coral">
+                {t('QRIS Statis + Kode Unik Rp 128', 'Static QRIS + Rp 128 Unique Code')}
+              </p>
             </div>
           </div>
         </section>
@@ -571,17 +643,20 @@ export function AdminPaymentsPage() {
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-[17px] font-bold text-teal">
-                Verifikasi Pembayaran Tagihan QRIS
+                {t('Verifikasi Pembayaran Tagihan QRIS', 'QRIS Invoice Payment Verification')}
               </h2>
               <p className="text-[12px] text-teal-muted">
-                Cocokkan mutasi QRIS masuk lalu klik Tandai Lunas agar invoice berubah menjadi PAID dan layanan pelanggan aktif.
+                {t(
+                  'Cocokkan mutasi QRIS masuk lalu klik Tandai Lunas agar invoice berubah menjadi PAID dan layanan pelanggan aktif.',
+                  'Match incoming QRIS transfers then click Mark as PAID to settle the invoice and activate the customer service.'
+                )}
               </p>
             </div>
 
             <div className="flex flex-wrap gap-2">
               {(
                 [
-                  { key: 'all', label: `Semua (${state.invoices.length})` },
+                  { key: 'all', label: t(`Semua (${state.invoices.length})`, `All (${state.invoices.length})`) },
                   {
                     key: 'unpaid',
                     label: `UNPAID (${state.invoices.filter((i) => i.paymentStatus === 'unpaid').length})`,
@@ -612,7 +687,7 @@ export function AdminPaymentsPage() {
           <div className="mt-4 flex flex-wrap items-end gap-3 rounded-[14px] border border-border-soft bg-blush/70 p-3.5 text-[12px]">
             <div>
               <label htmlFor="inv-from" className="block font-semibold text-teal">
-                Dari Tanggal
+                {t('Dari Tanggal', 'From Date')}
               </label>
               <input
                 id="inv-from"
@@ -624,7 +699,7 @@ export function AdminPaymentsPage() {
             </div>
             <div>
               <label htmlFor="inv-to" className="block font-semibold text-teal">
-                Sampai Tanggal
+                {t('Sampai Tanggal', 'To Date')}
               </label>
               <input
                 id="inv-to"
@@ -636,7 +711,7 @@ export function AdminPaymentsPage() {
             </div>
             <div>
               <label htmlFor="inv-sort" className="block font-semibold text-teal">
-                Urutkan
+                {t('Urutkan', 'Sort By')}
               </label>
               <select
                 id="inv-sort"
@@ -646,10 +721,10 @@ export function AdminPaymentsPage() {
                 }
                 className="mt-1 rounded-[10px] border border-border-soft bg-white px-3 py-1.5 text-[12px] text-charcoal focus:border-coral focus:outline-none"
               >
-                <option value="newest">Terbaru</option>
-                <option value="oldest">Terlama</option>
-                <option value="amount_desc">Nominal Tertinggi</option>
-                <option value="amount_asc">Nominal Terendah</option>
+                <option value="newest">{t('Terbaru', 'Newest')}</option>
+                <option value="oldest">{t('Terlama', 'Oldest')}</option>
+                <option value="amount_desc">{t('Nominal Tertinggi', 'Highest Amount')}</option>
+                <option value="amount_asc">{t('Nominal Terendah', 'Lowest Amount')}</option>
               </select>
             </div>
             {(dateFrom || dateTo || invoiceSort !== 'newest') && (
@@ -662,7 +737,7 @@ export function AdminPaymentsPage() {
                 }}
                 className="rounded-full border border-salmon bg-white px-3.5 py-1.5 font-semibold text-coral hover:bg-salmon-tint"
               >
-                Reset Filter
+                {t('Reset Filter', 'Reset Filter')}
               </button>
             )}
           </div>
@@ -670,16 +745,19 @@ export function AdminPaymentsPage() {
           <div className="mt-4 space-y-3">
             {filteredInvoices.length === 0 ? (
               <p className="rounded-[12px] border border-border-soft bg-blush px-4 py-6 text-center text-[13px] text-teal-muted">
-                Tidak ada tagihan pada status atau rentang tanggal filter ini.
+                {t(
+                  'Tidak ada tagihan pada status atau rentang tanggal filter ini.',
+                  'No invoices match this status or date range filter.'
+                )}
               </p>
             ) : (
               filteredInvoices.map((inv) => {
                 const isPaid = inv.paymentStatus === 'paid'
                 const proofTicket = state.tickets.find(
-                  (t) =>
-                    t.hasAttachment &&
-                    t.invoiceNumber &&
-                    t.invoiceNumber.replace(/^#/, '').toLowerCase() === inv.invoiceNumber.toLowerCase()
+                  (ticket) =>
+                    ticket.hasAttachment &&
+                    ticket.invoiceNumber &&
+                    ticket.invoiceNumber.replace(/^#/, '').toLowerCase() === inv.invoiceNumber.toLowerCase()
                 )
                 return (
                   <article
@@ -701,15 +779,17 @@ export function AdminPaymentsPage() {
                         </span>
                       </div>
                       <p className="text-[12px] text-charcoal">
-                        <strong>{inv.customerName}</strong> ({inv.customerEmail}) · Jatuh Tempo: {inv.dueDate}
+                        <strong>{inv.customerName}</strong> ({inv.customerEmail}) · {t('Jatuh Tempo:', 'Due Date:')}{' '}
+                        {inv.dueDate}
                       </p>
                       <p className="text-[12px] text-teal-muted">
                         {inv.itemsSummary.join(' · ')}
                       </p>
                       <p className="text-[13px] font-bold text-coral">
-                        Total Bayar QRIS: {formatPrice(inv.breakdown.totalDueIdr)}{' '}
+                        {t('Total Bayar QRIS:', 'QRIS Total Due:')} {formatPrice(inv.breakdown.totalDueIdr)}{' '}
                         <span className="text-[11px] font-normal text-teal-muted">
-                          (termasuk kode unik Rp {inv.breakdown.uniqueVerificationCodeIdr})
+                          ({t('termasuk kode unik', 'includes unique code')} Rp{' '}
+                          {inv.breakdown.uniqueVerificationCodeIdr})
                         </span>
                       </p>
                     </div>
@@ -722,14 +802,14 @@ export function AdminPaymentsPage() {
                           rel="noreferrer"
                           className="rounded-full border border-teal/40 bg-mint-strip px-4 py-2 text-[12px] font-semibold text-teal hover:opacity-90"
                         >
-                          Lihat Bukti Bayar ↗
+                          {t('Lihat Bukti Bayar ↗', 'View Payment Proof ↗')}
                         </a>
                       )}
                       <Link
                         to={`/checkout/invoice/${inv.invoiceNumber}`}
                         className="rounded-full border border-border-soft bg-white px-4 py-2 text-[12px] font-semibold text-teal hover:border-salmon"
                       >
-                        Lihat Invoice →
+                        {t('Lihat Invoice →', 'View Invoice →')}
                       </Link>
                       {!isPaid ? (
                         <button
@@ -737,11 +817,11 @@ export function AdminPaymentsPage() {
                           onClick={() => setInvoiceToConfirm(inv)}
                           className="rounded-full bg-green-cta px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
                         >
-                          ✓ Tandai Lunas (PAID)
+                          {t('✓ Tandai Lunas (PAID)', '✓ Mark as PAID')}
                         </button>
                       ) : (
                         <span className="rounded-full bg-green-soft px-4 py-2 text-[12px] font-semibold text-green-cta">
-                          Lunas · {inv.paidAt ?? 'Terkonfirmasi'}
+                          {t('Lunas', 'Paid')} · {inv.paidAt ?? t('Terkonfirmasi', 'Confirmed')}
                         </span>
                       )}
                     </div>
@@ -762,23 +842,31 @@ export function AdminPaymentsPage() {
             className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft"
           >
             <h2 className="text-[16px] font-bold text-teal">
-              {editingChannelId ? 'Edit Kanal QRIS Statis' : '+ Tambah Kanal / Outlet QRIS Statis'}
+              {editingChannelId
+                ? t('Edit Kanal QRIS Statis', 'Edit Static QRIS Channel')
+                : t('+ Tambah Kanal / Outlet QRIS Statis', '+ Add Static QRIS Channel / Outlet')}
             </h2>
             <p className="mt-1 text-[12px] text-teal-muted">
-              Kelola profil outlet QRIS statis resmi Hostuner yang tersimpan langsung pada database server.
+              {t(
+                'Kelola profil outlet QRIS statis resmi Hostuner yang tersimpan langsung pada database server.',
+                'Manage official Hostuner static QRIS outlet profiles saved directly on the server database.'
+              )}
             </p>
 
             <div className="mt-4 space-y-3.5">
               <div>
                 <label htmlFor="qris-name" className="block text-[12px] font-semibold text-teal">
-                  Nama Kanal QRIS *
+                  {t('Nama Kanal QRIS *', 'QRIS Channel Name *')}
                 </label>
                 <input
                   id="qris-name"
                   type="text"
                   value={channelName}
                   onChange={(e) => setChannelName(e.target.value)}
-                  placeholder="Contoh: QRIS Statis Cabang Surakarta"
+                  placeholder={t(
+                    'Contoh: QRIS Statis Cabang Surakarta',
+                    'Example: Static QRIS Surakarta Branch'
+                  )}
                   className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
                 />
                 <FieldError message={errors.channelName} />
@@ -793,7 +881,7 @@ export function AdminPaymentsPage() {
                   type="text"
                   value={nmid}
                   onChange={(e) => setNmid(e.target.value)}
-                  placeholder="Contoh: ID1025008941299"
+                  placeholder={t('Contoh: ID1025008941299', 'Example: ID1025008941299')}
                   className="mt-1 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
                 />
                 <FieldError message={errors.nmid} />
@@ -801,7 +889,7 @@ export function AdminPaymentsPage() {
 
               <div>
                 <label htmlFor="qris-holder" className="block text-[12px] font-semibold text-teal">
-                  Nama Merchant *
+                  {t('Nama Merchant *', 'Merchant Name *')}
                 </label>
                 <input
                   id="qris-holder"
@@ -815,7 +903,7 @@ export function AdminPaymentsPage() {
 
               <div>
                 <label htmlFor="qris-verify" className="block text-[12px] font-semibold text-teal">
-                  Mode Verifikasi
+                  {t('Mode Verifikasi', 'Verification Mode')}
                 </label>
                 <input
                   id="qris-verify"
@@ -832,7 +920,9 @@ export function AdminPaymentsPage() {
                 type="submit"
                 className="rounded-full bg-green-cta px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
               >
-                {editingChannelId ? 'Simpan Perubahan Kanal' : '+ Simpan Kanal QRIS'}
+                {editingChannelId
+                  ? t('Simpan Perubahan Kanal', 'Save Channel Changes')
+                  : t('+ Simpan Kanal QRIS', '+ Save QRIS Channel')}
               </button>
               {editingChannelId && (
                 <button
@@ -840,7 +930,7 @@ export function AdminPaymentsPage() {
                   onClick={handleCancelEditChannel}
                   className="rounded-full border border-border-soft bg-blush px-4 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon"
                 >
-                  Batal
+                  {t('Batal', 'Cancel')}
                 </button>
               )}
             </div>
@@ -848,10 +938,18 @@ export function AdminPaymentsPage() {
 
           <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
             <h2 className="text-[16px] font-bold text-teal">
-              Daftar Kanal QRIS Terdaftar ({state.paymentMethods.length})
+              {t(
+                `Daftar Kanal QRIS Terdaftar (${state.paymentMethods.length})`,
+                `Registered QRIS Channels (${state.paymentMethods.length})`
+              )}
             </h2>
             <p className="mt-1 text-[12px] text-teal-muted">
-              Kanal utama Hostuner (<code className="text-teal">qris-statis</code>) selalu dipertahankan agar pembayaran pelanggan tetap berjalan.
+              {t('Kanal utama Hostuner (', 'The primary Hostuner channel (')}
+              <code className="text-teal">qris-statis</code>
+              {t(
+                ') selalu dipertahankan agar pembayaran pelanggan tetap berjalan.',
+                ') is always preserved so customer payments keep running.'
+              )}
             </p>
 
             <div className="mt-4 space-y-3">
@@ -870,7 +968,7 @@ export function AdminPaymentsPage() {
                           pm.active ? 'bg-green-soft text-green-cta' : 'bg-salmon-tint text-coral'
                         }`}
                       >
-                        {pm.active ? 'AKTIF' : 'NONAKTIF'}
+                        {pm.active ? t('AKTIF', 'ACTIVE') : t('NONAKTIF', 'INACTIVE')}
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-[12px] text-charcoal">NMID: {pm.accountNumber}</p>
@@ -891,7 +989,10 @@ export function AdminPaymentsPage() {
                         disabled={disableDeactivate}
                         title={
                           disableDeactivate
-                            ? 'Minimal 1 kanal QRIS Statis harus tetap aktif untuk proses checkout.'
+                            ? t(
+                                'Minimal 1 kanal QRIS Statis harus tetap aktif untuk proses checkout.',
+                                'At least 1 Static QRIS channel must remain active for checkout.'
+                              )
                             : undefined
                         }
                         onClick={() => {
@@ -899,7 +1000,7 @@ export function AdminPaymentsPage() {
                         }}
                         className="rounded-full border border-teal/30 bg-white px-3.5 py-1 text-[11px] font-semibold text-teal hover:bg-mint-strip disabled:cursor-not-allowed disabled:opacity-45"
                       >
-                        {pm.active ? 'Nonaktifkan' : 'Aktifkan'}
+                        {pm.active ? t('Nonaktifkan', 'Deactivate') : t('Aktifkan', 'Activate')}
                       </button>
                       {!isPrimary && (
                         <button
@@ -907,7 +1008,7 @@ export function AdminPaymentsPage() {
                           onClick={() => setPmToDelete(pm)}
                           className="rounded-full border border-salmon bg-salmon-tint px-3.5 py-1 text-[11px] font-semibold text-coral hover:bg-coral hover:text-white"
                         >
-                          Hapus
+                          {t('Hapus', 'Delete')}
                         </button>
                       )}
                     </div>
@@ -921,14 +1022,20 @@ export function AdminPaymentsPage() {
 
       <ConfirmModal
         open={Boolean(invoiceToConfirm)}
-        title={`Konfirmasi Pelunasan #${invoiceToConfirm?.invoiceNumber ?? ''}?`}
+        title={t(
+          `Konfirmasi Pelunasan #${invoiceToConfirm?.invoiceNumber ?? ''}?`,
+          `Confirm Payment for #${invoiceToConfirm?.invoiceNumber ?? ''}?`
+        )}
         description={
           invoiceToConfirm
-            ? `Konfirmasi bahwa pembayaran QRIS Statis dari ${invoiceToConfirm.customerName} sebesar ${formatPrice(invoiceToConfirm.breakdown.totalDueIdr)} telah masuk. Status pesanan akan otomatis berubah menjadi ACTIVE.`
+            ? t(
+                `Konfirmasi bahwa pembayaran QRIS Statis dari ${invoiceToConfirm.customerName} sebesar ${formatPrice(invoiceToConfirm.breakdown.totalDueIdr)} telah masuk. Status pesanan akan otomatis berubah menjadi ACTIVE.`,
+                `Confirm that the Static QRIS payment from ${invoiceToConfirm.customerName} for ${formatPrice(invoiceToConfirm.breakdown.totalDueIdr)} has been received. The order status will automatically change to ACTIVE.`
+              )
             : ''
         }
-        confirmLabel="Konfirmasi PAID"
-        cancelLabel="Batal"
+        confirmLabel={t('Konfirmasi PAID', 'Confirm PAID')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="green"
         onCancel={() => setInvoiceToConfirm(null)}
         onConfirm={() => {
@@ -941,10 +1048,16 @@ export function AdminPaymentsPage() {
 
       <ConfirmModal
         open={Boolean(pmToDelete)}
-        title={`Hapus Kanal "${pmToDelete?.name ?? ''}"?`}
-        description="Kanal QRIS tambahan ini akan dihapus dari daftar aktif sesi saat ini."
-        confirmLabel="Hapus Kanal"
-        cancelLabel="Batal"
+        title={t(
+          `Hapus Kanal "${pmToDelete?.name ?? ''}"?`,
+          `Delete Channel "${pmToDelete?.name ?? ''}"?`
+        )}
+        description={t(
+          'Kanal QRIS tambahan ini akan dihapus dari daftar aktif sesi saat ini.',
+          'This secondary QRIS channel will be removed from the active list.'
+        )}
+        confirmLabel={t('Hapus Kanal', 'Delete Channel')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="coral"
         onCancel={() => setPmToDelete(null)}
         onConfirm={() => {

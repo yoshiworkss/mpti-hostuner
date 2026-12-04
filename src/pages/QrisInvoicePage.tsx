@@ -65,9 +65,12 @@ export function QrisInvoicePage() {
       : '/client'
     return (
       <RestrictedPageGate
-        pageName="Detail Tagihan & Invoice QRIS"
+        pageName={t('Detail Tagihan & Invoice QRIS', 'QRIS Invoice & Billing Details')}
         returnPath={targetPath}
-        description="Silakan login terlebih dahulu menggunakan akun pemilik tagihan untuk melihat rincian invoice dan melakukan pembayaran QRIS Statis."
+        description={t(
+          'Silakan login terlebih dahulu menggunakan akun pemilik tagihan untuk melihat rincian invoice dan melakukan pembayaran QRIS Statis.',
+          'Please sign in with the invoice owner account to view billing details and complete Static QRIS payment.'
+        )}
       />
     )
   }
@@ -100,20 +103,25 @@ export function QrisInvoicePage() {
         <div className="space-y-6">
           <BreadcrumbBackBar
             backTo="/client"
-            backLabel="← Kembali ke Client Area"
+            backLabel={t('← Kembali ke Client Area', '← Back to Client Area')}
             segments={[
-              { label: 'Portal Home', to: '/' },
-              { label: 'Client Area', to: '/client' },
-              { label: 'Akses Tagihan Ditolak' },
+              { label: t('Beranda', 'Portal Home'), to: '/' },
+              { label: t('Client Area', 'Client Area'), to: '/client' },
+              { label: t('Akses Tagihan Ditolak', 'Invoice Access Denied') },
             ]}
           />
           <section className="mx-auto max-w-[620px] rounded-[20px] border border-salmon-border bg-white p-8 text-center shadow-soft">
             <span className="inline-flex rounded-full bg-salmon-tint px-3.5 py-1 text-[11px] font-bold tracking-wide text-coral uppercase">
-              403 • Akses Ditolak
+              {t('403 • Akses Ditolak', '403 • Access Denied')}
             </span>
-            <h1 className="mt-3 text-[22px] font-bold text-teal">Tagihan Ini Terdaftar pada Akun Lain</h1>
+            <h1 className="mt-3 text-[22px] font-bold text-teal">
+              {t('Tagihan Ini Terdaftar pada Akun Lain', 'This Invoice Belongs to Another Account')}
+            </h1>
             <p className="mt-2 text-[13px] leading-relaxed text-teal-muted">
-              Demi keamanan data pelanggan, Anda hanya dapat melihat invoice yang diterbitkan untuk akun{' '}
+              {t(
+                'Demi keamanan data pelanggan, Anda hanya dapat melihat invoice yang diterbitkan untuk akun',
+                'For customer data security, you can only view invoices issued for'
+              )}{' '}
               <strong className="text-teal">{currentUser.email}</strong>.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -121,13 +129,13 @@ export function QrisInvoicePage() {
                 to="/client"
                 className="rounded-full bg-teal px-6 py-2.5 text-[13px] font-semibold text-white hover:opacity-90"
               >
-                ← Ke Dashboard Pelanggan
+                {t('← Ke Dashboard Pelanggan', '← Go to Client Dashboard')}
               </Link>
               <Link
                 to="/cart"
                 className="rounded-full border border-border-soft bg-blush px-6 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon"
               >
-                Buka Shopping Cart
+                {t('Buka Keranjang Belanja', 'Open Shopping Cart')}
               </Link>
             </div>
           </section>
@@ -142,11 +150,16 @@ export function QrisInvoicePage() {
         <div className="space-y-6">
           <BreadcrumbBackBar
             backTo="/cart"
-            backLabel="← Back"
+            backLabel={t('← Kembali', '← Back')}
             segments={[
-              { label: 'Portal Home', to: '/' },
-              { label: 'Shopping Cart', to: '/cart' },
-              { label: `Memuat Invoice #${invoiceNumber ?? ''}` },
+              { label: t('Beranda', 'Portal Home'), to: '/' },
+              { label: t('Keranjang Belanja', 'Shopping Cart'), to: '/cart' },
+              {
+                label: t(
+                  `Memuat Invoice #${invoiceNumber ?? ''}`,
+                  `Loading Invoice #${invoiceNumber ?? ''}`
+                ),
+              },
             ]}
           />
           <LoadingSkeleton variant="cards" count={2} />
@@ -161,31 +174,35 @@ export function QrisInvoicePage() {
         <div className="space-y-6">
           <BreadcrumbBackBar
             backTo="/cart"
-            backLabel="← Back"
+            backLabel={t('← Kembali', '← Back')}
             segments={[
-              { label: 'Portal Home', to: '/' },
-              { label: 'Shopping Cart', to: '/cart' },
-              { label: 'Invoice Tidak Ditemukan' },
+              { label: t('Beranda', 'Portal Home'), to: '/' },
+              { label: t('Keranjang Belanja', 'Shopping Cart'), to: '/cart' },
+              { label: t('Invoice Tidak Ditemukan', 'Invoice Not Found') },
             ]}
           />
           <section className="rounded-[20px] border border-salmon-border bg-white p-8 text-center shadow-soft">
-            <h1 className="text-[22px] font-bold text-teal">Invoice #{invoiceNumber} Tidak Ditemukan</h1>
+            <h1 className="text-[22px] font-bold text-teal">
+              {t(`Invoice #${invoiceNumber} Tidak Ditemukan`, `Invoice #${invoiceNumber} Not Found`)}
+            </h1>
             <p className="mt-2 text-[13px] text-teal-muted">
-              Nomor tagihan tidak tersedia di sesi saat ini. Silakan periksa kembali nomor invoice atau kembali ke
-              Shopping Cart.
+              {t(
+                'Nomor tagihan tidak tersedia di sesi saat ini. Silakan periksa kembali nomor invoice atau kembali ke Shopping Cart.',
+                'This invoice number is not available in the current session. Please double-check the invoice number or return to your Shopping Cart.'
+              )}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <Link
                 to="/client"
                 className="rounded-full bg-coral px-6 py-2.5 text-[13px] font-semibold text-white hover:bg-coral-hover"
               >
-                Lihat Daftar Tagihan Saya →
+                {t('Lihat Daftar Tagihan Saya →', 'View My Invoices →')}
               </Link>
               <Link
                 to="/cart"
                 className="rounded-full border border-border-soft bg-blush px-6 py-2.5 text-[13px] font-semibold text-teal"
               >
-                ← Kembali ke Shopping Cart
+                {t('← Kembali ke Keranjang Belanja', '← Back to Shopping Cart')}
               </Link>
             </div>
           </section>
@@ -202,7 +219,13 @@ export function QrisInvoicePage() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       void navigator.clipboard.writeText(exactInteger)
     }
-    showToast(`Nominal tepat ${formatPrice(invoice!.breakdown.totalDueIdr)} disalin!`, 'info')
+    showToast(
+      t(
+        `Nominal tepat ${formatPrice(invoice!.breakdown.totalDueIdr)} disalin!`,
+        `Exact amount ${formatPrice(invoice!.breakdown.totalDueIdr)} copied!`
+      ),
+      'info'
+    )
   }
 
   return (
@@ -210,11 +233,16 @@ export function QrisInvoicePage() {
       <div className="space-y-6">
         <BreadcrumbBackBar
           backTo="/cart"
-          backLabel="← Back"
+          backLabel={t('← Kembali', '← Back')}
           segments={[
-            { label: 'Portal Home', to: '/' },
-            { label: 'Shopping Cart', to: '/cart' },
-            { label: `Payment & Transparent Invoice (#${invoice.invoiceNumber})` },
+            { label: t('Beranda', 'Portal Home'), to: '/' },
+            { label: t('Keranjang Belanja', 'Shopping Cart'), to: '/cart' },
+            {
+              label: t(
+                `Pembayaran & Tagihan Transparan (#${invoice.invoiceNumber})`,
+                `Payment & Transparent Invoice (#${invoice.invoiceNumber})`
+              ),
+            },
           ]}
         />
 
@@ -228,7 +256,7 @@ export function QrisInvoicePage() {
               isPaid ? 'bg-green-soft text-green-cta' : 'bg-salmon-tint text-coral'
             }`}
           >
-            INVOICE #{invoice.invoiceNumber} • {isPaid ? 'PAID' : 'UNPAID'}
+            INVOICE #{invoice.invoiceNumber} • {isPaid ? t('LUNAS', 'PAID') : t('BELUM LUNAS', 'UNPAID')}
           </span>
         </header>
 
@@ -262,7 +290,7 @@ export function QrisInvoicePage() {
                       {idx === 0
                         ? formatPrice(invoice.breakdown.subtotalIdr)
                         : invoice.breakdown.domainPriceIdr === 0
-                          ? 'GRATIS (Rp 0)'
+                          ? t('GRATIS (Rp 0)', 'FREE (Rp 0)')
                           : formatPrice(invoice.breakdown.domainPriceIdr)}
                     </span>
                   </div>
@@ -270,21 +298,30 @@ export function QrisInvoicePage() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3">
                   <span className="font-medium text-teal">
-                    {lineStartIdx + 1}. Biaya Setup Server CloudLinux + Free SSL Certificate
+                    {lineStartIdx + 1}.{' '}
+                    {t(
+                      'Biaya Setup Server CloudLinux + Free SSL Certificate',
+                      'CloudLinux Server Setup + Free SSL Certificate'
+                    )}
                   </span>
-                  <span className="font-bold text-green-cta">GRATIS (Rp 0)</span>
+                  <span className="font-bold text-green-cta">{t('GRATIS (Rp 0)', 'FREE (Rp 0)')}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3">
                   <span className="font-medium text-teal">
-                    {lineStartIdx + 2}. Pajak PPN ({invoice.breakdown.taxRatePercent}%) / Biaya Admin Tambahan
+                    {lineStartIdx + 2}.{' '}
+                    {t(
+                      `Pajak PPN (${invoice.breakdown.taxRatePercent}%) / Biaya Admin Tambahan`,
+                      `VAT (${invoice.breakdown.taxRatePercent}%) / Additional Admin Fee`
+                    )}
                   </span>
                   <span className="font-bold text-teal">{formatPrice(invoice.breakdown.taxAmountIdr)}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3">
                   <span className="font-medium text-teal">
-                    {lineStartIdx + 3}. Kode Unik Verifikasi QRIS Statis
+                    {lineStartIdx + 3}.{' '}
+                    {t('Kode Unik Verifikasi QRIS Statis', 'Static QRIS Unique Verification Code')}
                   </span>
                   <span className="font-bold text-teal">
                     {formatPrice(invoice.breakdown.uniqueVerificationCodeIdr)}
@@ -296,9 +333,11 @@ export function QrisInvoicePage() {
             {/* Static QRIS Payment Panel (No Bank Transfer) */}
             <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-[18px] font-bold text-teal">Pembayaran Resmi via QRIS Statis</h2>
+                <h2 className="text-[18px] font-bold text-teal">
+                  {t('Pembayaran Resmi via QRIS Statis', 'Official Payment via Static QRIS')}
+                </h2>
                 <span className="rounded-full bg-mint-strip px-3 py-1 text-[11px] font-bold text-teal">
-                  Satu Metode Pembayaran: QRIS
+                  {t('Satu Metode Pembayaran: QRIS', 'Single Payment Method: QRIS')}
                 </span>
               </div>
 
@@ -308,17 +347,23 @@ export function QrisInvoicePage() {
                   {qrisImageUrl ? (
                     <img
                       src={qrisImageUrl}
-                      alt="QRIS Statis Resmi PT Hostuner Webhosting Indonesia"
+                      alt={t(
+                        'QRIS Statis Resmi PT Hostuner Webhosting Indonesia',
+                        'Official Static QRIS PT Hostuner Webhosting Indonesia'
+                      )}
                       className="h-full w-full object-contain"
                     />
                   ) : (
                     <div className="space-y-1.5">
                       <span className="inline-block rounded-full bg-salmon-tint px-3 py-0.5 text-[10px] font-bold tracking-wider text-coral uppercase">
-                        QRIS Statis
+                        {t('QRIS Statis', 'Static QRIS')}
                       </span>
                       <p className="text-[12px] font-bold text-teal">PT Hostuner Webhosting</p>
                       <p className="text-[10px] leading-snug text-teal-muted">
-                        Slot gambar QRIS Statis resmi merchant Hostuner
+                        {t(
+                          'Slot gambar QRIS Statis resmi merchant Hostuner',
+                          'Official Hostuner merchant Static QRIS image slot'
+                        )}
                       </p>
                     </div>
                   )}
@@ -336,7 +381,10 @@ export function QrisInvoicePage() {
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-salmon-border bg-white px-4 py-3">
                     <div>
                       <p className="text-[11px] font-semibold text-teal-muted uppercase">
-                        Ketik Nominal Tepat (Termasuk Kode Unik)
+                        {t(
+                          'Ketik Nominal Tepat (Termasuk Kode Unik)',
+                          'Enter Exact Amount (Including Unique Code)'
+                        )}
                       </p>
                       <p className="text-[20px] font-bold text-coral">
                         {formatPrice(invoice.breakdown.totalDueIdr)}
@@ -347,16 +395,31 @@ export function QrisInvoicePage() {
                       onClick={handleCopyExactAmount}
                       className="rounded-full border border-salmon bg-salmon-tint px-4 py-1.5 text-[12px] font-semibold text-coral transition-colors hover:bg-coral hover:text-white"
                     >
-                      Salin Nominal
+                      {t('Salin Nominal', 'Copy Amount')}
                     </button>
                   </div>
 
                   <ol className="list-decimal space-y-1 pl-4 text-[12px] leading-relaxed text-teal">
-                    <li>Buka aplikasi e-Wallet (GoPay, OVO, DANA, ShopeePay) atau Mobile Banking Anda.</li>
-                    <li>Pindai (scan) QRIS Statis resmi Hostuner di samping.</li>
                     <li>
-                      Masukkan nominal <strong>persis hingga 3 digit terakhir</strong> (termasuk kode unik{' '}
-                      <strong>Rp 128</strong>) agar tim kami dapat memverifikasi pembayaran dengan cepat.
+                      {t(
+                        'Buka aplikasi e-Wallet (GoPay, OVO, DANA, ShopeePay) atau Mobile Banking Anda.',
+                        'Open your e-Wallet (GoPay, OVO, DANA, ShopeePay) or Mobile Banking app.'
+                      )}
+                    </li>
+                    <li>
+                      {t(
+                        'Pindai (scan) QRIS Statis resmi Hostuner di samping.',
+                        'Scan the official Hostuner Static QRIS code on the left.'
+                      )}
+                    </li>
+                    <li>
+                      {t('Masukkan nominal', 'Enter the amount')}{' '}
+                      <strong>{t('persis hingga 3 digit terakhir', 'exact to the last 3 digits')}</strong>{' '}
+                      {t('(termasuk kode unik', '(including the unique code')} <strong>Rp 128</strong>
+                      {t(
+                        ') agar tim kami dapat memverifikasi pembayaran dengan cepat.',
+                        ') so our team can verify your payment quickly.'
+                      )}
                     </li>
                   </ol>
                 </div>
@@ -368,28 +431,35 @@ export function QrisInvoicePage() {
           <aside className="w-full shrink-0 md:sticky md:top-6 md:w-[300px] lg:w-[330px]">
             <div className="overflow-hidden rounded-[20px] border border-salmon-border bg-white shadow-soft">
               <div className="bg-coral px-6 py-4">
-                <h2 className="text-[17px] font-bold text-white">Total Pembayaran</h2>
+                <h2 className="text-[17px] font-bold text-white">
+                  {t('Total Pembayaran', 'Payment Total')}
+                </h2>
               </div>
 
               <div className="space-y-3 p-6 text-[13px]">
                 <div className="flex items-center justify-between text-charcoal">
-                  <span>Subtotal Layanan:</span>
+                  <span>{t('Subtotal Layanan:', 'Service Subtotal:')}</span>
                   <span className="font-semibold">{formatPrice(invoice.breakdown.subtotalIdr)}</span>
                 </div>
                 <div className="flex items-center justify-between text-charcoal">
-                  <span>Biaya Setup &amp; Domain:</span>
+                  <span>{t('Biaya Setup & Domain:', 'Setup & Domain Fee:')}</span>
                   <span className="font-semibold text-green-cta">
                     {invoice.breakdown.domainPriceIdr === 0
-                      ? 'GRATIS'
+                      ? t('GRATIS', 'FREE')
                       : formatPrice(invoice.breakdown.domainPriceIdr)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-charcoal">
-                  <span>Pajak PPN ({invoice.breakdown.taxRatePercent}%):</span>
+                  <span>
+                    {t(
+                      `Pajak PPN (${invoice.breakdown.taxRatePercent}%):`,
+                      `VAT (${invoice.breakdown.taxRatePercent}%):`
+                    )}
+                  </span>
                   <span className="font-semibold">{formatPrice(invoice.breakdown.taxAmountIdr)}</span>
                 </div>
                 <div className="flex items-center justify-between text-charcoal">
-                  <span>Kode Unik QRIS:</span>
+                  <span>{t('Kode Unik QRIS:', 'QRIS Unique Code:')}</span>
                   <span className="font-semibold">
                     {formatPrice(invoice.breakdown.uniqueVerificationCodeIdr)}
                   </span>
@@ -398,7 +468,9 @@ export function QrisInvoicePage() {
                 <div className="my-2 h-px bg-border-soft" />
 
                 <div>
-                  <p className="text-[16px] font-bold text-teal">Total Tagihan Anda:</p>
+                  <p className="text-[16px] font-bold text-teal">
+                    {t('Total Tagihan Anda:', 'Your Total Due:')}
+                  </p>
                   <p className="mt-1 text-[24px] font-bold text-teal">
                     {formatPrice(invoice.breakdown.totalDueIdr)}
                   </p>
@@ -407,14 +479,16 @@ export function QrisInvoicePage() {
                 {isPaid ? (
                   <div className="space-y-2.5 pt-1">
                     <div className="rounded-[12px] border border-green-cta bg-green-soft px-4 py-3 text-[12px] font-semibold text-green-cta">
-                      ✓ Tagihan LUNAS {invoice.paidAt ? `(${invoice.paidAt})` : ''}. Layanan Anda telah aktif.
+                      {t('✓ Tagihan LUNAS', '✓ Invoice PAID')}{' '}
+                      {invoice.paidAt ? `(${invoice.paidAt})` : ''}.{' '}
+                      {t('Layanan Anda telah aktif.', 'Your service is now active.')}
                     </div>
                     <button
                       type="button"
                       onClick={() => window.print()}
                       className="inline-flex w-full items-center justify-center rounded-full border border-teal bg-white px-5 py-2.5 text-[13px] font-semibold text-teal transition-colors hover:bg-mint-strip"
                     >
-                      Cetak Bukti Tagihan
+                      {t('Cetak Bukti Tagihan', 'Print Invoice Receipt')}
                     </button>
                   </div>
                 ) : (
@@ -423,7 +497,7 @@ export function QrisInvoicePage() {
                     onClick={() => setConfirmPayModalOpen(true)}
                     className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-full bg-green-cta px-6 py-3 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
                   >
-                    <span>✓ Konfirmasi Pembayaran →</span>
+                    <span>{t('✓ Konfirmasi Pembayaran →', '✓ Confirm Payment →')}</span>
                   </button>
                 )}
 
@@ -431,14 +505,14 @@ export function QrisInvoicePage() {
                   to="/client"
                   className="inline-flex w-full items-center justify-center rounded-full bg-teal px-6 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
                 >
-                  Ke Dashboard Pelanggan →
+                  {t('Ke Dashboard Pelanggan →', 'Go to Client Dashboard →')}
                 </Link>
 
                 <Link
                   to="/cart"
                   className="inline-flex w-full items-center justify-center rounded-full border border-salmon bg-white px-6 py-2.5 text-[13px] font-semibold text-coral transition-colors hover:bg-salmon-tint"
                 >
-                  ← Kembali ke Shopping Cart
+                  {t('← Kembali ke Keranjang Belanja', '← Back to Shopping Cart')}
                 </Link>
               </div>
             </div>
@@ -449,10 +523,20 @@ export function QrisInvoicePage() {
       {/* Confirm Payment Modal */}
       <ConfirmModal
         open={confirmPayModalOpen}
-        title={`Konfirmasi Pembayaran QRIS #${invoice.invoiceNumber}`}
-        description={`Pastikan Anda telah memindai QRIS Statis resmi Hostuner dengan nominal tepat sebesar ${formatPrice(invoice.breakdown.totalDueIdr)} (termasuk kode unik Rp 128).`}
-        confirmLabel={isDev ? 'Verifikasi Lunas (Mode Dev)' : 'Buka Tiket Konfirmasi Pembayaran →'}
-        cancelLabel="Tutup"
+        title={t(
+          `Konfirmasi Pembayaran QRIS #${invoice.invoiceNumber}`,
+          `Confirm QRIS Payment #${invoice.invoiceNumber}`
+        )}
+        description={t(
+          `Pastikan Anda telah memindai QRIS Statis resmi Hostuner dengan nominal tepat sebesar ${formatPrice(invoice.breakdown.totalDueIdr)} (termasuk kode unik Rp 128).`,
+          `Please make sure you have scanned the official Hostuner Static QRIS for the exact amount of ${formatPrice(invoice.breakdown.totalDueIdr)} (including the Rp 128 unique code).`
+        )}
+        confirmLabel={
+          isDev
+            ? t('Verifikasi Lunas (Mode Dev)', 'Mark as Paid (Dev Mode)')
+            : t('Buka Tiket Konfirmasi Pembayaran →', 'Open Payment Confirmation Ticket →')
+        }
+        cancelLabel={t('Tutup', 'Close')}
         tone="green"
         onConfirm={() => {
           setConfirmPayModalOpen(false)
@@ -471,7 +555,10 @@ export function QrisInvoicePage() {
         {isDev && (
           <div className="rounded-[12px] border border-border-soft bg-blush p-3.5 text-[12px] text-charcoal">
             <p>
-              Atau kirim bukti scan QRIS melalui tiket:{' '}
+              {t(
+                'Atau kirim bukti scan QRIS melalui tiket:',
+                'Or submit your QRIS receipt via a support ticket:'
+              )}{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -480,7 +567,7 @@ export function QrisInvoicePage() {
                 }}
                 className="font-bold text-coral hover:underline"
               >
-                Buka Tiket Konfirmasi Pembayaran →
+                {t('Buka Tiket Konfirmasi Pembayaran →', 'Open Payment Confirmation Ticket →')}
               </button>
             </p>
           </div>

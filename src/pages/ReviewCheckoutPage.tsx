@@ -8,10 +8,19 @@ import { calculateBillingBreakdown } from '../services/hostunerApi'
 import { STATIC_QRIS_PAYMENT_METHOD } from '../services/hostunerRevisionStore'
 import { validatePhoneNumber } from '../utils/validation'
 
-const VALID_PROMO_CODES: Record<string, string> = {
-  HOSTUNER15: 'Kode promo HOSTUNER15 valid — diskon tahunan 15% aktif pada siklus Annually.',
-  SEKOLAH: 'Kode promo SEKOLAH valid — gratis domain resmi .sch.id berlaku pada Paket Web Sekolah.',
-  WELCOME10: 'Kode promo WELCOME10 terverifikasi — bonus Free Setup CloudLinux & AutoSSL aktif.',
+const VALID_PROMO_CODES: Record<string, { id: string; en: string }> = {
+  HOSTUNER15: {
+    id: 'Kode promo HOSTUNER15 valid — diskon tahunan 15% aktif pada siklus Annually.',
+    en: 'Promo code HOSTUNER15 is valid — 15% annual discount active on the Annually cycle.',
+  },
+  SEKOLAH: {
+    id: 'Kode promo SEKOLAH valid — gratis domain resmi .sch.id berlaku pada Paket Web Sekolah.',
+    en: 'Promo code SEKOLAH is valid — free official .sch.id domain applies to School Web Package.',
+  },
+  WELCOME10: {
+    id: 'Kode promo WELCOME10 terverifikasi — bonus Free Setup CloudLinux & AutoSSL aktif.',
+    en: 'Promo code WELCOME10 verified — Free CloudLinux Setup & AutoSSL bonus active.',
+  },
 }
 
 /**
@@ -80,34 +89,38 @@ export function ReviewCheckoutPage() {
         <div className="space-y-6">
           <BreadcrumbBackBar
             backTo="/store/hosting-iix"
-            backLabel="← Back to Store"
+            backLabel={t('← Kembali ke Layanan', '← Back to Store')}
             segments={[
-              { label: 'Home', to: '/' },
-              { label: 'Review & Checkout' },
+              { label: t('Beranda', 'Home'), to: '/' },
+              { label: t('Tinjau & Checkout', 'Review & Checkout') },
             ]}
           />
 
           <section className="mx-auto max-w-[640px] rounded-[20px] border border-salmon-border bg-white px-6 py-10 text-center shadow-soft">
             <span className="inline-flex rounded-full bg-salmon-tint px-4 py-1 text-[11px] font-bold tracking-wide text-coral uppercase">
-              Login Diperlukan
+              {t('Login Diperlukan', 'Login Required')}
             </span>
-            <h1 className="mt-4 text-[22px] font-bold text-teal">Masuk untuk Melanjutkan Review &amp; Checkout</h1>
+            <h1 className="mt-4 text-[22px] font-bold text-teal">
+              {t('Masuk untuk Melanjutkan Review & Checkout', 'Sign In to Continue Review & Checkout')}
+            </h1>
             <p className="mt-2 text-[13px] leading-relaxed text-teal-muted">
-              Paket yang Anda pilih sudah tersimpan sementara. Silakan login terlebih dahulu untuk menambahkan ke
-              Shopping Cart atau menerbitkan Invoice QRIS.
+              {t(
+                'Paket yang Anda pilih sudah tersimpan sementara. Silakan login terlebih dahulu untuk menambahkan ke Shopping Cart atau menerbitkan Invoice QRIS.',
+                'Your selected plan has been saved temporarily. Please sign in first to add it to your Shopping Cart or generate a QRIS Invoice.'
+              )}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/login?redirect=/checkout"
                 className="rounded-full bg-teal px-7 py-2.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
               >
-                Login Sekarang →
+                {t('Login Sekarang →', 'Login Now →')}
               </Link>
               <Link
                 to="/register?redirect=/checkout"
                 className="rounded-full border border-coral bg-white px-6 py-2.5 text-[13px] font-semibold text-coral hover:bg-salmon-tint"
               >
-                Daftar Akun Baru
+                {t('Daftar Akun Baru', 'Register New Account')}
               </Link>
             </div>
           </section>
@@ -123,31 +136,36 @@ export function ReviewCheckoutPage() {
         <div className="space-y-6">
           <BreadcrumbBackBar
             backTo="/cart"
-            backLabel="← Ke Shopping Cart"
+            backLabel={t('← Ke Keranjang Belanja', '← To Shopping Cart')}
             segments={[
-              { label: 'Home', to: '/' },
-              { label: 'Shopping Cart', to: '/cart' },
-              { label: 'Review & Checkout' },
+              { label: t('Beranda', 'Home'), to: '/' },
+              { label: t('Keranjang Belanja', 'Shopping Cart'), to: '/cart' },
+              { label: t('Tinjau & Checkout', 'Review & Checkout') },
             ]}
           />
 
           <section className="mx-auto max-w-[640px] rounded-[20px] border border-salmon-border bg-white px-6 py-10 text-center shadow-soft">
-            <h1 className="text-[22px] font-bold text-teal">Belum Ada Layanan yang Dipilih untuk Checkout</h1>
+            <h1 className="text-[22px] font-bold text-teal">
+              {t('Belum Ada Layanan yang Dipilih untuk Checkout', 'No Services Selected for Checkout Yet')}
+            </h1>
             <p className="mt-2 text-[13px] leading-relaxed text-teal-muted">
-              Pilih paket dari Store atau centang layanan di halaman Shopping Cart Anda terlebih dahulu.
+              {t(
+                'Pilih paket dari Store atau centang layanan di halaman Shopping Cart Anda terlebih dahulu.',
+                'Choose a plan from the Store or select services in your Shopping Cart first.'
+              )}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/cart"
                 className="rounded-full bg-teal px-6 py-2.5 text-[13px] font-semibold text-white hover:opacity-90"
               >
-                Buka Shopping Cart →
+                {t('Buka Keranjang Belanja →', 'Open Shopping Cart →')}
               </Link>
               <Link
                 to="/store/hosting-iix"
                 className="rounded-full bg-coral px-6 py-2.5 text-[13px] font-semibold text-white hover:bg-coral-hover"
               >
-                Jelajahi Layanan Store
+                {t('Jelajahi Layanan Store', 'Explore Store Services')}
               </Link>
             </div>
           </section>
@@ -164,18 +182,28 @@ export function ReviewCheckoutPage() {
     const normalized = promoInput.trim().toUpperCase()
     if (!normalized) {
       setPromoSuccess(null)
-      setPromoError('Masukkan kode promo terlebih dahulu (contoh: HOSTUNER15 atau SEKOLAH).')
+      setPromoError(
+        t(
+          'Masukkan kode promo terlebih dahulu (contoh: HOSTUNER15 atau SEKOLAH).',
+          'Please enter a promo code first (e.g. HOSTUNER15 or SEKOLAH).'
+        )
+      )
       return
     }
     const matched = VALID_PROMO_CODES[normalized]
     if (!matched) {
       setPromoSuccess(null)
-      setPromoError(`Kode promo "${normalized}" tidak ditemukan. Coba HOSTUNER15, SEKOLAH, atau WELCOME10.`)
+      setPromoError(
+        t(
+          `Kode promo "${normalized}" tidak ditemukan. Coba HOSTUNER15, SEKOLAH, atau WELCOME10.`,
+          `Promo code "${normalized}" was not found. Try HOSTUNER15, SEKOLAH, or WELCOME10.`
+        )
+      )
       return
     }
     setPromoError(undefined)
-    setPromoSuccess(matched)
-    showToast(`Promo ${normalized} berhasil diverifikasi!`)
+    setPromoSuccess(t(matched.id, matched.en))
+    showToast(t(`Promo ${normalized} berhasil diverifikasi!`, `Promo ${normalized} verified successfully!`))
   }
 
   async function handleCheckoutNow() {
@@ -316,7 +344,9 @@ export function ReviewCheckoutPage() {
 
                     {item.productId && (
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-soft pt-2.5">
-                        <span className="text-[12px] font-medium text-teal-muted">Siklus Tagihan:</span>
+                        <span className="text-[12px] font-medium text-teal-muted">
+                          {t('Siklus Tagihan:', 'Billing Cycle:')}
+                        </span>
                         <div className="inline-flex rounded-full border border-salmon-border bg-white p-0.5">
                           {(['monthly', 'annually'] as const).map((cycle) => (
                             <button
@@ -452,11 +482,13 @@ export function ReviewCheckoutPage() {
 
             {/* Promo Code & Static QRIS Payment Info Card */}
             <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-              <h2 className="text-[17px] font-bold text-teal">Apply Promo Code &amp; Metode Pembayaran</h2>
+              <h2 className="text-[17px] font-bold text-teal">
+                {t('Kode Promo & Metode Pembayaran', 'Apply Promo Code & Payment Method')}
+              </h2>
 
               <form onSubmit={handleValidatePromo} className="mt-4">
                 <label htmlFor="review-promo-code" className="block text-[12px] font-semibold text-teal">
-                  Promo Code
+                  {t('Kode Promo', 'Promo Code')}
                 </label>
                 <div className="mt-1.5 flex flex-col gap-3 sm:flex-row sm:items-center">
                   <input
@@ -467,14 +499,14 @@ export function ReviewCheckoutPage() {
                       setPromoInput(e.target.value)
                       if (promoError) setPromoError(undefined)
                     }}
-                    placeholder="Enter promo code if you have one"
+                    placeholder={t('Masukkan kode promo jika ada', 'Enter promo code if you have one')}
                     className="flex-1 rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
                   />
                   <button
                     type="submit"
                     className="h-[42px] shrink-0 rounded-full bg-teal px-7 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
                   >
-                    Validate
+                    {t('Validasi', 'Validate')}
                   </button>
                 </div>
                 <FieldError message={promoError} />
@@ -489,19 +521,28 @@ export function ReviewCheckoutPage() {
 
               {/* Static QRIS Only (Q1 & Q2) */}
               <div>
-                <p className="text-[13px] font-bold text-coral">Metode Pembayaran Resmi</p>
+                <p className="text-[13px] font-bold text-coral">
+                  {t('Metode Pembayaran Resmi', 'Official Payment Method')}
+                </p>
                 <div className="mt-3 rounded-[14px] border border-salmon bg-salmon-tint/65 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[14px] font-bold text-coral">{STATIC_QRIS_PAYMENT_METHOD.name}</p>
+                    <p className="text-[14px] font-bold text-coral">
+                      {t(STATIC_QRIS_PAYMENT_METHOD.name, 'Official Hostuner Static QRIS')}
+                    </p>
                     <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-bold text-teal">
-                      QRIS Statis
+                      {t('QRIS Statis', 'Static QRIS')}
                     </span>
                   </div>
                   <p className="mt-1 text-[12px] leading-relaxed text-charcoal">
-                    Pembayaran dilakukan dengan memindai <strong>QRIS Statis</strong> resmi{' '}
-                    <strong>{STATIC_QRIS_PAYMENT_METHOD.accountHolder}</strong> melalui semua aplikasi e-Wallet
-                    (GoPay, OVO, DANA, ShopeePay) maupun Mobile Banking Indonesia, dengan nominal tepat termasuk{' '}
-                    <strong>Kode Unik Rp 128</strong>.
+                    {t('Pembayaran dilakukan dengan memindai ', 'Payment is made by scanning the official ')}
+                    <strong>{t('QRIS Statis', 'Static QRIS')}</strong>
+                    {t(' resmi ', ' of ')}
+                    <strong>{STATIC_QRIS_PAYMENT_METHOD.accountHolder}</strong>
+                    {t(
+                      ' melalui semua aplikasi e-Wallet (GoPay, OVO, DANA, ShopeePay) maupun Mobile Banking Indonesia, dengan nominal tepat termasuk ',
+                      ' via any Indonesian e-Wallet (GoPay, OVO, DANA, ShopeePay) or Mobile Banking app, for the exact amount including '
+                    )}
+                    <strong>{t('Kode Unik Rp 128', 'Unique Code Rp 128')}</strong>.
                   </p>
                 </div>
               </div>

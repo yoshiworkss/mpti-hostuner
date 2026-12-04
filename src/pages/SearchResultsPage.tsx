@@ -15,7 +15,7 @@ type SearchTab = 'all' | 'products' | 'kb' | 'announcements'
  */
 export function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { state, formatPrice } = useHostuner()
+  const { state, t, formatPrice } = useHostuner()
 
   const initialQ = searchParams.get('q') ?? ''
   const [inputValue, setInputValue] = useState(initialQ)
@@ -29,7 +29,12 @@ export function SearchResultsPage() {
     e.preventDefault()
     const clean = inputValue.trim()
     if (!clean) {
-      setInputError('Masukkan kata kunci pencarian terlebih dahulu (contoh: Hosting, VPS, cPanel, atau domain).')
+      setInputError(
+        t(
+          'Masukkan kata kunci pencarian terlebih dahulu (contoh: Hosting, VPS, cPanel, atau domain).',
+          'Please enter a search keyword first (e.g. Hosting, VPS, cPanel, or domain).'
+        )
+      )
       return
     }
     setInputError(undefined)
@@ -95,16 +100,19 @@ export function SearchResultsPage() {
     <PageShell sidebar={<StoreSidebar />}>
       <BreadcrumbBackBar
         backTo="/"
-        backLabel="← Back"
-        segments={[{ label: 'Home', to: '/' }, { label: 'Search Results' }]}
+        backLabel={t('← Kembali', '← Back')}
+        segments={[{ label: t('Beranda', 'Home'), to: '/' }, { label: t('Hasil Pencarian', 'Search Results') }]}
       />
 
       <header>
         <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-          Global Search Results
+          {t('Hasil Pencarian Global', 'Global Search Results')}
         </h1>
         <p className="mt-1 text-[13px] text-teal-muted">
-          Temukan paket Hosting IIX, Proxmox VPS, domain, artikel Knowledgebase, atau pengumuman resmi Hostuner.
+          {t(
+            'Temukan paket Hosting IIX, Proxmox VPS, domain, artikel Knowledgebase, atau pengumuman resmi Hostuner.',
+            'Find Hosting IIX plans, Proxmox VPS, domains, Knowledgebase articles, or official Hostuner announcements.'
+          )}
         </p>
         <div className="mt-3 h-[1.5px] w-full bg-salmon/55" />
       </header>
@@ -115,13 +123,16 @@ export function SearchResultsPage() {
           <div className="flex flex-col gap-2 rounded-[18px] bg-white p-2 shadow-soft sm:flex-row sm:items-center sm:rounded-full sm:py-1.5 sm:pr-1.5 sm:pl-5">
             <input
               type="search"
-              aria-label="Kata kunci pencarian global"
+              aria-label={t('Kata kunci pencarian global', 'Global search keyword')}
               value={inputValue}
               onChange={(e) => {
                 setInputValue(e.target.value)
                 if (inputError) setInputError(undefined)
               }}
-              placeholder="Contoh: Hosting Pro, VPS, cPanel, atau Sekolah..."
+              placeholder={t(
+                'Contoh: Hosting Pro, VPS, cPanel, atau Sekolah...',
+                'e.g. Hosting Pro, VPS, cPanel, or School...'
+              )}
               className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-[14px] text-charcoal placeholder:text-teal-muted focus:outline-none sm:px-0"
             />
             <button
@@ -129,14 +140,14 @@ export function SearchResultsPage() {
               className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full bg-teal px-6 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
             >
               <FigmaIcon name="search" size={14} />
-              <span>Search</span>
+              <span>{t('Cari', 'Search')}</span>
             </button>
           </div>
           <FieldError message={inputError} />
         </form>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
-          <span className="font-semibold text-teal">Pencarian Populer:</span>
+          <span className="font-semibold text-teal">{t('Pencarian Populer:', 'Popular Searches:')}</span>
           {['Hosting Pro', 'Proxmox', 'Sekolah', 'cPanel', 'Maintenance'].map((kw) => (
             <button
               key={kw}
@@ -152,13 +163,32 @@ export function SearchResultsPage() {
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter kategori hasil pencarian">
+        <div
+          className="flex flex-wrap gap-2"
+          role="tablist"
+          aria-label={t('Filter kategori hasil pencarian', 'Filter search result categories')}
+        >
           {(
             [
-              { key: 'all', label: `Semua (${totalCount})` },
-              { key: 'products', label: `Produk & Kategori (${matchedProducts.length + matchedCategories.length})` },
-              { key: 'kb', label: `Knowledgebase (${matchedKb.length})` },
-              { key: 'announcements', label: `Announcements (${matchedAnnouncements.length})` },
+              { key: 'all', label: t(`Semua (${totalCount})`, `All (${totalCount})`) },
+              {
+                key: 'products',
+                label: t(
+                  `Produk & Kategori (${matchedProducts.length + matchedCategories.length})`,
+                  `Products & Categories (${matchedProducts.length + matchedCategories.length})`
+                ),
+              },
+              {
+                key: 'kb',
+                label: t(`Basis Pengetahuan (${matchedKb.length})`, `Knowledgebase (${matchedKb.length})`),
+              },
+              {
+                key: 'announcements',
+                label: t(
+                  `Pengumuman (${matchedAnnouncements.length})`,
+                  `Announcements (${matchedAnnouncements.length})`
+                ),
+              },
             ] as const
           ).map((tab) => (
             <button
@@ -183,7 +213,7 @@ export function SearchResultsPage() {
             to={`/domain/register?q=${encodeURIComponent(suggestedDomainSlug)}`}
             className="text-[12px] font-semibold text-coral hover:underline"
           >
-            Cek domain &quot;{suggestedDomainSlug}&quot; →
+            {t(`Cek domain "${suggestedDomainSlug}" →`, `Check domain "${suggestedDomainSlug}" →`)}
           </Link>
         )}
       </div>
@@ -193,23 +223,29 @@ export function SearchResultsPage() {
       ) : totalCount === 0 && query ? (
         <div className="rounded-[20px] border border-salmon-border bg-white p-8 text-center shadow-soft">
           <h2 className="text-[18px] font-bold text-teal">
-            Hasil untuk &quot;{searchParams.get('q')}&quot; tidak ditemukan
+            {t(
+              `Hasil untuk "${searchParams.get('q')}" tidak ditemukan`,
+              `No results found for "${searchParams.get('q')}"`
+            )}
           </h2>
           <p className="mt-2 text-[13px] text-teal-muted">
-            Coba kata kunci lain atau cek ketersediaan domain secara langsung.
+            {t(
+              'Coba kata kunci lain atau cek ketersediaan domain secara langsung.',
+              'Try another keyword or check domain availability directly.'
+            )}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link
               to={`/domain/register?q=${encodeURIComponent(suggestedDomainSlug)}`}
               className="rounded-full bg-coral px-5 py-2 text-[13px] font-semibold text-white hover:bg-coral-hover"
             >
-              Cek Domain {suggestedDomainSlug} →
+              {t(`Cek Domain ${suggestedDomainSlug} →`, `Check Domain ${suggestedDomainSlug} →`)}
             </Link>
             <Link
               to="/store/hosting-iix"
               className="rounded-full border border-border-soft bg-blush px-5 py-2 text-[13px] font-semibold text-teal"
             >
-              Jelajahi Hosting IIX
+              {t('Jelajahi Hosting IIX', 'Explore Hosting IIX')}
             </Link>
           </div>
         </div>
@@ -220,7 +256,9 @@ export function SearchResultsPage() {
             (matchedProducts.length > 0 || matchedCategories.length > 0) && (
               <section className="rounded-[16px] border border-salmon-border bg-white p-5 shadow-soft">
                 <h2 className="text-[16px] font-bold text-teal">
-                  {query ? 'Paket Hosting, VPS & Kategori Store' : 'Paket Unggulan Hostuner'}
+                  {query
+                    ? t('Paket Hosting, VPS & Kategori Store', 'Hosting Plans, VPS & Store Categories')
+                    : t('Paket Unggulan Hostuner', 'Featured Hostuner Plans')}
                 </h2>
                 <div className="mt-3 space-y-3">
                   {matchedCategories.map((cat) => (
@@ -230,7 +268,7 @@ export function SearchResultsPage() {
                     >
                       <div>
                         <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-teal uppercase">
-                          Kategori Store
+                          {t('Kategori Store', 'Store Category')}
                         </span>
                         <p className="mt-1 text-[14px] font-bold text-teal">{cat.name}</p>
                         <p className="text-[12px] text-teal-muted">{cat.description}</p>
@@ -239,7 +277,7 @@ export function SearchResultsPage() {
                         to={`/store/${cat.slug}`}
                         className="rounded-full bg-teal px-4 py-1.5 text-[12px] font-semibold text-white"
                       >
-                        Buka Kategori →
+                        {t('Buka Kategori →', 'Open Category →')}
                       </Link>
                     </div>
                   ))}
@@ -247,7 +285,8 @@ export function SearchResultsPage() {
                   {matchedProducts.map((product) => {
                     const priceIdr =
                       product.displayCycle === 'annually' ? product.priceAnnual : product.priceMonthly
-                    const suffix = product.displayCycle === 'annually' ? '/Annually' : '/Monthly'
+                    const suffix =
+                      product.displayCycle === 'annually' ? t('/Tahunan', '/Annually') : t('/Bulanan', '/Monthly')
                     return (
                       <div
                         key={product.id}
@@ -258,7 +297,7 @@ export function SearchResultsPage() {
                             <p className="text-[14px] font-bold text-teal">{product.name}</p>
                             {product.isFreeDomain && (
                               <span className="rounded-full bg-salmon-tint px-2.5 py-0.5 text-[10px] font-bold text-coral">
-                                Gratis Domain
+                                {t('Gratis Domain', 'Free Domain')}
                               </span>
                             )}
                           </div>
@@ -276,7 +315,7 @@ export function SearchResultsPage() {
                             to={`/order/domain?product=${encodeURIComponent(product.slug)}&cycle=${product.displayCycle}`}
                             className="rounded-full bg-green-cta px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-green-cta-hover"
                           >
-                            Order Now
+                            {t('Pesan Sekarang', 'Order Now')}
                           </Link>
                         </div>
                       </div>
@@ -289,7 +328,9 @@ export function SearchResultsPage() {
           {/* Matching Domain TLDs if searched */}
           {(activeTab === 'all' || activeTab === 'products') && matchedTlds.length > 0 && (
             <section className="rounded-[16px] border border-salmon-border bg-white p-5 shadow-soft">
-              <h2 className="text-[16px] font-bold text-teal">Ekstensi Domain Terkait</h2>
+              <h2 className="text-[16px] font-bold text-teal">
+                {t('Ekstensi Domain Terkait', 'Related Domain Extensions')}
+              </h2>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {matchedTlds.map((tld) => (
                   <div
@@ -304,7 +345,8 @@ export function SearchResultsPage() {
                       to={`/domain/register?q=domainanda${tld.tld}`}
                       className="rounded-full bg-coral px-3.5 py-1 text-[11px] font-semibold text-white"
                     >
-                      {formatPrice(tld.newPriceIdr)}/yr
+                      {formatPrice(tld.newPriceIdr)}
+                      {t('/thn', '/yr')}
                     </Link>
                   </div>
                 ))}
@@ -315,7 +357,9 @@ export function SearchResultsPage() {
           {/* Knowledgebase Results */}
           {(activeTab === 'all' || activeTab === 'kb') && matchedKb.length > 0 && (
             <section className="rounded-[16px] border border-salmon-border bg-white p-5 shadow-soft">
-              <h2 className="text-[16px] font-bold text-teal">Artikel Knowledgebase</h2>
+              <h2 className="text-[16px] font-bold text-teal">
+                {t('Artikel Knowledgebase', 'Knowledgebase Articles')}
+              </h2>
               <div className="mt-3 space-y-2.5">
                 {matchedKb.map((art) => (
                   <Link
@@ -339,7 +383,7 @@ export function SearchResultsPage() {
           {/* Announcements Results */}
           {(activeTab === 'all' || activeTab === 'announcements') && matchedAnnouncements.length > 0 && (
             <section className="rounded-[16px] border border-salmon-border bg-white p-5 shadow-soft">
-              <h2 className="text-[16px] font-bold text-teal">Announcements</h2>
+              <h2 className="text-[16px] font-bold text-teal">{t('Pengumuman', 'Announcements')}</h2>
               <div className="mt-3 space-y-2.5">
                 {matchedAnnouncements.map((ann) => (
                   <Link

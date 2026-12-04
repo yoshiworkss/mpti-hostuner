@@ -53,19 +53,19 @@ function buildFallbackPdfBlob(file: DownloadFileItem): Blob {
 }
 
 function useDownloadCategoryItems(activeSlug?: string): SidebarItemConfig[] {
-  const { state } = useHostuner()
+  const { state, t } = useHostuner()
   const manualsCount = state.downloads.filter((d) => d.categorySlug === 'manuals').length
   const emptyCount = state.downloads.filter((d) => d.categorySlug === 'empty').length
 
   return [
     {
-      label: 'Manuals',
+      label: t('Panduan (Manuals)', 'Manuals'),
       to: '/downloads/manuals',
       badge: manualsCount,
       active: activeSlug === 'manuals',
     },
     {
-      label: 'Utilities & Software',
+      label: t('Utilitas & Perangkat Lunak', 'Utilities & Software'),
       to: '/downloads/empty',
       badge: emptyCount,
       active: activeSlug === 'empty',
@@ -131,7 +131,7 @@ export function DownloadsPage() {
       document.body.appendChild(link)
       link.click()
       link.remove()
-      showToast(`Mengunduh berkas PDF: ${file.fileName}`, 'success')
+      showToast(t(`Mengunduh berkas PDF: ${file.fileName}`, `Downloading PDF file: ${file.fileName}`), 'success')
       return
     }
 
@@ -144,14 +144,20 @@ export function DownloadsPage() {
     link.click()
     link.remove()
     window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500)
-    showToast(`Berhasil mengunduh ${file.fileName} (${file.fileSize}).`, 'success')
+    showToast(
+      t(
+        `Berhasil mengunduh ${file.fileName} (${file.fileSize}).`,
+        `Successfully downloaded ${file.fileName} (${file.fileSize}).`
+      ),
+      'success'
+    )
   }
 
   const categoryTitle =
     activeCategorySlug === 'manuals'
-      ? `Manuals (${manualsCount})`
+      ? t(`Panduan (${manualsCount})`, `Manuals (${manualsCount})`)
       : activeCategorySlug === 'empty'
-        ? `Utilities & Software (${emptyCount})`
+        ? t(`Utilitas & Perangkat Lunak (${emptyCount})`, `Utilities & Software (${emptyCount})`)
         : null
 
   return (
@@ -179,16 +185,23 @@ export function DownloadsPage() {
                   { label: t('Unduhan', 'Downloads'), to: '/downloads' },
                   { label: t(`Hasil Pencarian ("${activeQuery}")`, `Search Results ("${activeQuery}")`) },
                 ]
-              : [{ label: 'Portal Home', to: '/' }, { label: 'Downloads' }]
+              : [{ label: t('Beranda', 'Portal Home'), to: '/' }, { label: t('Unduhan', 'Downloads') }]
         }
       />
 
       <header>
         <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-          {categoryTitle ? `Downloads — ${categoryTitle}` : activeQuery ? `Downloads Search: "${activeQuery}"` : 'Downloads'}
+          {categoryTitle
+            ? t(`Unduhan — ${categoryTitle}`, `Downloads — ${categoryTitle}`)
+            : activeQuery
+              ? t(`Pencarian Unduhan: "${activeQuery}"`, `Downloads Search: "${activeQuery}"`)
+              : t('Unduhan', 'Downloads')}
         </h1>
         <p className="mt-1 text-[13px] text-teal-muted">
-          The download library has all the manuals, programs and other files that you may need.
+          {t(
+            'Perpustakaan unduhan ini berisi semua panduan, program, dan berkas lain yang mungkin Anda perlukan.',
+            'The download library has all the manuals, programs and other files that you may need.'
+          )}
         </p>
       </header>
 
@@ -198,20 +211,23 @@ export function DownloadsPage() {
           <div className="flex flex-col gap-2 rounded-[18px] border border-border-soft bg-white p-2 shadow-soft sm:flex-row sm:items-center sm:rounded-full sm:py-1.5 sm:pr-1.5 sm:pl-5">
             <input
               type="search"
-              aria-label="Cari file unduhan"
+              aria-label={t('Cari file unduhan', 'Search download files')}
               value={inputText}
               onChange={(e) => {
                 setInputState({ qParam: activeQuery, text: e.target.value })
                 if (searchError) setSearchError(undefined)
               }}
-              placeholder="Search manuals, guides, and files in Downloads..."
+              placeholder={t(
+                'Cari panduan, manual, dan berkas di Unduhan...',
+                'Search manuals, guides, and files in Downloads...'
+              )}
               className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-[14px] text-charcoal placeholder:text-teal-muted focus:outline-none sm:px-0"
             />
             <button
               type="submit"
               className="h-[38px] shrink-0 rounded-full bg-teal px-7 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
             >
-              Search
+              {t('Cari', 'Search')}
             </button>
           </div>
           <FieldError message={searchError} />
@@ -221,7 +237,7 @@ export function DownloadsPage() {
       {/* Categories Card on Main Index */}
       {!activeCategorySlug && !activeQuery && (
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-          <h2 className="text-[17px] font-bold text-teal">Categories</h2>
+          <h2 className="text-[17px] font-bold text-teal">{t('Kategori', 'Categories')}</h2>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Link
               to="/downloads/manuals"
@@ -229,8 +245,12 @@ export function DownloadsPage() {
             >
               <FigmaIcon name="folder-open" size={20} className="text-coral" />
               <div>
-                <p className="text-[14px] font-bold text-coral">Manuals ({manualsCount})</p>
-                <p className="text-[12px] text-teal-muted">Panduan PDF cPanel, DNS, Virtualizor &amp; .sch.id</p>
+                <p className="text-[14px] font-bold text-coral">
+                  {t(`Panduan (${manualsCount})`, `Manuals (${manualsCount})`)}
+                </p>
+                <p className="text-[12px] text-teal-muted">
+                  {t('Panduan PDF cPanel, DNS, Virtualizor & .sch.id', 'PDF guides for cPanel, DNS, Virtualizor & .sch.id')}
+                </p>
               </div>
             </Link>
 
@@ -240,8 +260,12 @@ export function DownloadsPage() {
             >
               <FigmaIcon name="folder-open" size={20} className="text-teal" />
               <div>
-                <p className="text-[14px] font-bold text-teal">Utilities &amp; Software ({emptyCount})</p>
-                <p className="text-[12px] text-teal-muted">Arsip utilitas server dan skrip tambahan</p>
+                <p className="text-[14px] font-bold text-teal">
+                  {t(`Utilitas & Perangkat Lunak (${emptyCount})`, `Utilities & Software (${emptyCount})`)}
+                </p>
+                <p className="text-[12px] text-teal-muted">
+                  {t('Arsip utilitas server dan skrip tambahan', 'Server utility archives and additional scripts')}
+                </p>
               </div>
             </Link>
           </div>
@@ -252,22 +276,30 @@ export function DownloadsPage() {
       {visibleFiles.length === 0 ? (
         <section className="rounded-[20px] border border-salmon-border bg-white p-8 text-center shadow-soft">
           <span className="inline-flex rounded-full bg-salmon-tint px-3.5 py-1 text-[11px] font-bold text-coral uppercase">
-            No Downloads Found
+            {t('Tidak Ada Unduhan Ditemukan', 'No Downloads Found')}
           </span>
           <h2 className="mt-3 text-[20px] font-bold text-teal">
-            {activeQuery ? `Berkas "${activeQuery}" tidak ditemukan` : 'Belum Ada Berkas di Folder Ini'}
+            {activeQuery
+              ? t(`Berkas "${activeQuery}" tidak ditemukan`, `File "${activeQuery}" not found`)
+              : t('Belum Ada Berkas di Folder Ini', 'No Files in This Folder Yet')}
           </h2>
           <p className="mx-auto mt-2 max-w-[440px] text-[13px] text-teal-muted">
             {activeQuery
-              ? 'Coba kata kunci lain seperti Panduan, cPanel, DNS, atau Virtualizor.'
-              : 'Folder ini belum berisi file unduhan. Anda dapat membuka folder Manuals untuk mengunduh panduan resmi.'}
+              ? t(
+                  'Coba kata kunci lain seperti Panduan, cPanel, DNS, atau Virtualizor.',
+                  'Try another keyword such as Guide, cPanel, DNS, or Virtualizor.'
+                )
+              : t(
+                  'Folder ini belum berisi file unduhan. Anda dapat membuka folder Manuals untuk mengunduh panduan resmi.',
+                  'This folder does not contain any downloadable files yet. You can open the Manuals folder to download official guides.'
+                )}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link
               to="/downloads/manuals"
               className="rounded-full bg-coral px-6 py-2.5 text-[13px] font-semibold text-white hover:bg-coral-hover"
             >
-              Buka Folder Manuals ({manualsCount}) →
+              {t(`Buka Folder Panduan (${manualsCount}) →`, `Open Manuals Folder (${manualsCount}) →`)}
             </Link>
             {activeQuery && (
               <button
@@ -278,7 +310,7 @@ export function DownloadsPage() {
                 }}
                 className="rounded-full border border-border-soft bg-blush px-6 py-2.5 text-[13px] font-semibold text-teal"
               >
-                Reset Pencarian
+                {t('Reset Pencarian', 'Reset Search')}
               </button>
             )}
           </div>
@@ -288,10 +320,10 @@ export function DownloadsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[17px] font-bold text-teal">
               {activeCategorySlug
-                ? `Daftar Berkas (${visibleFiles.length})`
+                ? t(`Daftar Berkas (${visibleFiles.length})`, `File List (${visibleFiles.length})`)
                 : activeQuery
-                  ? `Hasil Pencarian (${visibleFiles.length} Berkas)`
-                  : 'Popular Downloads'}
+                  ? t(`Hasil Pencarian (${visibleFiles.length} Berkas)`, `Search Results (${visibleFiles.length} Files)`)
+                  : t('Unduhan Populer', 'Popular Downloads')}
             </h2>
             {activeQuery && (
               <button
@@ -302,7 +334,7 @@ export function DownloadsPage() {
                 }}
                 className="text-[12px] font-semibold text-coral hover:underline"
               >
-                Reset Pencarian
+                {t('Reset Pencarian', 'Reset Search')}
               </button>
             )}
           </div>
@@ -323,14 +355,14 @@ export function DownloadsPage() {
 
                 <div className="flex shrink-0 items-center gap-3 self-end sm:self-center">
                   <span className="text-[12px] font-medium text-teal-muted">
-                    Filesize: <strong className="text-teal">{file.fileSize}</strong>
+                    {t('Ukuran berkas', 'Filesize')}: <strong className="text-teal">{file.fileSize}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => handleDownloadFile(file)}
                     className="rounded-full bg-teal px-4 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
                   >
-                    Download PDF
+                    {t('Unduh PDF', 'Download PDF')}
                   </button>
                 </div>
               </div>

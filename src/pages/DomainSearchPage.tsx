@@ -126,7 +126,12 @@ export function DomainRegisterPage() {
       return
     }
     if (!/^[a-z0-9.-]+$/.test(clean)) {
-      setErrorMsg('Nama domain hanya boleh menggunakan huruf kecil, angka, tanda hubung (-), dan titik.')
+      setErrorMsg(
+        t(
+          'Nama domain hanya boleh menggunakan huruf kecil, angka, tanda hubung (-), dan titik.',
+          'Domain names may only contain lowercase letters, numbers, hyphens (-), and dots.'
+        )
+      )
       return
     }
     setErrorMsg(undefined)
@@ -138,7 +143,13 @@ export function DomainRegisterPage() {
   function handleAddDomainToCart(domainName: string, priceIdr: number, redirectToCart: boolean) {
     const exists = state.cart.some((c) => c.domainName.toLowerCase() === domainName.toLowerCase())
     if (exists) {
-      showToast(`Domain ${domainName} sudah berada di keranjang Anda.`, 'info')
+      showToast(
+        t(
+          `Domain ${domainName} sudah berada di keranjang Anda.`,
+          `Domain ${domainName} is already in your cart.`
+        ),
+        'info'
+      )
       if (redirectToCart) navigate('/cart')
       return
     }
@@ -233,34 +244,45 @@ export function DomainRegisterPage() {
             <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-coral/40 bg-amber-soft px-6 py-4 sm:flex-row sm:items-center">
               <div>
                 <p className="text-[16px] font-bold text-coral">
-                  Unavailable — {parsed.primaryDomain} is already registered.
+                  {t(
+                    `Tidak Tersedia — ${parsed.primaryDomain} sudah terdaftar.`,
+                    `Unavailable — ${parsed.primaryDomain} is already registered.`
+                  )}
                 </p>
                 <p className="mt-0.5 text-[12px] text-charcoal">
-                  Pilih ekstensi alternatif yang masih tersedia pada daftar di bawah ini, atau transfer domain ini jika
-                  milik Anda.
+                  {t(
+                    'Pilih ekstensi alternatif yang masih tersedia pada daftar di bawah ini, atau transfer domain ini jika milik Anda.',
+                    'Choose an available alternative extension from the list below, or transfer this domain if you own it.'
+                  )}
                 </p>
               </div>
               <Link
                 to={`/domain/transfer?q=${encodeURIComponent(parsed.primaryDomain)}`}
                 className="shrink-0 rounded-full bg-coral px-5 py-2 text-[12px] font-semibold text-white hover:bg-coral-hover"
               >
-                Transfer Domain Ini →
+                {t('Transfer Domain Ini →', 'Transfer This Domain →')}
               </Link>
             </div>
           ) : (
             <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-green-cta bg-green-soft px-6 py-4 sm:flex-row sm:items-center">
               <div>
                 <p className="text-[16px] font-bold text-green-cta">
-                  ✓ Congratulations! {parsed.primaryDomain} is available!
+                  {t(
+                    `✓ Selamat! ${parsed.primaryDomain} tersedia!`,
+                    `✓ Congratulations! ${parsed.primaryDomain} is available!`
+                  )}
                 </p>
                 <p className="mt-0.5 text-[12px] text-teal">
-                  Registrasi 1 Tahun • Gratis DNS Management &amp; EPP Protection
+                  {t(
+                    'Registrasi 1 Tahun • Gratis DNS Management & EPP Protection',
+                    '1-Year Registration • Free DNS Management & EPP Protection'
+                  )}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <span className="text-[20px] font-bold text-teal">
                   {formatPrice(parsed.tldPriceIdr)}
-                  <span className="text-[13px] font-semibold">/yr</span>
+                  <span className="text-[13px] font-semibold">{t('/thn', '/yr')}</span>
                 </span>
                 <button
                   type="button"
@@ -268,7 +290,7 @@ export function DomainRegisterPage() {
                   className="inline-flex items-center gap-2 rounded-full bg-green-cta px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
                 >
                   <FigmaIcon name="cart" size={15} />
-                  <span>Add &amp; Continue →</span>
+                  <span>{t('Tambah & Lanjutkan →', 'Add & Continue →')}</span>
                 </button>
               </div>
             </div>
@@ -277,10 +299,12 @@ export function DomainRegisterPage() {
           {/* Alternative Domain Extensions (List View) */}
           <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[17px] font-bold text-teal">Alternative Domain Extensions (List View)</h2>
+              <h2 className="text-[17px] font-bold text-teal">
+                {t('Ekstensi Domain Alternatif (Tampilan Daftar)', 'Alternative Domain Extensions (List View)')}
+              </h2>
               {state.cart.length > 0 && (
                 <Link to="/cart" className="text-[12px] font-bold text-coral hover:underline">
-                  Lihat Keranjang ({state.cart.length}) →
+                  {t(`Lihat Keranjang (${state.cart.length}) →`, `View Cart (${state.cart.length}) →`)}
                 </Link>
               )}
             </div>
@@ -299,7 +323,7 @@ export function DomainRegisterPage() {
                     <div>
                       <p className="text-[15px] font-bold text-teal">{candidate}</p>
                       <p className="mt-0.5 text-[12px] text-teal-muted">
-                        {formatPrice(item.newPriceIdr)} / Tahun &nbsp;•&nbsp; {item.note}
+                        {formatPrice(item.newPriceIdr)} {t('/ Tahun', '/ Year')} &nbsp;•&nbsp; {item.note}
                       </p>
                     </div>
 
@@ -309,7 +333,7 @@ export function DomainRegisterPage() {
                           isTaken ? 'bg-amber-soft text-coral' : 'bg-green-soft text-green-cta'
                         }`}
                       >
-                        {isTaken ? 'Taken' : 'Available'}
+                        {isTaken ? t('Terdaftar', 'Taken') : t('Tersedia', 'Available')}
                       </span>
 
                       {isTaken ? (
@@ -317,14 +341,14 @@ export function DomainRegisterPage() {
                           to={`/domain/transfer?q=${encodeURIComponent(candidate)}`}
                           className="rounded-full border border-salmon px-4 py-1.5 text-[12px] font-semibold text-coral hover:bg-salmon-tint"
                         >
-                          Transfer
+                          {t('Transfer', 'Transfer')}
                         </Link>
                       ) : isInCart ? (
                         <Link
                           to="/cart"
                           className="rounded-full bg-teal px-4 py-1.5 text-[12px] font-semibold text-white"
                         >
-                          ✓ In Cart →
+                          {t('✓ Di Keranjang →', '✓ In Cart →')}
                         </Link>
                       ) : (
                         <button
@@ -332,7 +356,7 @@ export function DomainRegisterPage() {
                           onClick={() => handleAddDomainToCart(candidate, item.newPriceIdr, false)}
                           className="rounded-full bg-coral px-5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-coral-hover"
                         >
-                          + Add to Cart
+                          {t('+ Tambah ke Keranjang', '+ Add to Cart')}
                         </button>
                       )}
                     </div>
@@ -345,7 +369,9 @@ export function DomainRegisterPage() {
       ) : (
         /* Initial Browse Extensions Card (Screen 14) */
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-          <h2 className="text-[17px] font-bold text-teal">Browse extensions by category</h2>
+          <h2 className="text-[17px] font-bold text-teal">
+            {t('Telusuri ekstensi berdasarkan kategori', 'Browse extensions by category')}
+          </h2>
           <div className="mt-4 space-y-3">
             {STATIC_DOMAIN_TLDS.map((ext) => (
               <div
@@ -356,15 +382,15 @@ export function DomainRegisterPage() {
                   <span className="min-w-[68px] text-[15px] font-bold text-teal">{ext.tld}</span>
                   <span className="text-teal-muted">|</span>
                   <span>
-                    New Price: <strong>{formatPrice(ext.newPriceIdr)}</strong>
+                    {t('Harga Baru:', 'New Price:')} <strong>{formatPrice(ext.newPriceIdr)}</strong>
                   </span>
                   <span className="text-teal-muted">•</span>
                   <span>
-                    Transfer: <strong>{formatPrice(ext.transferPriceIdr)}</strong>
+                    {t('Transfer:', 'Transfer:')} <strong>{formatPrice(ext.transferPriceIdr)}</strong>
                   </span>
                   <span className="text-teal-muted">•</span>
                   <span>
-                    Renewal: <strong>{formatPrice(ext.renewalPriceIdr)}</strong>
+                    {t('Perpanjangan:', 'Renewal:')} <strong>{formatPrice(ext.renewalPriceIdr)}</strong>
                   </span>
                 </div>
 
@@ -378,7 +404,7 @@ export function DomainRegisterPage() {
                   }}
                   className="self-start rounded-full border border-salmon-border bg-white px-4 py-1 text-[12px] font-semibold text-coral transition-colors hover:bg-salmon-tint sm:self-auto"
                 >
-                  Cek {ext.tld} →
+                  {t(`Cek ${ext.tld} →`, `Check ${ext.tld} →`)}
                 </button>
               </div>
             ))}
@@ -395,7 +421,7 @@ export function DomainRegisterPage() {
 export function DomainTransferPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { state, formatPrice, addToCart, showToast } = useHostuner()
+  const { state, t, formatPrice, addToCart, showToast } = useHostuner()
 
   const prefilled = (searchParams.get('q') ?? '').trim()
   const [domainName, setDomainName] = useState(prefilled)
@@ -413,10 +439,16 @@ export function DomainTransferPage() {
 
     const nextErrors: { domain?: string; epp?: string } = {}
     if (!cleanDomain || !cleanDomain.includes('.')) {
-      nextErrors.domain = 'Masukkan nama domain valid dengan ekstensi, contoh: domainanda.com.'
+      nextErrors.domain = t(
+        'Masukkan nama domain valid dengan ekstensi, contoh: domainanda.com.',
+        'Please enter a valid domain name with extension, e.g. yourdomain.com.'
+      )
     }
     if (!cleanEpp || cleanEpp.length < 4) {
-      nextErrors.epp = 'Authorization / EPP Code wajib diisi minimal 4 karakter.'
+      nextErrors.epp = t(
+        'Authorization / EPP Code wajib diisi minimal 4 karakter.',
+        'Authorization / EPP Code must be at least 4 characters.'
+      )
     }
 
     if (nextErrors.domain || nextErrors.epp) {
@@ -428,7 +460,13 @@ export function DomainTransferPage() {
 
     const exists = state.cart.some((c) => c.domainName.toLowerCase() === cleanDomain)
     if (exists) {
-      showToast(`Transfer domain ${cleanDomain} sudah berada di keranjang Anda.`, 'info')
+      showToast(
+        t(
+          `Transfer domain ${cleanDomain} sudah berada di keranjang Anda.`,
+          `Domain transfer for ${cleanDomain} is already in your cart.`
+        ),
+        'info'
+      )
       navigate('/cart')
       return
     }
@@ -451,34 +489,42 @@ export function DomainTransferPage() {
     <PageShell sidebar={<StoreSidebar activeActionSlug="transfer" />}>
       <BreadcrumbBackBar
         backTo="/"
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={[
-          { label: 'Home', to: '/' },
-          { label: 'Store', to: '/store/hosting-iix' },
-          { label: 'Transfer Domain' },
+          { label: t('Beranda', 'Home'), to: '/' },
+          { label: t('Layanan', 'Store'), to: '/store/hosting-iix' },
+          { label: t('Transfer Domain', 'Transfer Domain') },
         ]}
       />
 
       <header>
         <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-          Transfer Domain
+          {t('Transfer Domain', 'Transfer Domain')}
         </h1>
-        <p className="mt-1 text-[13px] text-teal-muted">Transfer now to extend your domain by 1 year!*</p>
+        <p className="mt-1 text-[13px] text-teal-muted">
+          {t(
+            'Transfer sekarang untuk memperpanjang masa aktif domain Anda 1 tahun!*',
+            'Transfer now to extend your domain by 1 year!*'
+          )}
+        </p>
         <div className="mt-3 h-[1.5px] w-full bg-salmon/55" />
       </header>
 
       <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft md:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[18px] font-bold text-teal">Single domain transfer</h2>
+          <h2 className="text-[18px] font-bold text-teal">
+            {t('Transfer domain tunggal', 'Single domain transfer')}
+          </h2>
           <span className="rounded-full bg-mint-strip px-3 py-1 text-[11px] font-semibold text-teal">
-            Estimasi Biaya ({detectedTld.tld}): {formatPrice(detectedTld.transferPriceIdr)}/yr
+            {t('Estimasi Biaya', 'Estimated Cost')} ({detectedTld.tld}): {formatPrice(detectedTld.transferPriceIdr)}
+            {t('/thn', '/yr')}
           </span>
         </div>
 
         <form onSubmit={handleTransferSubmit} className="mt-5 space-y-4">
           <div>
             <label htmlFor="transfer-domain-name" className="block text-[13px] font-semibold text-teal">
-              Domain Name
+              {t('Nama Domain', 'Domain Name')}
             </label>
             <input
               id="transfer-domain-name"
@@ -496,7 +542,7 @@ export function DomainTransferPage() {
 
           <div>
             <label htmlFor="transfer-epp-code" className="block text-[13px] font-semibold text-teal">
-              Authorization Code
+              {t('Kode Otorisasi', 'Authorization Code')}
             </label>
             <input
               id="transfer-epp-code"
@@ -506,7 +552,7 @@ export function DomainTransferPage() {
                 setEppCode(e.target.value)
                 if (errors.epp) setErrors((prev) => ({ ...prev, epp: undefined }))
               }}
-              placeholder="Epp Code / Auth Code"
+              placeholder={t('Kode EPP / Auth Code', 'EPP Code / Auth Code')}
               className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[14px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
             />
             <FieldError message={errors.epp} />
@@ -517,20 +563,25 @@ export function DomainTransferPage() {
               type="submit"
               className="rounded-full bg-coral px-7 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-coral-hover"
             >
-              Add to Cart
+              {t('Tambah ke Keranjang', 'Add to Cart')}
             </button>
             {addedDomain && (
               <Link
                 to="/cart"
                 className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
               >
-                Lanjut ke Cart ({addedDomain}) →
+                {t(`Lanjut ke Keranjang (${addedDomain}) →`, `Go to Cart (${addedDomain}) →`)}
               </Link>
             )}
           </div>
         </form>
 
-        <p className="mt-5 text-[12px] text-teal-muted">* Excludes certain TLDs and recently renewed domains</p>
+        <p className="mt-5 text-[12px] text-teal-muted">
+          {t(
+            '* Tidak berlaku untuk TLD tertentu dan domain yang baru diperpanjang',
+            '* Excludes certain TLDs and recently renewed domains'
+          )}
+        </p>
       </section>
     </PageShell>
   )

@@ -39,9 +39,9 @@ export function NetworkStatusPage() {
   }, [])
 
   const issueItems: SidebarItemConfig[] = [
-    { label: 'Open', badge: 0, active: issueTab === 'open', onClick: () => setIssueTab('open') },
-    { label: 'Scheduled', badge: 1, active: issueTab === 'scheduled', onClick: () => setIssueTab('scheduled') },
-    { label: 'Resolved', badge: 4, active: issueTab === 'resolved', onClick: () => setIssueTab('resolved') },
+    { label: t('Aktif', 'Open'), badge: 0, active: issueTab === 'open', onClick: () => setIssueTab('open') },
+    { label: t('Terjadwal', 'Scheduled'), badge: 1, active: issueTab === 'scheduled', onClick: () => setIssueTab('scheduled') },
+    { label: t('Selesai', 'Resolved'), badge: 4, active: issueTab === 'resolved', onClick: () => setIssueTab('resolved') },
   ]
 
   return (
@@ -49,28 +49,33 @@ export function NetworkStatusPage() {
       sidebar={
         <SupportSidebar
           activeSupportKey="network"
-          topCard={<SidebarCardSection title="Network Issues" items={issueItems} />}
+          topCard={<SidebarCardSection title={t('Gangguan Jaringan', 'Network Issues')} items={issueItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo={role === 'guest' ? '/' : '/client'}
-        backLabel="← Back"
-        segments={[{ label: 'Portal Home', to: '/' }, { label: 'Network Status' }]}
+        backLabel={t('← Kembali', '← Back')}
+        segments={[
+          { label: t('Beranda', 'Portal Home'), to: '/' },
+          { label: t('Status Jaringan', 'Network Status') },
+        ]}
       />
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[24px] font-bold tracking-wide text-teal uppercase md:text-[26px]">
-          Network Status &amp; Server Uptime
+          {t('Status Jaringan & Uptime Server', 'Network Status & Server Uptime')}
         </h1>
         <span className="rounded-full bg-green-soft px-4 py-1.5 text-[12px] font-bold text-green-cta">
-          ✓ All Hostuner Nodes Operational
+          {t('✓ Seluruh Node Hostuner Beroperasi Normal', '✓ All Hostuner Nodes Operational')}
         </span>
       </header>
 
       {/* Live Server Status Card (Figma 27) */}
       <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-        <h2 className="text-[17px] font-bold text-teal">Live Server Status (Hostuner Infrastructure)</h2>
+        <h2 className="text-[17px] font-bold text-teal">
+          {t('Status Server Langsung (Infrastruktur Hostuner)', 'Live Server Status (Hostuner Infrastructure)')}
+        </h2>
         <div className="mt-4 space-y-3">
           {nodes.map((node) => (
             <div
@@ -119,9 +124,17 @@ export function NetworkStatusPage() {
 
         {issueTab === 'scheduled' && (
           <div className="mt-3 rounded-[14px] border border-salmon-border bg-blush p-4 text-[13px]">
-            <p className="font-bold text-coral">Maintenance Terjadwal Hosting — Jumat, 21:00 WIB</p>
+            <p className="font-bold text-coral">
+              {t(
+                'Maintenance Terjadwal Hosting — Jumat, 21:00 WIB',
+                'Scheduled Hosting Maintenance — Friday, 21:00 WIB'
+              )}
+            </p>
             <p className="mt-1 text-teal-muted">
-              Estimasi 4 jam untuk pembaruan keamanan kernel CloudLinux OS pada klaster Shared Hosting IIX.
+              {t(
+                'Estimasi 4 jam untuk pembaruan keamanan kernel CloudLinux OS pada klaster Shared Hosting IIX.',
+                'Estimated 4 hours for CloudLinux OS kernel security updates on the Shared Hosting IIX cluster.'
+              )}
             </p>
           </div>
         )}
@@ -129,16 +142,26 @@ export function NetworkStatusPage() {
         {issueTab === 'resolved' && (
           <ul className="mt-3 space-y-2 text-[13px] text-teal">
             <li className="rounded-[12px] bg-blush px-4 py-2.5">
-              ✓ <strong>Sep 21st</strong> — Upgrade RAM Server Hosting IIX (Selesai)
+              ✓ <strong>{t('21 Sep', 'Sep 21st')}</strong> —{' '}
+              {t('Upgrade RAM Server Hosting IIX (Selesai)', 'Hosting IIX Server RAM Upgrade (Resolved)')}
             </li>
             <li className="rounded-[12px] bg-blush px-4 py-2.5">
-              ✓ <strong>Sep 13th</strong> — Maintenance Upgrade RAM CloudLinux IIX (Selesai)
+              ✓ <strong>{t('13 Sep', 'Sep 13th')}</strong> —{' '}
+              {t('Maintenance Upgrade RAM CloudLinux IIX (Selesai)', 'CloudLinux IIX RAM Upgrade Maintenance (Resolved)')}
             </li>
             <li className="rounded-[12px] bg-blush px-4 py-2.5">
-              ✓ <strong>Sep 3rd</strong> — Pembaruan Sertifikat AutoSSL Klaster Hosting (Selesai)
+              ✓ <strong>{t('3 Sep', 'Sep 3rd')}</strong> —{' '}
+              {t(
+                'Pembaruan Sertifikat AutoSSL Klaster Hosting (Selesai)',
+                'Hosting Cluster AutoSSL Certificate Renewal (Resolved)'
+              )}
             </li>
             <li className="rounded-[12px] bg-blush px-4 py-2.5">
-              ✓ <strong>Aug 24th</strong> — Optimalisasi Jaringan Uplink 1Gbps Proxmox VPS Virtualizor (Selesai)
+              ✓ <strong>{t('24 Agu', 'Aug 24th')}</strong> —{' '}
+              {t(
+                'Optimalisasi Jaringan Uplink 1Gbps Proxmox VPS Virtualizor (Selesai)',
+                'Proxmox VPS Virtualizor 1Gbps Uplink Network Optimization (Resolved)'
+              )}
             </li>
           </ul>
         )}
@@ -152,7 +175,7 @@ export function NetworkStatusPage() {
  * `29 Affiliates (After Login — Realtime Statistics)`.
  */
 export function AffiliatesPage() {
-  const { currentUser, role, formatPrice, showToast } = useHostuner()
+  const { currentUser, role, t, formatPrice, showToast } = useHostuner()
   const [activeSection, setActiveSection] = useState<'overview' | 'referrals' | 'withdrawal'>('overview')
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false)
   const [remoteAffiliate, setRemoteAffiliate] = useState<AffiliateSummary | null>(null)
@@ -175,9 +198,12 @@ export function AffiliatesPage() {
   if (role === 'guest' || !currentUser) {
     return (
       <RestrictedPageGate
-        pageName="Affiliates"
+        pageName={t('Afiliasi', 'Affiliates')}
         returnPath="/affiliates"
-        description="Pantau statistik klik, pendaftaran referral, dan komisi afiliasi Hostuner dari akun Client Anda."
+        description={t(
+          'Pantau statistik klik, pendaftaran referral, dan komisi afiliasi Hostuner dari akun Client Anda.',
+          'Monitor click statistics, referral signups, and Hostuner affiliate commissions from your Client account.'
+        )}
       />
     )
   }
@@ -238,24 +264,29 @@ export function AffiliatesPage() {
     }
     setLocalWithdrawRequested(true)
     setWithdrawModalOpen(false)
-    showToast('Permintaan pencairan komisi afiliasi berhasil dikirim!')
+    showToast(
+      t(
+        'Permintaan pencairan komisi afiliasi berhasil dikirim!',
+        'Affiliate commission withdrawal request submitted successfully!'
+      )
+    )
   }
 
   const menuItems: SidebarItemConfig[] = [
     {
-      label: 'Affiliate Overview',
+      label: t('Ringkasan Afiliasi', 'Affiliate Overview'),
       iconName: 'star-filled',
       active: activeSection === 'overview',
       onClick: () => setActiveSection('overview'),
     },
     {
-      label: 'Referrals History',
+      label: t('Riwayat Referral', 'Referrals History'),
       badge: affiliateSignups,
       active: activeSection === 'referrals',
       onClick: () => setActiveSection('referrals'),
     },
     {
-      label: 'Request Withdrawal',
+      label: t('Ajukan Pencairan', 'Request Withdrawal'),
       iconName: 'credit-card',
       active: activeSection === 'withdrawal',
       onClick: () => setActiveSection('withdrawal'),
@@ -266,39 +297,42 @@ export function AffiliatesPage() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       void navigator.clipboard.writeText(referralLink)
     }
-    showToast('Tautan referral afiliasi berhasil disalin!', 'info')
+    showToast(
+      t('Tautan referral afiliasi berhasil disalin!', 'Affiliate referral link copied to clipboard!'),
+      'info'
+    )
   }
 
   return (
     <PageShell
       sidebar={
         <SupportSidebar
-          topCard={<SidebarCardSection title="Affiliate Menu" items={menuItems} />}
+          topCard={<SidebarCardSection title={t('Menu Afiliasi', 'Affiliate Menu')} items={menuItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo="/client"
-        backLabel="← Back"
-        segments={[{ label: 'Portal Home', to: '/' }, { label: 'Affiliates' }]}
+        backLabel={t('← Kembali', '← Back')}
+        segments={[{ label: t('Beranda', 'Portal Home'), to: '/' }, { label: t('Afiliasi', 'Affiliates') }]}
       />
 
       <header>
         <h1 className="text-[24px] font-bold tracking-wide text-teal uppercase md:text-[26px]">
-          Affiliates — Realtime Statistics
+          {t('Afiliasi — Statistik Realtime', 'Affiliates — Realtime Statistics')}
         </h1>
       </header>
 
       {/* Referral Link Blush Card (Figma 29) */}
       <section className="rounded-[20px] border border-salmon-border bg-hero-blush p-6 shadow-soft">
-        <p className="text-[15px] font-bold text-teal">Your Unique Referral Link</p>
+        <p className="text-[15px] font-bold text-teal">{t('Tautan Referral Unik Anda', 'Your Unique Referral Link')}</p>
         <p className="mt-1.5 break-all text-[15px] font-bold text-coral">{referralLink}</p>
         <button
           type="button"
           onClick={handleCopyReferral}
           className="mt-4 rounded-full bg-teal px-6 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
         >
-          Copy Referral Link
+          {t('Salin Tautan Referral', 'Copy Referral Link')}
         </button>
       </section>
 
@@ -306,21 +340,23 @@ export function AffiliatesPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-[18px] border border-border-soft bg-white p-5 text-center shadow-soft">
           <p className="text-[28px] font-bold text-coral">{affiliateClicks}</p>
-          <p className="mt-1 text-[13px] font-bold text-teal">Clicks</p>
+          <p className="mt-1 text-[13px] font-bold text-teal">{t('Klik', 'Clicks')}</p>
         </div>
         <div className="rounded-[18px] border border-border-soft bg-white p-5 text-center shadow-soft">
           <p className="text-[28px] font-bold text-coral">{affiliateSignups}</p>
-          <p className="mt-1 text-[13px] font-bold text-teal">Signups</p>
+          <p className="mt-1 text-[13px] font-bold text-teal">{t('Pendaftaran', 'Signups')}</p>
         </div>
         <div className="rounded-[18px] border border-border-soft bg-white p-5 text-center shadow-soft">
           <p className="text-[26px] font-bold text-coral">{formatPrice(affiliateBalanceIdr)}</p>
-          <p className="mt-1 text-[13px] font-bold text-teal">Available Balance</p>
+          <p className="mt-1 text-[13px] font-bold text-teal">{t('Saldo Tersedia', 'Available Balance')}</p>
         </div>
       </div>
 
       {/* Referrals & Withdrawal Card */}
       <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-        <h2 className="text-[17px] font-bold text-teal">Your Referrals (Hosting &amp; VPS Commissions)</h2>
+        <h2 className="text-[17px] font-bold text-teal">
+          {t('Referral Anda (Komisi Hosting & VPS)', 'Your Referrals (Hosting & VPS Commissions)')}
+        </h2>
         {commissions.length > 0 ? (
           <div className="mt-4 space-y-2.5 text-[13px] text-teal">
             {commissions.map((comm) => (
@@ -332,22 +368,28 @@ export function AffiliatesPage() {
                   <strong>{comm.dateLabel}</strong> • {comm.productLabel} • {formatPrice(comm.orderAmountIdr)}
                 </span>
                 <span className="font-bold text-green-cta">
-                  Commission: {formatPrice(comm.commissionAmountIdr)} • {comm.status}
+                  {t('Komisi:', 'Commission:')} {formatPrice(comm.commissionAmountIdr)} •{' '}
+                  {comm.status === 'Active' ? t('Aktif', 'Active') : comm.status}
                 </span>
               </div>
             ))}
           </div>
         ) : (
           <p className="mt-4 rounded-[12px] bg-blush px-4 py-4 text-[13px] text-teal-muted">
-            Belum ada transaksi referral untuk akun Anda. Bagikan tautan referral unik di atas untuk mulai memperoleh
-            komisi 10% pada setiap pendaftaran layanan Hosting &amp; VPS.
+            {t(
+              'Belum ada transaksi referral untuk akun Anda. Bagikan tautan referral unik di atas untuk mulai memperoleh komisi 10% pada setiap pendaftaran layanan Hosting & VPS.',
+              'No referral transactions on your account yet. Share your unique referral link above to start earning a 10% commission on every Hosting & VPS signup.'
+            )}
           </p>
         )}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
           {withdrawalRequested ? (
             <span className="rounded-full bg-green-soft px-4 py-2 text-[12px] font-bold text-green-cta">
-              ✓ Permintaan pencairan saldo {formatPrice(affiliateBalanceIdr)} sedang diproses tim Billing.
+              {t(
+                `✓ Permintaan pencairan saldo ${formatPrice(affiliateBalanceIdr)} sedang diproses tim Billing.`,
+                `✓ Withdrawal request for ${formatPrice(affiliateBalanceIdr)} is being processed by our Billing team.`
+              )}
             </span>
           ) : (
             <button
@@ -356,7 +398,7 @@ export function AffiliatesPage() {
               onClick={() => setWithdrawModalOpen(true)}
               className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover disabled:cursor-not-allowed disabled:opacity-45"
             >
-              Request Withdrawal
+              {t('Ajukan Pencairan', 'Request Withdrawal')}
             </button>
           )}
         </div>
@@ -364,10 +406,13 @@ export function AffiliatesPage() {
 
       <ConfirmModal
         open={withdrawModalOpen}
-        title="Ajukan Pencairan Saldo Afiliasi?"
-        description={`Saldo tersedia sebesar ${formatPrice(affiliateBalanceIdr)} akan diajukan untuk pencairan ke rekening/e-wallet terdaftar atas nama ${currentUser.name}.`}
-        confirmLabel="Ya, Ajukan Pencairan"
-        cancelLabel="Batal"
+        title={t('Ajukan Pencairan Saldo Afiliasi?', 'Request Affiliate Balance Withdrawal?')}
+        description={t(
+          `Saldo tersedia sebesar ${formatPrice(affiliateBalanceIdr)} akan diajukan untuk pencairan ke rekening/e-wallet terdaftar atas nama ${currentUser.name}.`,
+          `Your available balance of ${formatPrice(affiliateBalanceIdr)} will be requested for payout to the registered bank account/e-wallet under ${currentUser.name}.`
+        )}
+        confirmLabel={t('Ya, Ajukan Pencairan', 'Yes, Request Withdrawal')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="green"
         onConfirm={() => {
           void handleConfirmWithdrawal()
@@ -390,9 +435,12 @@ export function TicketsPage() {
   if (role === 'guest' || !currentUser) {
     return (
       <RestrictedPageGate
-        pageName="My Support Tickets"
+        pageName={t('Tiket Dukungan Saya', 'My Support Tickets')}
         returnPath="/tickets"
-        description="Lihat riwayat tiket bantuan teknis dan konfirmasi pembayaran QRIS akun Anda setelah login."
+        description={t(
+          'Lihat riwayat tiket bantuan teknis dan konfirmasi pembayaran QRIS akun Anda setelah login.',
+          'View your technical support ticket history and QRIS payment confirmations after logging in.'
+        )}
       />
     )
   }
@@ -401,25 +449,48 @@ export function TicketsPage() {
     role === 'admin'
       ? state.tickets
       : state.tickets.filter(
-          (t) => !t.userEmail || t.userEmail.toLowerCase() === currentUser.email.toLowerCase()
+          (ticket) => !ticket.userEmail || ticket.userEmail.toLowerCase() === currentUser.email.toLowerCase()
         )
 
-  const openCount = userTickets.filter((t) => t.status === 'Open').length
-  const answeredCount = userTickets.filter((t) => t.status === 'Answered').length
-  const replyCount = userTickets.filter((t) => t.status === 'Customer-Reply').length
-  const closedCount = userTickets.filter((t) => t.status === 'Closed').length
+  const openCount = userTickets.filter((ticket) => ticket.status === 'Open').length
+  const answeredCount = userTickets.filter((ticket) => ticket.status === 'Answered').length
+  const replyCount = userTickets.filter((ticket) => ticket.status === 'Customer-Reply').length
+  const closedCount = userTickets.filter((ticket) => ticket.status === 'Closed').length
 
   const filteredTickets =
     statusFilter === 'All'
       ? userTickets
-      : userTickets.filter((t) => t.status === statusFilter)
+      : userTickets.filter((ticket) => ticket.status === statusFilter)
+
+  function formatTicketStatus(status: SupportTicketItem['status']): string {
+    if (status === 'Open') return t('Terbuka', 'Open')
+    if (status === 'Answered') return t('Dijawab', 'Answered')
+    if (status === 'Customer-Reply') return t('Balasan Pelanggan', 'Customer-Reply')
+    return t('Ditutup', 'Closed')
+  }
+
+  function formatTicketDepartment(dept: SupportTicketItem['department']): string {
+    return dept === 'Konfirmasi Pembayaran'
+      ? t('Konfirmasi Pembayaran', 'Payment Confirmation')
+      : t('Dukungan Teknis', 'Support')
+  }
 
   const filterItems: SidebarItemConfig[] = [
-    { label: 'Semua Tiket', badge: userTickets.length, active: statusFilter === 'All', onClick: () => setStatusFilter('All') },
-    { label: 'Open', badge: openCount, active: statusFilter === 'Open', onClick: () => setStatusFilter('Open') },
-    { label: 'Answered', badge: answeredCount, active: statusFilter === 'Answered', onClick: () => setStatusFilter('Answered') },
-    { label: 'Customer-Reply', badge: replyCount, active: statusFilter === 'Customer-Reply', onClick: () => setStatusFilter('Customer-Reply') },
-    { label: 'Closed', badge: closedCount, active: statusFilter === 'Closed', onClick: () => setStatusFilter('Closed') },
+    {
+      label: t('Semua Tiket', 'All Tickets'),
+      badge: userTickets.length,
+      active: statusFilter === 'All',
+      onClick: () => setStatusFilter('All'),
+    },
+    { label: t('Terbuka', 'Open'), badge: openCount, active: statusFilter === 'Open', onClick: () => setStatusFilter('Open') },
+    { label: t('Dijawab', 'Answered'), badge: answeredCount, active: statusFilter === 'Answered', onClick: () => setStatusFilter('Answered') },
+    {
+      label: t('Balasan Pelanggan', 'Customer-Reply'),
+      badge: replyCount,
+      active: statusFilter === 'Customer-Reply',
+      onClick: () => setStatusFilter('Customer-Reply'),
+    },
+    { label: t('Ditutup', 'Closed'), badge: closedCount, active: statusFilter === 'Closed', onClick: () => setStatusFilter('Closed') },
   ]
 
   function statusBadgeClass(status: SupportTicketItem['status']): string {
@@ -434,14 +505,17 @@ export function TicketsPage() {
       sidebar={
         <SupportSidebar
           activeSupportKey="tickets"
-          topCard={<SidebarCardSection title="View Filter" items={filterItems} />}
+          topCard={<SidebarCardSection title={t('Filter Tampilan', 'View Filter')} items={filterItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo="/client"
-        backLabel="← Back"
-        segments={[{ label: 'Portal Home', to: '/' }, { label: 'My Support Tickets' }]}
+        backLabel={t('← Kembali', '← Back')}
+        segments={[
+          { label: t('Beranda', 'Portal Home'), to: '/' },
+          { label: t('Tiket Dukungan Saya', 'My Support Tickets') },
+        ]}
       />
 
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -463,7 +537,8 @@ export function TicketsPage() {
 
         {filteredTickets.length === 0 ? (
           <div className="mt-4 rounded-[14px] bg-blush p-6 text-center text-[13px] text-teal-muted">
-            Tidak ada tiket dengan status <strong>{statusFilter}</strong>.
+            {t('Tidak ada tiket dengan status ', 'No tickets with status ')}
+            <strong>{statusFilter === 'All' ? t('Semua', 'All') : formatTicketStatus(statusFilter)}</strong>.
           </div>
         ) : (
           <div className="mt-4 space-y-3">
@@ -482,12 +557,14 @@ export function TicketsPage() {
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-bold text-teal">
-                        {ticket.ticketNumber} • [{ticket.department}] {ticket.subject}
+                        {ticket.ticketNumber} • [{formatTicketDepartment(ticket.department)}] {ticket.subject}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-teal-muted">Dibuat: {ticket.createdAt}</p>
+                      <p className="mt-0.5 text-[11px] text-teal-muted">
+                        {t('Dibuat:', 'Created:')} {ticket.createdAt}
+                      </p>
                     </div>
                     <span className={`rounded-full px-3.5 py-1 text-[11px] font-bold ${statusBadgeClass(ticket.status)}`}>
-                      {ticket.status}
+                      {formatTicketStatus(ticket.status)}
                     </span>
                   </button>
 
@@ -500,7 +577,7 @@ export function TicketsPage() {
                             to={`/checkout/invoice/${encodeURIComponent(ticket.invoiceNumber)}`}
                             className="text-[12px] font-bold text-coral hover:underline"
                           >
-                            Lihat Invoice #{ticket.invoiceNumber} →
+                            {t(`Lihat Invoice #${ticket.invoiceNumber} →`, `View Invoice #${ticket.invoiceNumber} →`)}
                           </Link>
                         </div>
                       )}
@@ -535,7 +612,12 @@ export function OpenTicketPage() {
   const [email, setEmail] = useState(currentUser?.email ?? '')
   const [invoiceNumber, setInvoiceNumber] = useState(prefilledInvoice)
   const [subject, setSubject] = useState(
-    prefilledInvoice ? `Konfirmasi Pembayaran QRIS Invoice #${prefilledInvoice}` : ''
+    prefilledInvoice
+      ? t(
+          `Konfirmasi Pembayaran QRIS Invoice #${prefilledInvoice}`,
+          `QRIS Payment Confirmation for Invoice #${prefilledInvoice}`
+        )
+      : ''
   )
   const [message, setMessage] = useState('')
   const [attachmentName, setAttachmentName] = useState<string>('')
@@ -564,22 +646,25 @@ export function OpenTicketPage() {
     const targetPath = querySuffix ? `/tickets/open?${querySuffix}` : '/tickets/open'
     return (
       <RestrictedPageGate
-        pageName="Open Ticket"
+        pageName={t('Buka Tiket', 'Open Ticket')}
         returnPath={targetPath}
-        description="Silakan login terlebih dahulu untuk membuka tiket bantuan teknis atau mengirimkan konfirmasi pembayaran QRIS Statis Anda."
+        description={t(
+          'Silakan login terlebih dahulu untuk membuka tiket bantuan teknis atau mengirimkan konfirmasi pembayaran QRIS Statis Anda.',
+          'Please log in first to open a technical support ticket or submit your Static QRIS payment confirmation.'
+        )}
       />
     )
   }
 
   const departmentItems: SidebarItemConfig[] = [
     {
-      label: 'Support (Technical)',
+      label: t('Dukungan Teknis (Support)', 'Support (Technical)'),
       iconName: 'spanner',
       active: department === 'Support',
       onClick: () => setDepartment('Support'),
     },
     {
-      label: 'Konfirmasi Pembayaran',
+      label: t('Konfirmasi Pembayaran', 'Payment Confirmation'),
       iconName: 'credit-card',
       active: department === 'Konfirmasi Pembayaran',
       onClick: () => setDepartment('Konfirmasi Pembayaran'),
@@ -617,7 +702,7 @@ export function OpenTicketPage() {
     }
 
     const fullMessage = attachmentName
-      ? `${message.trim()}\n[Lampiran: ${attachmentName}]`
+      ? `${message.trim()}\n[${t('Lampiran', 'Attachment')}: ${attachmentName}]`
       : message.trim()
 
     setIsSubmitting(true)
@@ -647,17 +732,17 @@ export function OpenTicketPage() {
       sidebar={
         <SupportSidebar
           activeSupportKey="open-ticket"
-          topCard={<SidebarCardSection title="Departments" items={departmentItems} />}
+          topCard={<SidebarCardSection title={t('Departemen', 'Departments')} items={departmentItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo="/tickets"
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={[
-          { label: 'Portal Home', to: '/' },
-          { label: 'Tickets', to: '/tickets' },
-          { label: 'Open Ticket' },
+          { label: t('Beranda', 'Portal Home'), to: '/' },
+          { label: t('Tiket', 'Tickets'), to: '/tickets' },
+          { label: t('Buka Tiket', 'Open Ticket') },
         ]}
       />
 
@@ -676,18 +761,28 @@ export function OpenTicketPage() {
       {createdTicketNumber ? (
         <section className="rounded-[20px] border border-green-cta bg-green-soft p-6 shadow-soft">
           <h2 className="text-[20px] font-bold text-green-cta">
-            ✓ Tiket {createdTicketNumber} Berhasil Dikirim!
+            {t(
+              `✓ Tiket ${createdTicketNumber} Berhasil Dikirim!`,
+              `✓ Ticket ${createdTicketNumber} Submitted Successfully!`
+            )}
           </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-charcoal">
-            Tim <strong>{department}</strong> Hostuner telah menerima laporan Anda untuk subjek{' '}
-            <strong>&quot;{subject}&quot;</strong> dan akan segera menindaklanjuti.
+            {t('Tim ', 'The Hostuner ')}
+            <strong>
+              {department === 'Konfirmasi Pembayaran'
+                ? t('Konfirmasi Pembayaran', 'Payment Confirmation')
+                : t('Dukungan Teknis', 'Support')}
+            </strong>
+            {t(' Hostuner telah menerima laporan Anda untuk subjek ', ' team has received your ticket regarding ')}
+            <strong>&quot;{subject}&quot;</strong>
+            {t(' dan akan segera menindaklanjuti.', ' and will follow up shortly.')}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               to="/tickets"
               className="rounded-full bg-teal px-6 py-2.5 text-[13px] font-semibold text-white hover:opacity-90"
             >
-              Lihat Daftar Tiket Saya →
+              {t('Lihat Daftar Tiket Saya →', 'View My Tickets →')}
             </Link>
             <button
               type="button"
@@ -700,7 +795,7 @@ export function OpenTicketPage() {
               }}
               className="rounded-full border border-border-soft bg-white px-5 py-2.5 text-[13px] font-semibold text-teal"
             >
-              Buat Tiket Baru Lainnya
+              {t('Buat Tiket Baru Lainnya', 'Create Another Ticket')}
             </button>
           </div>
         </section>
@@ -712,7 +807,7 @@ export function OpenTicketPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="ticket-name" className="block text-[12px] font-bold text-teal">
-                Name
+                {t('Nama', 'Name')}
               </label>
               <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                 <FigmaIcon name="user-filled" size={15} className="text-teal-muted" />
@@ -724,7 +819,7 @@ export function OpenTicketPage() {
                     setName(e.target.value)
                     clearErr('name')
                   }}
-                  placeholder="Enter your name"
+                  placeholder={t('Masukkan nama Anda', 'Enter your name')}
                   className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                 />
               </div>
@@ -733,7 +828,7 @@ export function OpenTicketPage() {
 
             <div>
               <label htmlFor="ticket-email" className="block text-[12px] font-bold text-teal">
-                Email Address
+                {t('Alamat Email', 'Email Address')}
               </label>
               <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                 <FigmaIcon name="at" size={15} className="text-teal-muted" />
@@ -745,7 +840,7 @@ export function OpenTicketPage() {
                     setEmail(e.target.value)
                     clearErr('email')
                   }}
-                  placeholder="Enter your email"
+                  placeholder={t('Masukkan email Anda', 'Enter your email')}
                   className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                 />
               </div>
@@ -756,7 +851,7 @@ export function OpenTicketPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="ticket-dept" className="block text-[12px] font-bold text-teal">
-                Department
+                {t('Departemen', 'Department')}
               </label>
               <select
                 id="ticket-dept"
@@ -776,7 +871,7 @@ export function OpenTicketPage() {
 
             <div>
               <label htmlFor="ticket-invoice" className="block text-[12px] font-bold text-teal">
-                Nomor Invoice (Opsional)
+                {t('Nomor Invoice (Opsional)', 'Invoice Number (Optional)')}
               </label>
               <input
                 id="ticket-invoice"
@@ -791,7 +886,7 @@ export function OpenTicketPage() {
 
           <div>
             <label htmlFor="ticket-subject" className="block text-[12px] font-bold text-teal">
-              Subject
+              {t('Subjek', 'Subject')}
             </label>
             <input
               id="ticket-subject"
@@ -801,7 +896,10 @@ export function OpenTicketPage() {
                 setSubject(e.target.value)
                 clearErr('subject')
               }}
-              placeholder="Konfirmasi pembayaran QRIS invoice Hosting IIX..."
+              placeholder={t(
+                'Konfirmasi pembayaran QRIS invoice Hosting IIX...',
+                'QRIS payment confirmation for Hosting IIX invoice...'
+              )}
               className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
             />
             <FieldError message={errors.subject} />
@@ -962,7 +1060,12 @@ export function ContactUsPage() {
       }
       setErrors({})
       setSent(true)
-      showToast('Pesan pra-penjualan Anda berhasil dikirim ke tim Hostuner!')
+      showToast(
+        t(
+          'Pesan pra-penjualan Anda berhasil dikirim ke tim Hostuner!',
+          'Your pre-sales message has been sent to the Hostuner team!'
+        )
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -973,31 +1076,40 @@ export function ContactUsPage() {
       <div className="mx-auto max-w-[920px] space-y-5">
         <BreadcrumbBackBar
           backTo="/"
-          backLabel="← Back"
-          segments={[{ label: 'Portal Home', to: '/' }, { label: 'Contact Us' }]}
+          backLabel={t('← Kembali', '← Back')}
+          segments={[{ label: t('Beranda', 'Portal Home'), to: '/' }, { label: t('Hubungi Kami', 'Contact Us') }]}
         />
 
         <section className="rounded-[24px] border border-salmon-border bg-white p-6 shadow-soft md:p-9">
           <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-            Contact Us — Pre-Sales Questions
+            {t('Hubungi Kami — Pertanyaan Pra-Penjualan', 'Contact Us — Pre-Sales Questions')}
           </h1>
           <p className="mt-1.5 text-[13px] text-teal-muted">
-            If you have any pre-sales questions or want to contact us, please use the form below.
+            {t(
+              'Jika Anda memiliki pertanyaan pra-penjualan atau ingin menghubungi kami, silakan gunakan formulir di bawah ini.',
+              'If you have any pre-sales questions or want to contact us, please use the form below.'
+            )}
           </p>
 
           {sent ? (
             <div className="mt-6 space-y-4 rounded-[16px] border border-green-cta bg-green-soft p-6">
-              <h2 className="text-[18px] font-bold text-green-cta">✓ Pesan Berhasil Terkirim</h2>
+              <h2 className="text-[18px] font-bold text-green-cta">
+                {t('✓ Pesan Berhasil Terkirim', '✓ Message Sent Successfully')}
+              </h2>
               <p className="text-[13px] leading-relaxed text-charcoal">
-                Terima kasih, <strong>{name}</strong>. Tim Sales Hostuner telah menerima pertanyaan Anda tentang{' '}
-                <strong>&quot;{subject}&quot;</strong> dan akan membalas ke <strong>{email}</strong>.
+                {t('Terima kasih, ', 'Thank you, ')}
+                <strong>{name}</strong>
+                {t('. Tim Sales Hostuner telah menerima pertanyaan Anda tentang ', '. The Hostuner Sales team has received your inquiry regarding ')}
+                <strong>&quot;{subject}&quot;</strong>
+                {t(' dan akan membalas ke ', ' and will reply to ')}
+                <strong>{email}</strong>.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
                   to="/store/hosting-iix"
                   className="rounded-full bg-coral px-6 py-2.5 text-[13px] font-semibold text-white hover:bg-coral-hover"
                 >
-                  Jelajahi Paket Hosting →
+                  {t('Jelajahi Paket Hosting →', 'Explore Hosting Plans →')}
                 </Link>
                 <button
                   type="button"
@@ -1008,7 +1120,7 @@ export function ContactUsPage() {
                   }}
                   className="rounded-full border border-border-soft bg-white px-5 py-2.5 text-[13px] font-semibold text-teal"
                 >
-                  Kirim Pertanyaan Lain
+                  {t('Kirim Pertanyaan Lain', 'Send Another Question')}
                 </button>
               </div>
             </div>
@@ -1017,7 +1129,7 @@ export function ContactUsPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="contact-name" className="block text-[12px] font-bold text-teal">
-                    Name
+                    {t('Nama', 'Name')}
                   </label>
                   <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                     <FigmaIcon name="user-filled" size={15} className="text-teal-muted" />
@@ -1029,7 +1141,7 @@ export function ContactUsPage() {
                         setName(e.target.value)
                         clearErr('name')
                       }}
-                      placeholder="Your Name"
+                      placeholder={t('Nama Anda', 'Your Name')}
                       className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                     />
                   </div>
@@ -1038,7 +1150,7 @@ export function ContactUsPage() {
 
                 <div>
                   <label htmlFor="contact-email" className="block text-[12px] font-bold text-teal">
-                    Email Address
+                    {t('Alamat Email', 'Email Address')}
                   </label>
                   <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                     <FigmaIcon name="at" size={15} className="text-teal-muted" />
@@ -1050,7 +1162,7 @@ export function ContactUsPage() {
                         setEmail(e.target.value)
                         clearErr('email')
                       }}
-                      placeholder="Your Email"
+                      placeholder={t('Email Anda', 'Your Email')}
                       className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                     />
                   </div>
@@ -1060,7 +1172,7 @@ export function ContactUsPage() {
 
               <div>
                 <label htmlFor="contact-subject" className="block text-[12px] font-bold text-teal">
-                  Subject
+                  {t('Subjek', 'Subject')}
                 </label>
                 <input
                   id="contact-subject"
@@ -1070,7 +1182,10 @@ export function ContactUsPage() {
                     setSubject(e.target.value)
                     clearErr('subject')
                   }}
-                  placeholder="Pre-sales inquiry regarding Hosting / VPS"
+                  placeholder={t(
+                    'Pertanyaan pra-penjualan mengenai Hosting / VPS',
+                    'Pre-sales inquiry regarding Hosting / VPS'
+                  )}
                   className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
                 />
                 <FieldError message={errors.subject} />
@@ -1078,7 +1193,7 @@ export function ContactUsPage() {
 
               <div>
                 <label htmlFor="contact-message" className="block text-[12px] font-bold text-teal">
-                  Message
+                  {t('Pesan', 'Message')}
                 </label>
                 <textarea
                   id="contact-message"
@@ -1088,7 +1203,7 @@ export function ContactUsPage() {
                     setMessage(e.target.value)
                     clearErr('message')
                   }}
-                  placeholder="Write your message here..."
+                  placeholder={t('Tulis pesan Anda di sini...', 'Write your message here...')}
                   className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
                 />
                 <FieldError message={errors.message} />
@@ -1096,9 +1211,10 @@ export function ContactUsPage() {
 
               <button
                 type="submit"
-                className="rounded-full bg-coral px-8 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-coral-hover"
+                disabled={isSubmitting}
+                className="rounded-full bg-coral px-8 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-coral-hover disabled:cursor-not-allowed disabled:opacity-55"
               >
-                Send Message
+                {isSubmitting ? t('Mengirim Pesan...', 'Sending Message...') : t('Kirim Pesan', 'Send Message')}
               </button>
             </form>
           )}

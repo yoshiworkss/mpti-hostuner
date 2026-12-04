@@ -73,16 +73,28 @@ export function LoginRevisionPage() {
     if (!cleanEmail || !isValidEmail(cleanEmail)) {
       nextErrors.email =
         loginMode === 'admin'
-          ? 'Masukkan alamat email Administrator yang valid (contoh: admin@hostuner.com).'
-          : 'Masukkan alamat email yang valid (contoh: budi@sman1solo.sch.id).'
+          ? t(
+              'Masukkan alamat email Administrator yang valid (contoh: admin@hostuner.com).',
+              'Please enter a valid Administrator email address (e.g. admin@hostuner.com).'
+            )
+          : t(
+              'Masukkan alamat email yang valid (contoh: budi@sman1solo.sch.id).',
+              'Please enter a valid email address (e.g. budi@sman1solo.sch.id).'
+            )
     }
     if (password.trim().length < 6) {
-      nextErrors.password = 'Password wajib diisi minimal 6 karakter.'
+      nextErrors.password = t('Password wajib diisi minimal 6 karakter.', 'Password must be at least 6 characters.')
     }
     if (captchaInput.trim().toUpperCase() !== captchaCode.toUpperCase()) {
-      nextErrors.captcha = `Kode keamanan tidak cocok. Masukkan "${captchaCode}" sesuai gambar.`
+      nextErrors.captcha = t(
+        `Kode keamanan tidak cocok. Masukkan "${captchaCode}" sesuai gambar.`,
+        `Security code does not match. Enter "${captchaCode}" as shown.`
+      )
     } else if (!turnstileChecked) {
-      nextErrors.captcha = 'Centang verifikasi anti-bot (Cloudflare Turnstile) sebelum masuk.'
+      nextErrors.captcha = t(
+        'Centang verifikasi anti-bot (Cloudflare Turnstile) sebelum masuk.',
+        'Please complete the anti-bot verification (Cloudflare Turnstile) before logging in.'
+      )
     }
 
     if (nextErrors.email || nextErrors.password || nextErrors.captcha) {
@@ -95,19 +107,28 @@ export function LoginRevisionPage() {
       const matchedUser = state.users.find((u) => u.email.toLowerCase() === cleanEmail)
       if (!matchedUser) {
         setErrors({
-          email: 'Email belum terdaftar. Silakan periksa kembali atau daftar akun baru.',
+          email: t(
+            'Email belum terdaftar. Silakan periksa kembali atau daftar akun baru.',
+            'Email is not registered yet. Please check again or register a new account.'
+          ),
         })
         return
       }
       if (loginMode === 'admin' && matchedUser.role !== 'admin') {
         setErrors({
-          email: 'Akun ini tidak memiliki hak akses Administrator. Gunakan akun Admin atau kembali ke Login Client.',
+          email: t(
+            'Akun ini tidak memiliki hak akses Administrator. Gunakan akun Admin atau kembali ke Login Client.',
+            'This account does not have Administrator privileges. Use an Admin account or return to Client Login.'
+          ),
         })
         return
       }
       if (matchedUser.status === 'SUSPENDED') {
         setErrors({
-          email: 'Akun ini sedang berstatus SUSPENDED. Hubungi tim Support Hostuner.',
+          email: t(
+            'Akun ini sedang berstatus SUSPENDED. Hubungi tim Support Hostuner.',
+            'This account is currently SUSPENDED. Please contact Hostuner Support.'
+          ),
         })
         return
       }
@@ -170,18 +191,18 @@ export function LoginRevisionPage() {
           {/* Left Soft Salmon Panel */}
           <div className="flex flex-col items-center justify-center rounded-[18px] bg-salmon px-7 py-10 text-center text-white md:col-span-5 md:py-12">
             <span className="rounded-full bg-white px-4 py-1 text-[11px] font-bold tracking-wider text-coral uppercase">
-              {loginMode === 'admin' ? 'Admin Portal Access' : 'Hostuner Portal'}
+              {loginMode === 'admin' ? t('Akses Portal Admin', 'Admin Portal Access') : t('Portal Hostuner', 'Hostuner Portal')}
             </span>
             <h1 className="mt-5 text-[28px] font-bold leading-tight">
               {loginMode === 'admin' ? (
                 <>
-                  Admin Portal
+                  {t('Portal Admin', 'Admin Portal')}
                   <br />
                   Hostuner.Com
                 </>
               ) : (
                 <>
-                  Welcome Back to
+                  {t('Selamat Datang Kembali di', 'Welcome Back to')}
                   <br />
                   Hostuner.Com
                 </>
@@ -189,8 +210,14 @@ export function LoginRevisionPage() {
             </h1>
             <p className="mt-3 max-w-[270px] text-[13px] leading-relaxed text-white/95">
               {loginMode === 'admin'
-                ? 'Masuk menggunakan kredensial Administrator terverifikasi untuk mengelola katalog, akun, dan tagihan.'
-                : 'Manage your domains, hosting packages, and invoices in one place.'}
+                ? t(
+                    'Masuk menggunakan kredensial Administrator terverifikasi untuk mengelola katalog, akun, dan tagihan.',
+                    'Sign in with verified Administrator credentials to manage catalogs, accounts, and billing.'
+                  )
+                : t(
+                    'Kelola domain, paket hosting, dan tagihan Anda dalam satu tempat.',
+                    'Manage your domains, hosting packages, and invoices in one place.'
+                  )}
             </p>
           </div>
 
@@ -198,7 +225,7 @@ export function LoginRevisionPage() {
           <div className="flex flex-col justify-center px-1 py-2 md:col-span-7 md:px-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[28px] font-bold text-teal">
-                {loginMode === 'admin' ? 'Login Admin' : 'Login'}
+                {loginMode === 'admin' ? t('Masuk Admin', 'Admin Login') : t('Masuk', 'Login')}
               </h2>
               {loginMode === 'admin' && (
                 <button
@@ -206,34 +233,46 @@ export function LoginRevisionPage() {
                   onClick={() => handleSwitchMode('client')}
                   className="text-[12px] font-semibold text-coral hover:underline"
                 >
-                  ← Kembali ke Login Client
+                  {t('← Kembali ke Login Client', '← Back to Client Login')}
                 </button>
               )}
             </div>
             <p className="mt-1 text-[13px] text-teal-muted">
               {loginMode === 'admin'
-                ? 'Masukkan email Admin, kata sandi, dan kode keamanan untuk masuk ke Dashboard Admin.'
-                : 'Welcome back! Enter your details below'}
+                ? t(
+                    'Masukkan email Admin, kata sandi, dan kode keamanan untuk masuk ke Dashboard Admin.',
+                    'Enter your Admin email, password, and security code to sign in to the Admin Dashboard.'
+                  )
+                : t('Selamat datang kembali! Masukkan detail akun Anda di bawah ini.', 'Welcome back! Enter your details below')}
             </p>
 
             {/* Pending Cart/Checkout Context Notice (Q3) */}
             {pendingAuthItem && (
               <div className="mt-4 rounded-[12px] border border-salmon bg-salmon-tint/65 px-4 py-2.5 text-[12px] text-charcoal">
-                Pesanan tertunda:{' '}
+                {t('Pesanan tertunda:', 'Pending order:')}{' '}
                 <strong className="text-coral">
                   {pendingAuthItem.item.productName ?? pendingAuthItem.item.domainName}
                 </strong>{' '}
-                akan otomatis dilanjutkan setelah Anda berhasil masuk.
+                {t(
+                  'akan otomatis dilanjutkan setelah Anda berhasil masuk.',
+                  'will automatically resume once you sign in.'
+                )}
               </div>
             )}
 
             {/* Unverified Email Notice (UC-04 EX-02 / NF-02.7) */}
             {unverifiedEmail && (
               <div className="mt-4 space-y-2.5 rounded-[14px] border border-coral bg-salmon-tint/65 p-4 text-[12px] text-charcoal">
-                <p className="font-bold text-coral">Email Akun Belum Diverifikasi</p>
+                <p className="font-bold text-coral">
+                  {t('Email Akun Belum Diverifikasi', 'Account Email Not Verified')}
+                </p>
                 <p>
-                  Akun <strong>{unverifiedEmail}</strong> wajib menyelesaikan verifikasi email terlebih dahulu sebelum
-                  dapat masuk ke sistem.
+                  {t('Akun ', 'Account ')}
+                  <strong>{unverifiedEmail}</strong>
+                  {t(
+                    ' wajib menyelesaikan verifikasi email terlebih dahulu sebelum dapat masuk ke sistem.',
+                    ' must complete email verification before signing in.'
+                  )}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -244,14 +283,16 @@ export function LoginRevisionPage() {
                     }}
                     className="rounded-full bg-teal px-4 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
-                    {resendLoading ? 'Mengirim Ulang...' : 'Kirim Ulang Email Verifikasi'}
+                    {resendLoading
+                      ? t('Mengirim Ulang...', 'Resending...')
+                      : t('Kirim Ulang Email Verifikasi', 'Resend Verification Email')}
                   </button>
                   {resendPreviewUrl && (
                     <a
                       href={resendPreviewUrl}
                       className="rounded-full bg-green-cta px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-green-cta-hover"
                     >
-                      Buka Tautan Verifikasi →
+                      {t('Buka Tautan Verifikasi →', 'Open Verification Link →')}
                     </a>
                   )}
                 </div>
@@ -262,7 +303,7 @@ export function LoginRevisionPage() {
             <form onSubmit={handleLoginSubmit} className="mt-5 space-y-4">
               <div>
                 <label htmlFor="login-email" className="block text-[12px] font-bold text-teal">
-                  Email Address
+                  {t('Alamat Email', 'Email Address')}
                 </label>
                 <div className="mt-1.5 flex items-center gap-2.5 rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 focus-within:border-salmon focus-within:bg-white">
                   <FigmaIcon name="at" size={16} className="text-teal-muted" />
@@ -274,7 +315,9 @@ export function LoginRevisionPage() {
                       setEmail(e.target.value)
                       if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }))
                     }}
-                    placeholder={loginMode === 'admin' ? 'admin@hostuner.com' : 'Enter Email here'}
+                    placeholder={
+                      loginMode === 'admin' ? 'admin@hostuner.com' : t('Masukkan email di sini', 'Enter Email here')
+                    }
                     className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                   />
                 </div>
@@ -326,7 +369,9 @@ export function LoginRevisionPage() {
                     onClick={handleQuickFillDev}
                     className="font-semibold text-coral hover:underline"
                   >
-                    {loginMode === 'admin' ? 'Dev: Isi Kredensial Admin' : 'Dev: Isi Kredensial Budi Santoso'}
+                    {loginMode === 'admin'
+                      ? t('Dev: Isi Kredensial Admin', 'Dev: Fill Admin Credentials')
+                      : t('Dev: Isi Kredensial Budi Santoso', 'Dev: Fill Budi Santoso Credentials')}
                   </button>
                 )}
               </div>
@@ -402,7 +447,7 @@ export function LoginRevisionPage() {
  * Revision 3.1 Lost Password Reset Page (`/password-reset`, Figma Screen 35).
  */
 export function PasswordResetRevisionPage() {
-  const { showToast } = useHostuner()
+  const { t, showToast } = useHostuner()
 
   const [email, setEmail] = useState('')
   const [captchaCode, setCaptchaCode] = useState(DEFAULT_CAPTCHA_CODE)
@@ -417,12 +462,21 @@ export function PasswordResetRevisionPage() {
     const nextErrors: { email?: string; captcha?: string } = {}
 
     if (!cleanEmail || !isValidEmail(cleanEmail)) {
-      nextErrors.email = 'Masukkan alamat email terdaftar yang valid.'
+      nextErrors.email = t(
+        'Masukkan alamat email terdaftar yang valid.',
+        'Please enter a valid registered email address.'
+      )
     }
     if (captchaInput.trim().toUpperCase() !== captchaCode.toUpperCase()) {
-      nextErrors.captcha = `Kode keamanan tidak cocok. Masukkan "${captchaCode}".`
+      nextErrors.captcha = t(
+        `Kode keamanan tidak cocok. Masukkan "${captchaCode}".`,
+        `Security code does not match. Enter "${captchaCode}".`
+      )
     } else if (!turnstileChecked) {
-      nextErrors.captcha = 'Centang verifikasi anti-bot sebelum melanjutkan.'
+      nextErrors.captcha = t(
+        'Centang verifikasi anti-bot sebelum melanjutkan.',
+        'Please complete the anti-bot verification before continuing.'
+      )
     }
 
     if (nextErrors.email || nextErrors.captcha) {
@@ -432,7 +486,12 @@ export function PasswordResetRevisionPage() {
 
     setErrors({})
     setSubmittedEmail(cleanEmail)
-    showToast(`Instruksi reset password dikirim ke ${cleanEmail}.`)
+    showToast(
+      t(
+        `Instruksi reset password dikirim ke ${cleanEmail}.`,
+        `Password reset instructions sent to ${cleanEmail}.`
+      )
+    )
   }
 
   return (
@@ -441,37 +500,49 @@ export function PasswordResetRevisionPage() {
         <div className="grid grid-cols-1 gap-7 md:grid-cols-12">
           <div className="flex flex-col items-center justify-center rounded-[18px] bg-salmon px-7 py-10 text-center text-white md:col-span-5 md:py-12">
             <span className="rounded-full bg-white px-4 py-1 text-[11px] font-bold tracking-wider text-coral uppercase">
-              Account Recovery
+              {t('Pemulihan Akun', 'Account Recovery')}
             </span>
             <h1 className="mt-5 text-[28px] font-bold leading-tight">
-              Lost Password
+              {t('Atur Ulang', 'Lost Password')}
               <br />
-              Reset
+              {t('Kata Sandi', 'Reset')}
             </h1>
             <p className="mt-3 max-w-[270px] text-[13px] leading-relaxed text-white/95">
-              Enter your registered email address to receive password reset instructions.
+              {t(
+                'Masukkan alamat email terdaftar Anda untuk menerima instruksi pengaturan ulang kata sandi.',
+                'Enter your registered email address to receive password reset instructions.'
+              )}
             </p>
           </div>
 
           <div className="flex flex-col justify-center px-1 py-2 md:col-span-7 md:px-4">
-            <h2 className="text-[28px] font-bold text-teal">Lost Password Reset</h2>
+            <h2 className="text-[28px] font-bold text-teal">{t('Atur Ulang Kata Sandi', 'Lost Password Reset')}</h2>
             <p className="mt-1 text-[13px] leading-relaxed text-teal-muted">
-              Forgotten your password? Enter your email address below to begin the reset process.
+              {t(
+                'Lupa kata sandi Anda? Masukkan alamat email di bawah ini untuk memulai proses pemulihan.',
+                'Forgotten your password? Enter your email address below to begin the reset process.'
+              )}
             </p>
 
             {submittedEmail ? (
               <div className="mt-6 space-y-4 rounded-[16px] border border-green-cta bg-green-soft p-5">
-                <p className="text-[15px] font-bold text-green-cta">✓ Tautan Pemulihan Terkirim</p>
+                <p className="text-[15px] font-bold text-green-cta">
+                  {t('✓ Tautan Pemulihan Terkirim', '✓ Recovery Link Sent')}
+                </p>
                 <p className="text-[13px] leading-relaxed text-charcoal">
-                  Jika email <strong>{submittedEmail}</strong> terdaftar di sistem Hostuner, tautan untuk mengatur
-                  ulang kata sandi telah dikirim ke kotak masuk Anda.
+                  {t('Jika email ', 'If the email ')}
+                  <strong>{submittedEmail}</strong>
+                  {t(
+                    ' terdaftar di sistem Hostuner, tautan untuk mengatur ulang kata sandi telah dikirim ke kotak masuk Anda.',
+                    ' is registered in the Hostuner system, a link to reset your password has been sent to your inbox.'
+                  )}
                 </p>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Link
                     to="/login"
                     className="rounded-full bg-teal px-6 py-2 text-[13px] font-semibold text-white"
                   >
-                    ← Kembali ke Login
+                    {t('← Kembali ke Login', '← Back to Login')}
                   </Link>
                   <button
                     type="button"
@@ -483,7 +554,7 @@ export function PasswordResetRevisionPage() {
                     }}
                     className="rounded-full border border-border-soft bg-white px-5 py-2 text-[13px] font-semibold text-teal"
                   >
-                    Kirim ke Email Lain
+                    {t('Kirim ke Email Lain', 'Send to Another Email')}
                   </button>
                 </div>
               </div>
@@ -491,7 +562,7 @@ export function PasswordResetRevisionPage() {
               <form onSubmit={handleResetSubmit} className="mt-5 space-y-5">
                 <div>
                   <label htmlFor="reset-email" className="block text-[12px] font-bold text-teal">
-                    Email Address
+                    {t('Alamat Email', 'Email Address')}
                   </label>
                   <div className="mt-1.5 flex items-center gap-2.5 rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 focus-within:border-salmon focus-within:bg-white">
                     <FigmaIcon name="at" size={16} className="text-teal-muted" />
@@ -503,7 +574,7 @@ export function PasswordResetRevisionPage() {
                         setEmail(e.target.value)
                         if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }))
                       }}
-                      placeholder="Enter Email here"
+                      placeholder={t('Masukkan email di sini', 'Enter Email here')}
                       className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                     />
                   </div>
@@ -534,13 +605,13 @@ export function PasswordResetRevisionPage() {
                   type="submit"
                   className="w-full rounded-full bg-teal py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
                 >
-                  Submit
+                  {t('Kirim', 'Submit')}
                 </button>
 
                 <div className="text-center text-[12px] text-teal">
-                  Ingat kata sandi Anda?{' '}
+                  {t('Ingat kata sandi Anda?', 'Remember your password?')}{' '}
                   <Link to="/login" className="font-bold text-coral hover:underline">
-                    ← Kembali ke Login
+                    {t('← Kembali ke Login', '← Back to Login')}
                   </Link>
                 </div>
               </form>
@@ -631,9 +702,14 @@ export function RegisterRevisionPage() {
     e.preventDefault()
     const next: Record<string, string | undefined> = {}
 
-    if (address.trim().length < 5) next.address = 'Alamat jalan wajib diisi minimal 5 karakter.'
-    if (!city.trim()) next.city = 'Kota wajib diisi.'
-    if (postcode.trim().length < 4) next.postcode = 'Kode pos wajib diisi.'
+    if (address.trim().length < 5) {
+      next.address = t(
+        'Alamat jalan wajib diisi minimal 5 karakter.',
+        'Street address must be at least 5 characters.'
+      )
+    }
+    if (!city.trim()) next.city = t('Kota wajib diisi.', 'City is required.')
+    if (postcode.trim().length < 4) next.postcode = t('Kode pos wajib diisi.', 'Postcode is required.')
 
     if (Object.values(next).some(Boolean)) {
       setErrors(next)
@@ -648,12 +724,25 @@ export function RegisterRevisionPage() {
     if (isSubmitting) return
     const next: Record<string, string | undefined> = {}
 
-    if (password.length < 8) next.password = 'Password minimal 8 karakter.'
-    if (confirmPassword !== password) next.confirmPassword = 'Konfirmasi password tidak sama dengan password.'
+    if (password.length < 8) {
+      next.password = t('Password minimal 8 karakter.', 'Password must be at least 8 characters.')
+    }
+    if (confirmPassword !== password) {
+      next.confirmPassword = t(
+        'Konfirmasi password tidak sama dengan password.',
+        'Password confirmation does not match.'
+      )
+    }
     if (captchaInput.trim().toUpperCase() !== captchaCode.toUpperCase()) {
-      next.captcha = `Kode keamanan tidak cocok. Masukkan "${captchaCode}".`
+      next.captcha = t(
+        `Kode keamanan tidak cocok. Masukkan "${captchaCode}".`,
+        `Security code does not match. Enter "${captchaCode}".`
+      )
     } else if (!turnstileChecked) {
-      next.captcha = 'Centang verifikasi anti-bot (Cloudflare Turnstile) sebelum membuat akun.'
+      next.captcha = t(
+        'Centang verifikasi anti-bot (Cloudflare Turnstile) sebelum membuat akun.',
+        'Please complete the anti-bot verification (Cloudflare Turnstile) before creating an account.'
+      )
     }
 
     if (Object.values(next).some(Boolean)) {
@@ -724,9 +813,9 @@ export function RegisterRevisionPage() {
   }
 
   const steps = [
-    { num: 1 as const, label: 'Personal Information' },
-    { num: 2 as const, label: 'Billing Address' },
-    { num: 3 as const, label: 'Security & Captcha' },
+    { num: 1 as const, label: t('Informasi Pribadi', 'Personal Information') },
+    { num: 2 as const, label: t('Alamat Penagihan', 'Billing Address') },
+    { num: 3 as const, label: t('Keamanan & Captcha', 'Security & Captcha') },
   ]
 
   return (
@@ -735,9 +824,9 @@ export function RegisterRevisionPage() {
         <div className="grid grid-cols-1 gap-7 md:grid-cols-12">
           <div className="flex flex-col justify-start rounded-[18px] bg-salmon px-7 py-10 text-white md:col-span-4">
             <h1 className="text-[26px] font-bold leading-tight">
-              Create Your
+              {t('Buat Akun', 'Create Your')}
               <br />
-              Hostuner Account
+              {t('Hostuner Anda', 'Hostuner Account')}
             </h1>
 
             <div className="mt-6 flex flex-col gap-3">
@@ -778,12 +867,12 @@ export function RegisterRevisionPage() {
             </div>
 
             <p className="mt-auto pt-8 text-[12px] text-white/90">
-              Sudah punya akun Hostuner?{' '}
+              {t('Sudah punya akun Hostuner?', 'Already have a Hostuner account?')}{' '}
               <Link
                 to={redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'}
                 className="font-bold underline"
               >
-                Masuk di sini
+                {t('Masuk di sini', 'Sign in here')}
               </Link>
             </p>
           </div>
@@ -819,18 +908,23 @@ export function RegisterRevisionPage() {
                 ) : (
                   <div className="space-y-2.5 rounded-[14px] border border-salmon bg-salmon-tint/60 p-4 text-[12px] text-charcoal">
                     <p className="font-bold text-coral">
-                      Mode Simulasi / UAT (Server SMTP belum dikonfigurasi pada .env)
+                      {t(
+                        'Mode Simulasi / UAT (Server SMTP belum dikonfigurasi pada .env)',
+                        'Simulation / UAT Mode (SMTP server is not configured in .env)'
+                      )}
                     </p>
                     <p>
-                      Tautan verifikasi email asli telah diterbitkan oleh server. Klik tombol di bawah ini untuk
-                      menyelesaikan verifikasi email secara langsung:
+                      {t(
+                        'Tautan verifikasi email asli telah diterbitkan oleh server. Klik tombol di bawah ini untuk menyelesaikan verifikasi email secara langsung:',
+                        'A real email verification link has been issued by the server. Click the button below to complete email verification directly:'
+                      )}
                     </p>
                     {verificationState.previewUrl && (
                       <a
                         href={verificationState.previewUrl}
                         className="inline-flex items-center gap-2 rounded-full bg-green-cta px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
                       >
-                        ✓ Verifikasi Email Sekarang →
+                        {t('✓ Verifikasi Email Sekarang →', '✓ Verify Email Now →')}
                       </a>
                     )}
                   </div>
@@ -847,7 +941,7 @@ export function RegisterRevisionPage() {
                     to={redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'}
                     className="rounded-full bg-teal px-6 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
                   >
-                    Ke Halaman Login →
+                    {t('Ke Halaman Login →', 'Go to Login Page →')}
                   </Link>
                   <button
                     type="button"
@@ -857,34 +951,44 @@ export function RegisterRevisionPage() {
                     }}
                     className="rounded-full border border-border-soft bg-blush px-5 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon disabled:opacity-50"
                   >
-                    {resending ? 'Mengirim Ulang...' : 'Kirim Ulang Email Verifikasi'}
+                    {resending
+                      ? t('Mengirim Ulang...', 'Resending...')
+                      : t('Kirim Ulang Email Verifikasi', 'Resend Verification Email')}
                   </button>
                 </div>
               </div>
             ) : (
               <>
-                <h2 className="text-[26px] font-bold text-teal">Register — Step {step} of 3</h2>
+                <h2 className="text-[26px] font-bold text-teal">
+                  {t(`Daftar — Langkah ${step} dari 3`, `Register — Step ${step} of 3`)}
+                </h2>
 
             {pendingAuthItem && (
               <div className="mt-3 rounded-[12px] border border-salmon bg-salmon-tint/65 px-4 py-2.5 text-[12px] text-charcoal">
-                Pesanan tertunda:{' '}
+                {t('Pesanan tertunda:', 'Pending order:')}{' '}
                 <strong className="text-coral">
                   {pendingAuthItem.item.productName ?? pendingAuthItem.item.domainName}
                 </strong>{' '}
-                akan otomatis dilanjutkan setelah pendaftaran selesai.
+                {t(
+                  'akan otomatis dilanjutkan setelah pendaftaran selesai.',
+                  'will automatically resume after registration is complete.'
+                )}
               </div>
             )}
 
             {step === 1 && (
               <form onSubmit={handleNextFromStep1} className="mt-2 space-y-4">
                 <p className="text-[13px] text-teal-muted">
-                  Personal Information — Enter your contact details below.
+                  {t(
+                    'Informasi Pribadi — Masukkan detail kontak Anda di bawah ini.',
+                    'Personal Information — Enter your contact details below.'
+                  )}
                 </p>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="reg-first-name" className="block text-[12px] font-bold text-teal">
-                      First Name
+                      {t('Nama Depan', 'First Name')}
                     </label>
                     <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                       <FigmaIcon name="user-filled" size={15} className="text-teal-muted" />
@@ -896,7 +1000,7 @@ export function RegisterRevisionPage() {
                           setFirstName(e.target.value)
                           clearFieldError('firstName')
                         }}
-                        placeholder="Enter First Name"
+                        placeholder={t('Masukkan Nama Depan', 'Enter First Name')}
                         className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                       />
                     </div>
@@ -905,7 +1009,7 @@ export function RegisterRevisionPage() {
 
                   <div>
                     <label htmlFor="reg-last-name" className="block text-[12px] font-bold text-teal">
-                      Last Name
+                      {t('Nama Belakang', 'Last Name')}
                     </label>
                     <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                       <FigmaIcon name="user-filled" size={15} className="text-teal-muted" />
@@ -917,7 +1021,7 @@ export function RegisterRevisionPage() {
                           setLastName(e.target.value)
                           clearFieldError('lastName')
                         }}
-                        placeholder="Enter Last Name"
+                        placeholder={t('Masukkan Nama Belakang', 'Enter Last Name')}
                         className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                       />
                     </div>
@@ -927,7 +1031,7 @@ export function RegisterRevisionPage() {
 
                 <div>
                   <label htmlFor="reg-email" className="block text-[12px] font-bold text-teal">
-                    Email Address
+                    {t('Alamat Email', 'Email Address')}
                   </label>
                   <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                     <FigmaIcon name="at" size={15} className="text-teal-muted" />
@@ -939,7 +1043,7 @@ export function RegisterRevisionPage() {
                         setEmail(e.target.value)
                         clearFieldError('email')
                       }}
-                      placeholder="Enter Email here"
+                      placeholder={t('Masukkan email di sini', 'Enter Email here')}
                       className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                     />
                   </div>
@@ -948,7 +1052,7 @@ export function RegisterRevisionPage() {
 
                 <div>
                   <label htmlFor="reg-phone" className="block text-[12px] font-bold text-teal">
-                    Phone Number
+                    {t('Nomor Telepon', 'Phone Number')}
                   </label>
                   <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                     <FigmaIcon name="phone" size={15} className="text-teal-muted" />
@@ -971,7 +1075,7 @@ export function RegisterRevisionPage() {
                   type="submit"
                   className="mt-2 w-full rounded-full bg-teal py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
                 >
-                  Next: Billing Address →
+                  {t('Lanjut: Alamat Penagihan →', 'Next: Billing Address →')}
                 </button>
               </form>
             )}
@@ -979,26 +1083,29 @@ export function RegisterRevisionPage() {
             {step === 2 && (
               <form onSubmit={handleNextFromStep2} className="mt-2 space-y-4">
                 <p className="text-[13px] text-teal-muted">
-                  Billing Address — Used for tax and official domain registration.
+                  {t(
+                    'Alamat Penagihan — Digunakan untuk pajak dan pendaftaran domain resmi.',
+                    'Billing Address — Used for tax and official domain registration.'
+                  )}
                 </p>
 
                 <div>
                   <label htmlFor="reg-company" className="block text-[12px] font-bold text-teal">
-                    Company Name (Optional)
+                    {t('Nama Perusahaan / Instansi (Opsional)', 'Company Name (Optional)')}
                   </label>
                   <input
                     id="reg-company"
                     type="text"
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
-                    placeholder="Nama Instansi / Sekolah / Perusahaan"
+                    placeholder={t('Nama Instansi / Sekolah / Perusahaan', 'Institution / School / Company Name')}
                     className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="reg-address" className="block text-[12px] font-bold text-teal">
-                    Street Address
+                    {t('Alamat Jalan', 'Street Address')}
                   </label>
                   <input
                     id="reg-address"
@@ -1008,7 +1115,7 @@ export function RegisterRevisionPage() {
                       setAddress(e.target.value)
                       clearFieldError('address')
                     }}
-                    placeholder="Jl. ..."
+                    placeholder={t('Jl. ...', 'Street Address...')}
                     className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
                   />
                   <FieldError message={errors.address} />
@@ -1017,7 +1124,7 @@ export function RegisterRevisionPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="reg-city" className="block text-[12px] font-bold text-teal">
-                      City
+                      {t('Kota', 'City')}
                     </label>
                     <input
                       id="reg-city"
@@ -1035,7 +1142,7 @@ export function RegisterRevisionPage() {
 
                   <div>
                     <label htmlFor="reg-postcode" className="block text-[12px] font-bold text-teal">
-                      Postcode
+                      {t('Kode Pos', 'Postcode')}
                     </label>
                     <input
                       id="reg-postcode"
@@ -1054,7 +1161,7 @@ export function RegisterRevisionPage() {
 
                 <div>
                   <label htmlFor="reg-country" className="block text-[12px] font-bold text-teal">
-                    Country
+                    {t('Negara', 'Country')}
                   </label>
                   <select
                     id="reg-country"
@@ -1075,13 +1182,13 @@ export function RegisterRevisionPage() {
                     onClick={() => setStep(1)}
                     className="rounded-full border border-border-soft bg-blush px-6 py-3 text-[13px] font-semibold text-teal hover:border-salmon"
                   >
-                    ← Back
+                    {t('← Kembali', '← Back')}
                   </button>
                   <button
                     type="submit"
                     className="flex-1 rounded-full bg-teal px-6 py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
                   >
-                    Next: Account Security →
+                    {t('Lanjut: Keamanan Akun →', 'Next: Account Security →')}
                   </button>
                 </div>
               </form>
@@ -1090,13 +1197,16 @@ export function RegisterRevisionPage() {
             {step === 3 && (
               <form onSubmit={handleRegisterSubmit} className="mt-2 space-y-4">
                 <p className="text-[13px] text-teal-muted">
-                  Account Security — Set your password and complete verification.
+                  {t(
+                    'Keamanan Akun — Atur kata sandi Anda dan selesaikan verifikasi.',
+                    'Account Security — Set your password and complete verification.'
+                  )}
                 </p>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="reg-password" className="block text-[12px] font-bold text-teal">
-                      Password
+                      {t('Kata Sandi', 'Password')}
                     </label>
                     <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                       <FigmaIcon name="lock" size={15} className="text-teal-muted" />
@@ -1108,7 +1218,7 @@ export function RegisterRevisionPage() {
                           setPassword(e.target.value)
                           clearFieldError('password')
                         }}
-                        placeholder="Enter Password"
+                        placeholder={t('Masukkan Kata Sandi', 'Enter Password')}
                         className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                       />
                     </div>
@@ -1117,7 +1227,7 @@ export function RegisterRevisionPage() {
 
                   <div>
                     <label htmlFor="reg-confirm-password" className="block text-[12px] font-bold text-teal">
-                      Confirm Password
+                      {t('Konfirmasi Kata Sandi', 'Confirm Password')}
                     </label>
                     <div className="mt-1.5 flex items-center gap-2 rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 focus-within:border-salmon focus-within:bg-white">
                       <FigmaIcon name="lock" size={15} className="text-teal-muted" />
@@ -1129,7 +1239,7 @@ export function RegisterRevisionPage() {
                           setConfirmPassword(e.target.value)
                           clearFieldError('confirmPassword')
                         }}
-                        placeholder="Confirm Password"
+                        placeholder={t('Konfirmasi Kata Sandi', 'Confirm Password')}
                         className="w-full bg-transparent text-[13px] text-charcoal placeholder:text-teal-muted focus:outline-none"
                       />
                     </div>
@@ -1144,7 +1254,12 @@ export function RegisterRevisionPage() {
                     onChange={(e) => setJoinMailingList(e.target.checked)}
                     className="h-3.5 w-3.5 rounded accent-teal"
                   />
-                  <span>Join our mailing list (Receive important announcements &amp; renewal notices)</span>
+                  <span>
+                    {t(
+                      'Gabung daftar email kami (Terima pengumuman penting & pemberitahuan perpanjangan)',
+                      'Join our mailing list (Receive important announcements & renewal notices)'
+                    )}
+                  </span>
                 </label>
 
                 <VerificationCaptchaWidget
@@ -1176,14 +1291,16 @@ export function RegisterRevisionPage() {
                     onClick={() => setStep(2)}
                     className="rounded-full border border-border-soft bg-blush px-6 py-3 text-[13px] font-semibold text-teal hover:border-salmon disabled:opacity-50"
                   >
-                    ← Back
+                    {t('← Kembali', '← Back')}
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
                     className="flex-1 rounded-full bg-green-cta px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-green-cta-hover disabled:cursor-not-allowed disabled:opacity-55"
                   >
-                    {isSubmitting ? 'Membuat Akun...' : 'Register / Create Account'}
+                    {isSubmitting
+                      ? t('Membuat Akun...', 'Creating Account...')
+                      : t('Daftar / Buat Akun', 'Register / Create Account')}
                   </button>
                 </div>
               </form>
@@ -1203,17 +1320,13 @@ export function RegisterRevisionPage() {
  */
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams()
-  const { verifyEmailToken, resendVerificationEmail } = useHostuner()
+  const { t, verifyEmailToken, resendVerificationEmail } = useHostuner()
 
   const token = (searchParams.get('token') ?? '').trim()
   const redirectTo = searchParams.get('redirect')
 
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>(token ? 'loading' : 'error')
-  const [message, setMessage] = useState(
-    token
-      ? 'Sedang memverifikasi tautan email Anda...'
-      : 'Token verifikasi tidak ditemukan pada tautan. Silakan gunakan tombol kirim ulang verifikasi.'
-  )
+  const [serverMessage, setServerMessage] = useState<string | null>(null)
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null)
   const [resendEmail, setResendEmail] = useState('')
   const [resendLoading, setResendLoading] = useState(false)
@@ -1229,10 +1342,10 @@ export function VerifyEmailPage() {
       if (res.success && res.data) {
         setStatus('success')
         setVerifiedEmail(res.data.email)
-        setMessage(res.message)
+        setServerMessage(res.message)
       } else {
         setStatus('error')
-        setMessage(res.message || 'Token verifikasi email tidak valid atau sudah kedaluwarsa.')
+        setServerMessage(res.message || null)
       }
     }
 
@@ -1259,6 +1372,18 @@ export function VerifyEmailPage() {
   }
 
   const loginLink = redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'
+  const fallbackMessage = !token
+    ? t(
+        'Token verifikasi tidak ditemukan pada tautan. Silakan gunakan tombol kirim ulang verifikasi.',
+        'Verification token was not found in the link. Please use the resend verification button below.'
+      )
+    : status === 'loading'
+      ? t('Sedang memverifikasi tautan email Anda...', 'Verifying your email link...')
+      : t(
+          'Token verifikasi email tidak valid atau sudah kedaluwarsa.',
+          'The email verification token is invalid or has expired.'
+        )
+  const displayMessage = serverMessage || fallbackMessage
 
   return (
     <PageShell>
@@ -1266,27 +1391,35 @@ export function VerifyEmailPage() {
         {status === 'loading' && (
           <div className="space-y-3 py-6 text-center">
             <span className="inline-flex rounded-full bg-mint-strip px-4 py-1 text-[11px] font-bold tracking-wider text-teal uppercase">
-              Memproses Verifikasi
+              {t('Memproses Verifikasi', 'Processing Verification')}
             </span>
-            <h1 className="text-[24px] font-bold text-teal">Memverifikasi Alamat Email...</h1>
-            <p className="text-[13px] text-teal-muted">{message}</p>
+            <h1 className="text-[24px] font-bold text-teal">
+              {t('Memverifikasi Alamat Email...', 'Verifying Email Address...')}
+            </h1>
+            <p className="text-[13px] text-teal-muted">{displayMessage}</p>
           </div>
         )}
 
         {status === 'success' && (
           <div className="space-y-4 py-4 text-center">
             <span className="inline-flex rounded-full bg-green-soft px-4 py-1 text-[11px] font-bold tracking-wider text-green-cta uppercase">
-              ✓ Akun Terverifikasi &amp; Aktif
+              {t('✓ Akun Terverifikasi & Aktif', '✓ Account Verified & Active')}
             </span>
-            <h1 className="text-[26px] font-bold text-teal">Verifikasi Email Berhasil!</h1>
+            <h1 className="text-[26px] font-bold text-teal">
+              {t('Verifikasi Email Berhasil!', 'Email Verification Successful!')}
+            </h1>
             <p className="mx-auto max-w-[480px] text-[13px] leading-relaxed text-charcoal">
               {verifiedEmail ? (
                 <>
-                  Alamat email <strong className="text-teal">{verifiedEmail}</strong> telah berhasil diverifikasi. Akun
-                  Anda kini aktif dan siap digunakan untuk login serta memesan layanan Hostuner.
+                  {t('Alamat email ', 'Your email address ')}
+                  <strong className="text-teal">{verifiedEmail}</strong>
+                  {t(
+                    ' telah berhasil diverifikasi. Akun Anda kini aktif dan siap digunakan untuk login serta memesan layanan Hostuner.',
+                    ' has been successfully verified. Your account is now active and ready to sign in and order Hostuner services.'
+                  )}
                 </>
               ) : (
-                message
+                displayMessage
               )}
             </p>
             <div className="pt-2">
@@ -1294,7 +1427,7 @@ export function VerifyEmailPage() {
                 to={loginLink}
                 className="inline-flex items-center justify-center rounded-full bg-teal px-8 py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
               >
-                Lanjut ke Halaman Login →
+                {t('Lanjut ke Halaman Login →', 'Continue to Login Page →')}
               </Link>
             </div>
           </div>
@@ -1304,10 +1437,12 @@ export function VerifyEmailPage() {
           <div className="space-y-5">
             <div className="space-y-2 text-center">
               <span className="inline-flex rounded-full bg-salmon-tint px-4 py-1 text-[11px] font-bold tracking-wider text-coral uppercase">
-                Verifikasi Gagal
+                {t('Verifikasi Gagal', 'Verification Failed')}
               </span>
-              <h1 className="text-[24px] font-bold text-teal">Tautan Verifikasi Tidak Valid / Kedaluwarsa</h1>
-              <p className="mx-auto max-w-[500px] text-[13px] text-charcoal">{message}</p>
+              <h1 className="text-[24px] font-bold text-teal">
+                {t('Tautan Verifikasi Tidak Valid / Kedaluwarsa', 'Invalid or Expired Verification Link')}
+              </h1>
+              <p className="mx-auto max-w-[500px] text-[13px] text-charcoal">{displayMessage}</p>
             </div>
 
             <form
@@ -1315,7 +1450,7 @@ export function VerifyEmailPage() {
               className="mx-auto max-w-[460px] space-y-3 rounded-[16px] border border-border-soft bg-blush p-5"
             >
               <label htmlFor="resend-verify-email" className="block text-[12px] font-bold text-teal">
-                Kirim Ulang Tautan Verifikasi Email
+                {t('Kirim Ulang Tautan Verifikasi Email', 'Resend Email Verification Link')}
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
@@ -1324,7 +1459,7 @@ export function VerifyEmailPage() {
                   required
                   value={resendEmail}
                   onChange={(e) => setResendEmail(e.target.value)}
-                  placeholder="Masukkan alamat email terdaftar..."
+                  placeholder={t('Masukkan alamat email terdaftar...', 'Enter registered email address...')}
                   className="flex-1 rounded-[12px] border border-border-soft bg-white px-3.5 py-2 text-[13px] text-charcoal focus:border-salmon focus:outline-none"
                 />
                 <button
@@ -1332,7 +1467,7 @@ export function VerifyEmailPage() {
                   disabled={resendLoading}
                   className="rounded-full bg-coral px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-coral-hover disabled:opacity-50"
                 >
-                  {resendLoading ? 'Mengirim...' : 'Kirim Ulang'}
+                  {resendLoading ? t('Mengirim...', 'Sending...') : t('Kirim Ulang', 'Resend')}
                 </button>
               </div>
               {resendResult && (
@@ -1343,7 +1478,7 @@ export function VerifyEmailPage() {
                       href={resendResult.previewUrl}
                       className="inline-flex rounded-full bg-green-cta px-4 py-1.5 font-semibold text-white hover:bg-green-cta-hover"
                     >
-                      Buka Tautan Verifikasi Baru →
+                      {t('Buka Tautan Verifikasi Baru →', 'Open New Verification Link →')}
                     </a>
                   )}
                 </div>
@@ -1352,7 +1487,7 @@ export function VerifyEmailPage() {
 
             <div className="text-center">
               <Link to={loginLink} className="text-[13px] font-semibold text-teal hover:text-coral hover:underline">
-                ← Kembali ke Halaman Login
+                {t('← Kembali ke Halaman Login', '← Back to Login Page')}
               </Link>
             </div>
           </div>

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { localizeStateForLanguage, localizeText } from '../i18n/translateDynamic'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
 import {
   calculateBillingBreakdown,
@@ -127,13 +128,17 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }
 
-  const showToast = useCallback((text: string, type: ToastMessage['type'] = 'success') => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-    setToasts((prev) => [...prev, { id, type, text }])
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id))
-    }, 3600)
-  }, [])
+  const showToast = useCallback(
+    (text: string, type: ToastMessage['type'] = 'success') => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+      const displayText = localizeText(text, language)
+      setToasts((prev) => [...prev, { id, type, text: displayText }])
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id))
+      }, 3600)
+    },
+    [language]
+  )
 
   function applyPendingItemAfterAuth(
     prev: RevisionPersistedState,
@@ -1406,28 +1411,34 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     showToast('Data Hostuner di-reset ke kondisi awal (QRIS Statis).', 'info')
   }
 
-  const exposedState: PersistedStoreState = {
-    users: revState.users,
-    categories: revState.categories,
-    products: revState.products,
-    paymentMethods: revState.paymentMethods,
-    announcements: revState.announcements,
-    kbArticles: revState.kbArticles,
-    downloads: revState.downloads,
-    tickets: revState.tickets,
-    orders: revState.orders,
-    invoices: revState.invoices,
-    logs: revState.logs,
-    cart: activeCart,
-    activeUserId: revState.activeUserId,
-    currency: revState.currency,
-    includePpn11: revState.includePpn11,
-  }
+  const localizedExposedState: PersistedStoreState = useMemo(() => {
+    const cartForUser: CartItem[] = userCartKey ? (revState.cartsByUserId[userCartKey] ?? []) : []
+    return localizeStateForLanguage(
+      {
+        users: revState.users,
+        categories: revState.categories,
+        products: revState.products,
+        paymentMethods: revState.paymentMethods,
+        announcements: revState.announcements,
+        kbArticles: revState.kbArticles,
+        downloads: revState.downloads,
+        tickets: revState.tickets,
+        orders: revState.orders,
+        invoices: revState.invoices,
+        logs: revState.logs,
+        cart: cartForUser,
+        activeUserId: revState.activeUserId,
+        currency: revState.currency,
+        includePpn11: revState.includePpn11,
+      },
+      language
+    )
+  }, [revState, userCartKey, language])
 
   return (
     <HostunerContext.Provider
       value={{
-        state: exposedState,
+        state: localizedExposedState,
         currentUser,
         role,
         language,

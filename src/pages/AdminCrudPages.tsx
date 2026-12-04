@@ -48,7 +48,7 @@ const EMPTY_PRODUCT_FORM: ProductFormState = {
  * Figma V6 Screen 42 — CRUD Product (`/admin/products`, UC-05)
  */
 export function AdminProductsPage() {
-  const { state, formatPrice, saveProduct, deleteProduct } = useHostuner()
+  const { state, formatPrice, saveProduct, deleteProduct, t } = useHostuner()
   const formRef = useRef<HTMLFormElement>(null)
 
   const [form, setForm] = useState<ProductFormState>(EMPTY_PRODUCT_FORM)
@@ -97,27 +97,36 @@ export function AdminProductsPage() {
       .filter(Boolean)
 
     if (form.name.trim().length < 3) {
-      nextErrors.name = 'Nama paket minimal 3 karakter.'
+      nextErrors.name = t('Nama paket minimal 3 karakter.', 'Plan name must be at least 3 characters.')
     }
     if (!Number.isFinite(monthlyNum) || monthlyNum <= 0) {
-      nextErrors.priceMonthly = 'Harga bulanan harus angka lebih dari 0.'
+      nextErrors.priceMonthly = t(
+        'Harga bulanan harus angka lebih dari 0.',
+        'Monthly price must be a number greater than 0.'
+      )
     }
     if (!Number.isFinite(annualNum) || annualNum <= 0) {
-      nextErrors.priceAnnual = 'Harga tahunan harus angka lebih dari 0.'
+      nextErrors.priceAnnual = t(
+        'Harga tahunan harus angka lebih dari 0.',
+        'Annual price must be a number greater than 0.'
+      )
     }
     if (!form.diskSpace.trim()) {
-      nextErrors.diskSpace = 'Kapasitas disk space wajib diisi.'
+      nextErrors.diskSpace = t('Kapasitas disk space wajib diisi.', 'Disk space capacity is required.')
     }
     if (!form.bandwidth.trim()) {
-      nextErrors.bandwidth = 'Spesifikasi bandwidth wajib diisi.'
+      nextErrors.bandwidth = t('Spesifikasi bandwidth wajib diisi.', 'Bandwidth specification is required.')
     }
     if (parsedSpecs.length === 0) {
-      nextErrors.specsText = 'Masukkan minimal 1 poin spesifikasi (pisahkan dengan koma).'
+      nextErrors.specsText = t(
+        'Masukkan minimal 1 poin spesifikasi (pisahkan dengan koma).',
+        'Enter at least 1 specification item (separated by commas).'
+      )
     }
 
     const matchedCategory = state.categories.find((c) => c.slug === form.categorySlug) ?? state.categories[0]
     if (!matchedCategory) {
-      nextErrors.categorySlug = 'Kategori produk wajib dipilih.'
+      nextErrors.categorySlug = t('Kategori produk wajib dipilih.', 'Product category is required.')
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -178,10 +187,13 @@ export function AdminProductsPage() {
       <div className="space-y-6">
         <header className="space-y-1">
           <h1 className="text-[26px] font-bold tracking-tight text-teal uppercase">
-            CRUD Product — Kelola Paket Hosting &amp; VPS
+            {t('CRUD Product — Kelola Paket Hosting & VPS', 'CRUD Product — Manage Hosting & VPS Plans')}
           </h1>
           <p className="text-[13px] text-teal-muted">
-            Perubahan paket yang Anda simpan akan langsung tampil pada halaman katalog Store dan dicatat otomatis pada Log Product.
+            {t(
+              'Perubahan paket yang Anda simpan akan langsung tampil pada halaman katalog Store dan dicatat otomatis pada Log Product.',
+              'Saved plan changes will appear immediately on the Store catalog page and be recorded automatically in Product Logs.'
+            )}
           </p>
         </header>
 
@@ -195,10 +207,18 @@ export function AdminProductsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] font-bold text-teal">
-                {isEditing ? `Edit Produk Layanan: ${form.name}` : '+ Tambah / Edit Produk Layanan (Create & Update)'}
+                {isEditing
+                  ? t(`Edit Produk Layanan: ${form.name}`, `Edit Service Product: ${form.name}`)
+                  : t(
+                      '+ Tambah / Edit Produk Layanan (Create & Update)',
+                      '+ Add / Edit Service Product (Create & Update)'
+                    )}
               </h2>
               <p className="text-[12px] text-teal-muted">
-                Lengkapi informasi paket untuk menambahkan produk baru atau memperbarui produk yang dipilih.
+                {t(
+                  'Lengkapi informasi paket untuk menambahkan produk baru atau memperbarui produk yang dipilih.',
+                  'Complete the plan details to add a new product or update the selected product.'
+                )}
               </p>
             </div>
             {isEditing && (
@@ -207,7 +227,7 @@ export function AdminProductsPage() {
                 onClick={handleResetForm}
                 className="rounded-full border border-salmon bg-salmon-tint px-4 py-1.5 text-[12px] font-semibold text-coral hover:bg-coral hover:text-white"
               >
-                Batal Edit
+                {t('Batal Edit', 'Cancel Edit')}
               </button>
             )}
           </div>
@@ -215,14 +235,14 @@ export function AdminProductsPage() {
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label htmlFor="prod-name" className="block text-[12px] font-semibold text-teal">
-                Nama Paket Produk *
+                {t('Nama Paket Produk *', 'Product Plan Name *')}
               </label>
               <input
                 id="prod-name"
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="Contoh: Hosting Bisnis IIX Pro"
+                placeholder={t('Contoh: Hosting Bisnis IIX Pro', 'Example: Hosting Business IIX Pro')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.name} />
@@ -230,7 +250,10 @@ export function AdminProductsPage() {
 
             <div>
               <label htmlFor="prod-cat" className="block text-[12px] font-semibold text-teal">
-                Kategori Store ({state.categories.length} Kategori) *
+                {t(
+                  `Kategori Store (${state.categories.length} Kategori) *`,
+                  `Store Category (${state.categories.length} Categories) *`
+                )}
               </label>
               <select
                 id="prod-cat"
@@ -249,7 +272,7 @@ export function AdminProductsPage() {
 
             <div>
               <label htmlFor="prod-monthly" className="block text-[12px] font-semibold text-teal">
-                Harga Bulanan (IDR) *
+                {t('Harga Bulanan (IDR) *', 'Monthly Price (IDR) *')}
               </label>
               <input
                 id="prod-monthly"
@@ -258,7 +281,7 @@ export function AdminProductsPage() {
                 step={1000}
                 value={form.priceMonthly}
                 onChange={(e) => setForm((f) => ({ ...f, priceMonthly: e.target.value }))}
-                placeholder="Contoh: 45000"
+                placeholder={t('Contoh: 45000', 'Example: 45000')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.priceMonthly} />
@@ -266,7 +289,7 @@ export function AdminProductsPage() {
 
             <div>
               <label htmlFor="prod-annual" className="block text-[12px] font-semibold text-teal">
-                Harga Tahunan (IDR) *
+                {t('Harga Tahunan (IDR) *', 'Annual Price (IDR) *')}
               </label>
               <input
                 id="prod-annual"
@@ -275,7 +298,7 @@ export function AdminProductsPage() {
                 step={1000}
                 value={form.priceAnnual}
                 onChange={(e) => setForm((f) => ({ ...f, priceAnnual: e.target.value }))}
-                placeholder="Contoh: 450000"
+                placeholder={t('Contoh: 450000', 'Example: 450000')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.priceAnnual} />
@@ -283,14 +306,14 @@ export function AdminProductsPage() {
 
             <div>
               <label htmlFor="prod-disk" className="block text-[12px] font-semibold text-teal">
-                Kapasitas Disk Space *
+                {t('Kapasitas Disk Space *', 'Disk Space Capacity *')}
               </label>
               <input
                 id="prod-disk"
                 type="text"
                 value={form.diskSpace}
                 onChange={(e) => setForm((f) => ({ ...f, diskSpace: e.target.value }))}
-                placeholder="Contoh: 1 GB NVMe SSD"
+                placeholder={t('Contoh: 1 GB NVMe SSD', 'Example: 1 GB NVMe SSD')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.diskSpace} />
@@ -305,7 +328,7 @@ export function AdminProductsPage() {
                 type="text"
                 value={form.bandwidth}
                 onChange={(e) => setForm((f) => ({ ...f, bandwidth: e.target.value }))}
-                placeholder="Contoh: Unmetered Bandwidth"
+                placeholder={t('Contoh: Unmetered Bandwidth', 'Example: Unmetered Bandwidth')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.bandwidth} />
@@ -313,7 +336,7 @@ export function AdminProductsPage() {
 
             <div>
               <label htmlFor="prod-cycle" className="block text-[12px] font-semibold text-teal">
-                Siklus Harga Utama pada Kartu Store
+                {t('Siklus Harga Utama pada Kartu Store', 'Primary Billing Cycle on Store Card')}
               </label>
               <select
                 id="prod-cycle"
@@ -321,35 +344,38 @@ export function AdminProductsPage() {
                 onChange={(e) => setForm((f) => ({ ...f, displayCycle: e.target.value as BillingCycle }))}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               >
-                <option value="monthly">Bulanan (Monthly)</option>
-                <option value="annually">Tahunan (Annually)</option>
+                <option value="monthly">{t('Bulanan (Monthly)', 'Monthly')}</option>
+                <option value="annually">{t('Tahunan (Annually)', 'Annually')}</option>
               </select>
             </div>
 
             <div>
               <label htmlFor="prod-stock" className="block text-[12px] font-semibold text-teal">
-                Label Stok (Opsional)
+                {t('Label Stok (Opsional)', 'Stock Label (Optional)')}
               </label>
               <input
                 id="prod-stock"
                 type="text"
                 value={form.stockLabel}
                 onChange={(e) => setForm((f) => ({ ...f, stockLabel: e.target.value }))}
-                placeholder="Contoh: 59 Available"
+                placeholder={t('Contoh: 59 Available', 'Example: 59 Available')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-2">
               <label htmlFor="prod-specs" className="block text-[12px] font-semibold text-teal">
-                Spesifikasi Utama (pisahkan dengan koma) *
+                {t('Spesifikasi Utama (pisahkan dengan koma) *', 'Key Specifications (comma-separated) *')}
               </label>
               <input
                 id="prod-specs"
                 type="text"
                 value={form.specsText}
                 onChange={(e) => setForm((f) => ({ ...f, specsText: e.target.value }))}
-                placeholder="Contoh: 1 GB NVMe SSD, Unmetered Bandwidth, Free SSL Let's Encrypt, cPanel Control Panel"
+                placeholder={t(
+                  "Contoh: 1 GB NVMe SSD, Unmetered Bandwidth, Free SSL Let's Encrypt, cPanel Control Panel",
+                  "Example: 1 GB NVMe SSD, Unmetered Bandwidth, Free SSL Let's Encrypt, cPanel Control Panel"
+                )}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.specsText} />
@@ -364,7 +390,7 @@ export function AdminProductsPage() {
                 onChange={(e) => setForm((f) => ({ ...f, isFreeDomain: e.target.checked }))}
                 className="h-4 w-4 accent-coral"
               />
-              <span>Gratis Domain (Siklus Tahunan)</span>
+              <span>{t('Gratis Domain (Siklus Tahunan)', 'Free Domain (Annual Cycle)')}</span>
             </label>
             <label className="inline-flex items-center gap-2 text-[13px] font-medium text-charcoal">
               <input
@@ -373,7 +399,7 @@ export function AdminProductsPage() {
                 onChange={(e) => setForm((f) => ({ ...f, isFeatured: e.target.checked }))}
                 className="h-4 w-4 accent-coral"
               />
-              <span>Tampilkan sebagai Produk Unggulan</span>
+              <span>{t('Tampilkan sebagai Produk Unggulan', 'Display as Featured Product')}</span>
             </label>
           </div>
 
@@ -382,7 +408,9 @@ export function AdminProductsPage() {
               type="submit"
               className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
             >
-              {isEditing ? 'Simpan Perubahan Produk' : '+ Simpan Produk Baru'}
+              {isEditing
+                ? t('Simpan Perubahan Produk', 'Save Product Changes')
+                : t('+ Simpan Produk Baru', '+ Save New Product')}
             </button>
             {isEditing && (
               <button
@@ -390,7 +418,7 @@ export function AdminProductsPage() {
                 onClick={handleResetForm}
                 className="rounded-full border border-border-soft bg-blush px-5 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon"
               >
-                Batal
+                {t('Batal', 'Cancel')}
               </button>
             )}
           </div>
@@ -401,10 +429,16 @@ export function AdminProductsPage() {
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-[17px] font-bold text-teal">
-                Daftar Produk Aktif ({filteredProducts.length} / {state.products.length})
+                {t(
+                  `Daftar Produk Aktif (${filteredProducts.length} / ${state.products.length})`,
+                  `Active Products List (${filteredProducts.length} / ${state.products.length})`
+                )}
               </h2>
               <p className="text-[12px] text-teal-muted">
-                Klik Edit untuk memuat data ke formulir, atau Hapus untuk mencabut paket dari etalase Store.
+                {t(
+                  'Klik Edit untuk memuat data ke formulir, atau Hapus untuk mencabut paket dari etalase Store.',
+                  'Click Edit to load data into the form, or Delete to remove the plan from the Storefront.'
+                )}
               </p>
             </div>
             <div className="relative w-full md:w-64">
@@ -415,8 +449,8 @@ export function AdminProductsPage() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari paket produk..."
-                aria-label="Cari paket produk"
+                placeholder={t('Cari paket produk...', 'Search product plans...')}
+                aria-label={t('Cari paket produk', 'Search product plans')}
                 className="w-full rounded-[10px] border border-border-soft bg-input-bg py-2 pr-3 pl-9 text-[12px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
             </div>
@@ -433,7 +467,7 @@ export function AdminProductsPage() {
                   : 'border-border-soft bg-blush text-teal hover:border-salmon'
               }`}
             >
-              Semua ({state.products.length})
+              {t('Semua', 'All')} ({state.products.length})
             </button>
             {state.categories.map((cat) => {
               const count = state.products.filter((p) => p.categorySlug === cat.slug).length
@@ -459,7 +493,10 @@ export function AdminProductsPage() {
           <div className="mt-4 space-y-2.5">
             {filteredProducts.length === 0 ? (
               <p className="rounded-[12px] border border-border-soft bg-blush px-4 py-6 text-center text-[13px] text-teal-muted">
-                Belum ada produk pada kategori atau filter pencarian ini.
+                {t(
+                  'Belum ada produk pada kategori atau filter pencarian ini.',
+                  'No products found in this category or search filter.'
+                )}
               </p>
             ) : (
               filteredProducts.map((product) => (
@@ -486,8 +523,13 @@ export function AdminProductsPage() {
                     </div>
                     <p className="text-[12px] text-teal-muted">
                       {product.diskSpace} · {product.bandwidth} ·{' '}
-                      <strong className="text-charcoal">{formatPrice(product.priceMonthly)}/bln</strong> ·{' '}
-                      <strong className="text-coral">{formatPrice(product.priceAnnual)}/thn</strong>
+                      <strong className="text-charcoal">
+                        {formatPrice(product.priceMonthly)}/{t('bln', 'mo')}
+                      </strong>{' '}
+                      ·{' '}
+                      <strong className="text-coral">
+                        {formatPrice(product.priceAnnual)}/{t('thn', 'yr')}
+                      </strong>
                     </p>
                   </div>
 
@@ -496,7 +538,7 @@ export function AdminProductsPage() {
                       to={`/store/${product.categorySlug}`}
                       className="rounded-full border border-border-soft bg-white px-3.5 py-1.5 text-[12px] font-semibold text-teal hover:border-salmon"
                     >
-                      Lihat Store
+                      {t('Lihat Store', 'View Store')}
                     </Link>
                     <button
                       type="button"
@@ -510,7 +552,7 @@ export function AdminProductsPage() {
                       onClick={() => setProductToDelete(product)}
                       className="rounded-full border border-salmon bg-salmon-tint px-3.5 py-1.5 text-[12px] font-semibold text-coral hover:bg-coral hover:text-white"
                     >
-                      Hapus
+                      {t('Hapus', 'Delete')}
                     </button>
                   </div>
                 </div>
@@ -522,10 +564,16 @@ export function AdminProductsPage() {
 
       <ConfirmModal
         open={Boolean(productToDelete)}
-        title={`Hapus Paket "${productToDelete?.name ?? ''}"?`}
-        description="Paket yang dihapus tidak akan tampil lagi pada etalase Store pelanggan dan penghapusan akan dicatat ke Log Product."
-        confirmLabel="Hapus Produk"
-        cancelLabel="Batal"
+        title={t(
+          `Hapus Paket "${productToDelete?.name ?? ''}"?`,
+          `Delete Plan "${productToDelete?.name ?? ''}"?`
+        )}
+        description={t(
+          'Paket yang dihapus tidak akan tampil lagi pada etalase Store pelanggan dan penghapusan akan dicatat ke Log Product.',
+          'The deleted plan will no longer appear on the customer Storefront and the deletion will be logged in Product Logs.'
+        )}
+        confirmLabel={t('Hapus Produk', 'Delete Product')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="coral"
         onCancel={() => setProductToDelete(null)}
         onConfirm={() => {
@@ -565,7 +613,7 @@ const EMPTY_USER_FORM: UserFormState = {
  * Figma V6 Screen 43 — CRUD User (`/admin/users`, UC-06)
  */
 export function AdminUsersPage() {
-  const { state, currentUser, saveUser, deleteUser } = useHostuner()
+  const { state, currentUser, saveUser, deleteUser, language, t } = useHostuner()
   const formRef = useRef<HTMLFormElement>(null)
 
   const [form, setForm] = useState<UserFormState>(EMPTY_USER_FORM)
@@ -603,14 +651,20 @@ export function AdminUsersPage() {
     const cleanEmail = form.email.trim().toLowerCase()
 
     if (form.name.trim().length < 2) {
-      nextErrors.name = 'Nama lengkap wajib diisi minimal 2 karakter.'
+      nextErrors.name = t(
+        'Nama lengkap wajib diisi minimal 2 karakter.',
+        'Full name must be at least 2 characters.'
+      )
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      nextErrors.email = 'Format alamat email tidak valid.'
+      nextErrors.email = t('Format alamat email tidak valid.', 'Invalid email address format.')
     } else if (state.users.some((u) => u.email.toLowerCase() === cleanEmail && u.id !== form.id)) {
-      nextErrors.email = 'Alamat email sudah terdaftar pada akun lain.'
+      nextErrors.email = t(
+        'Alamat email sudah terdaftar pada akun lain.',
+        'Email address is already registered to another account.'
+      )
     }
-    const phoneErr = validatePhoneNumber(form.phone)
+    const phoneErr = validatePhoneNumber(form.phone, language)
     if (phoneErr) {
       nextErrors.phone = phoneErr
     }
@@ -668,10 +722,13 @@ export function AdminUsersPage() {
       <div className="space-y-6">
         <header className="space-y-1">
           <h1 className="text-[26px] font-bold tracking-tight text-teal uppercase">
-            CRUD User — Kelola Akun Pelanggan &amp; Role
+            {t('CRUD User — Kelola Akun Pelanggan & Role', 'CRUD User — Manage Customer Accounts & Roles')}
           </h1>
           <p className="text-[13px] text-teal-muted">
-            Tambahkan akun pelanggan atau administrator baru, ubah status aktif/suspend, dan pantau perubahan pada Log User.
+            {t(
+              'Tambahkan akun pelanggan atau administrator baru, ubah status aktif/suspend, dan pantau perubahan pada Log User.',
+              'Add new customer or administrator accounts, update active/suspended status, and monitor changes in User Logs.'
+            )}
           </p>
         </header>
 
@@ -685,10 +742,15 @@ export function AdminUsersPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] font-bold text-teal">
-                {isEditing ? `Edit Akun User: ${form.name}` : '+ Tambah / Edit Akun User (Create & Update)'}
+                {isEditing
+                  ? t(`Edit Akun User: ${form.name}`, `Edit User Account: ${form.name}`)
+                  : t('+ Tambah / Edit Akun User (Create & Update)', '+ Add / Edit User Account (Create & Update)')}
               </h2>
               <p className="text-[12px] text-teal-muted">
-                Kelola profil pengguna, penetapan role, dan status keaktifan akun secara langsung.
+                {t(
+                  'Kelola profil pengguna, penetapan role, dan status keaktifan akun secara langsung.',
+                  'Manage user profiles, role assignments, and account status directly.'
+                )}
               </p>
             </div>
             {isEditing && (
@@ -697,7 +759,7 @@ export function AdminUsersPage() {
                 onClick={handleResetForm}
                 className="rounded-full border border-salmon bg-salmon-tint px-4 py-1.5 text-[12px] font-semibold text-coral hover:bg-coral hover:text-white"
               >
-                Batal Edit
+                {t('Batal Edit', 'Cancel Edit')}
               </button>
             )}
           </div>
@@ -705,14 +767,14 @@ export function AdminUsersPage() {
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label htmlFor="usr-name" className="block text-[12px] font-semibold text-teal">
-                Nama Lengkap User *
+                {t('Nama Lengkap User *', 'User Full Name *')}
               </label>
               <input
                 id="usr-name"
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="Contoh: Rina Wijaya"
+                placeholder={t('Contoh: Rina Wijaya', 'Example: Rina Wijaya')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.name} />
@@ -720,14 +782,14 @@ export function AdminUsersPage() {
 
             <div>
               <label htmlFor="usr-email" className="block text-[12px] font-semibold text-teal">
-                Alamat Email *
+                {t('Alamat Email *', 'Email Address *')}
               </label>
               <input
                 id="usr-email"
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="Contoh: rina@perusahaan.co.id"
+                placeholder={t('Contoh: rina@perusahaan.co.id', 'Example: rina@company.com')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.email} />
@@ -735,14 +797,14 @@ export function AdminUsersPage() {
 
             <div>
               <label htmlFor="usr-phone" className="block text-[12px] font-semibold text-teal">
-                Nomor Telepon *
+                {t('Nomor Telepon *', 'Phone Number *')}
               </label>
               <input
                 id="usr-phone"
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                placeholder="Contoh: 0812-3456-7890"
+                placeholder={t('Contoh: 0812-3456-7890', 'Example: 0812-3456-7890')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
               <FieldError message={errors.phone} />
@@ -750,21 +812,24 @@ export function AdminUsersPage() {
 
             <div>
               <label htmlFor="usr-company" className="block text-[12px] font-semibold text-teal">
-                Instansi / Sekolah / Perusahaan (Opsional)
+                {t(
+                  'Instansi / Sekolah / Perusahaan (Opsional)',
+                  'Organization / School / Company (Optional)'
+                )}
               </label>
               <input
                 id="usr-company"
                 type="text"
                 value={form.company}
                 onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))}
-                placeholder="Contoh: SMA Negeri 1 Surakarta"
+                placeholder={t('Contoh: SMA Negeri 1 Surakarta', 'Example: SMA Negeri 1 Surakarta')}
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
               <label htmlFor="usr-role" className="block text-[12px] font-semibold text-teal">
-                Role Akses *
+                {t('Role Akses *', 'Access Role *')}
               </label>
               <select
                 id="usr-role"
@@ -779,7 +844,7 @@ export function AdminUsersPage() {
 
             <div>
               <label htmlFor="usr-status" className="block text-[12px] font-semibold text-teal">
-                Status Akun *
+                {t('Status Akun *', 'Account Status *')}
               </label>
               <select
                 id="usr-status"
@@ -798,7 +863,9 @@ export function AdminUsersPage() {
               type="submit"
               className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
             >
-              {isEditing ? 'Simpan Perubahan User' : '+ Simpan User Baru'}
+              {isEditing
+                ? t('Simpan Perubahan User', 'Save User Changes')
+                : t('+ Simpan User Baru', '+ Save New User')}
             </button>
             {isEditing && (
               <button
@@ -806,7 +873,7 @@ export function AdminUsersPage() {
                 onClick={handleResetForm}
                 className="rounded-full border border-border-soft bg-blush px-5 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon"
               >
-                Batal
+                {t('Batal', 'Cancel')}
               </button>
             )}
           </div>
@@ -817,10 +884,16 @@ export function AdminUsersPage() {
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-[17px] font-bold text-teal">
-                Daftar Akun User Terdaftar ({filteredUsers.length} / {state.users.length})
+                {t(
+                  `Daftar Akun User Terdaftar (${filteredUsers.length} / ${state.users.length})`,
+                  `Registered User Accounts (${filteredUsers.length} / ${state.users.length})`
+                )}
               </h2>
               <p className="text-[12px] text-teal-muted">
-                Akun Administrator yang sedang aktif masuk dilindungi dari penghapusan tidak disengaja.
+                {t(
+                  'Akun Administrator yang sedang aktif masuk dilindungi dari penghapusan tidak disengaja.',
+                  'The currently signed-in Administrator account is protected from accidental deletion.'
+                )}
               </p>
             </div>
 
@@ -833,8 +906,8 @@ export function AdminUsersPage() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari nama / email..."
-                  aria-label="Cari akun user"
+                  placeholder={t('Cari nama / email...', 'Search name / email...')}
+                  aria-label={t('Cari akun user', 'Search user accounts')}
                   className="w-full rounded-[10px] border border-border-soft bg-input-bg py-2 pr-3 pl-9 text-[12px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
                 />
               </div>
@@ -850,7 +923,7 @@ export function AdminUsersPage() {
                       : 'border-border-soft bg-blush text-teal hover:border-salmon'
                   }`}
                 >
-                  {r === 'all' ? 'Semua' : r === 'admin' ? 'Admin' : 'Client'}
+                  {r === 'all' ? t('Semua', 'All') : r === 'admin' ? 'Admin' : 'Client'}
                 </button>
               ))}
             </div>
@@ -859,7 +932,10 @@ export function AdminUsersPage() {
           <div className="mt-4 space-y-2.5">
             {filteredUsers.length === 0 ? (
               <p className="rounded-[12px] border border-border-soft bg-blush px-4 py-6 text-center text-[13px] text-teal-muted">
-                Tidak ada akun pengguna yang cocok dengan filter pencarian.
+                {t(
+                  'Tidak ada akun pengguna yang cocok dengan filter pencarian.',
+                  'No user accounts match your search filter.'
+                )}
               </p>
             ) : (
               filteredUsers.map((user) => {
@@ -890,7 +966,7 @@ export function AdminUsersPage() {
                         </span>
                         {isSelf && (
                           <span className="rounded-full border border-teal/30 bg-white px-2 py-0.5 text-[10px] font-semibold text-teal">
-                            Sesi Anda
+                            {t('Sesi Anda', 'Your Session')}
                           </span>
                         )}
                       </div>
@@ -911,11 +987,18 @@ export function AdminUsersPage() {
                       <button
                         type="button"
                         disabled={isSelf}
-                        title={isSelf ? 'Akun Admin yang sedang aktif tidak dapat dihapus.' : undefined}
+                        title={
+                          isSelf
+                            ? t(
+                                'Akun Admin yang sedang aktif tidak dapat dihapus.',
+                                'The currently active Admin account cannot be deleted.'
+                              )
+                            : undefined
+                        }
                         onClick={() => setUserToDelete(user)}
                         className="rounded-full border border-salmon bg-salmon-tint px-3.5 py-1.5 text-[12px] font-semibold text-coral hover:bg-coral hover:text-white disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-salmon-tint disabled:hover:text-coral"
                       >
-                        Hapus
+                        {t('Hapus', 'Delete')}
                       </button>
                     </div>
                   </div>
@@ -928,10 +1011,16 @@ export function AdminUsersPage() {
 
       <ConfirmModal
         open={Boolean(userToDelete)}
-        title={`Hapus Akun "${userToDelete?.name ?? ''}"?`}
-        description={`Akun ${userToDelete?.email ?? ''} akan dihapus dari daftar pengguna dan aktivitas ini akan dicatat ke Log User.`}
-        confirmLabel="Hapus User"
-        cancelLabel="Batal"
+        title={t(
+          `Hapus Akun "${userToDelete?.name ?? ''}"?`,
+          `Delete Account "${userToDelete?.name ?? ''}"?`
+        )}
+        description={t(
+          `Akun ${userToDelete?.email ?? ''} akan dihapus dari daftar pengguna dan aktivitas ini akan dicatat ke Log User.`,
+          `Account ${userToDelete?.email ?? ''} will be removed from the user list and this action will be logged in User Logs.`
+        )}
+        confirmLabel={t('Hapus User', 'Delete User')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="coral"
         onCancel={() => setUserToDelete(null)}
         onConfirm={() => {

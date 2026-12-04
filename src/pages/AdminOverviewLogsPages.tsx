@@ -42,7 +42,7 @@ interface OverviewModuleCard {
  * Figma V6 Screen 40 — Admin Dashboard Overview (`/admin`)
  */
 export function AdminOverviewPage() {
-  const { state, currentUser, resetDemoData } = useHostuner()
+  const { state, currentUser, resetDemoData, t } = useHostuner()
   const [confirmResetOpen, setConfirmResetOpen] = useState(false)
 
   const activePaymentCount = state.paymentMethods.filter((pm) => pm.active).length
@@ -59,29 +59,32 @@ export function AdminOverviewPage() {
   const kpiCards = [
     {
       value: state.products.length,
-      label: 'Produk & Paket (CRUD)',
-      sublabel: `${state.categories.length} Kategori Store`,
+      label: t('Produk & Paket (CRUD)', 'Products & Plans (CRUD)'),
+      sublabel: t(`${state.categories.length} Kategori Store`, `${state.categories.length} Store Categories`),
       tone: 'text-coral',
       to: '/admin/products',
     },
     {
       value: state.users.length,
-      label: 'User Terdaftar (CRUD)',
-      sublabel: `${state.users.filter((u) => u.status === 'ACTIVE').length} Akun Aktif`,
+      label: t('User Terdaftar (CRUD)', 'Registered Users (CRUD)'),
+      sublabel: t(
+        `${state.users.filter((u) => u.status === 'ACTIVE').length} Akun Aktif`,
+        `${state.users.filter((u) => u.status === 'ACTIVE').length} Active Accounts`
+      ),
       tone: 'text-teal',
       to: '/admin/users',
     },
     {
       value: totalContentCount,
-      label: 'News & Artikel (CRUD)',
+      label: t('News & Artikel (CRUD)', 'News & Articles (CRUD)'),
       sublabel: `${state.announcements.length} News · ${state.kbArticles.length} KB`,
       tone: 'text-teal',
       to: '/admin/content',
     },
     {
       value: activePaymentCount,
-      label: 'Kanal QRIS Aktif',
-      sublabel: `${unpaidInvoices.length} Tagihan UNPAID`,
+      label: t('Kanal QRIS Aktif', 'Active QRIS Channels'),
+      sublabel: t(`${unpaidInvoices.length} Tagihan UNPAID`, `${unpaidInvoices.length} UNPAID Invoices`),
       tone: unpaidInvoices.length > 0 ? 'text-coral' : 'text-green-cta',
       to: '/admin/payments',
     },
@@ -90,31 +93,43 @@ export function AdminOverviewPage() {
   const modules: OverviewModuleCard[] = [
     {
       title: 'CRUD Product',
-      description: 'Tambah, ubah harga, stok, spesifikasi, atau hapus paket Hosting IIX, Paket Sekolah, dan Proxmox VPS.',
+      description: t(
+        'Tambah, ubah harga, stok, spesifikasi, atau hapus paket Hosting IIX, Paket Sekolah, dan Proxmox VPS.',
+        'Add, edit pricing, stock, specifications, or delete Hosting IIX, School Packages, and Proxmox VPS plans.'
+      ),
       to: '/admin/products',
       icon: 'spanner',
-      meta: `${state.products.length} paket terdaftar`,
+      meta: t(`${state.products.length} paket terdaftar`, `${state.products.length} registered plans`),
     },
     {
       title: 'CRUD User',
-      description: 'Kelola data akun pelanggan, hak akses role (Client / Admin), serta status akun aktif maupun suspend.',
+      description: t(
+        'Kelola data akun pelanggan, hak akses role (Client / Admin), serta status akun aktif maupun suspend.',
+        'Manage customer accounts, role permissions (Client / Admin), and active or suspended account status.'
+      ),
       to: '/admin/users',
       icon: 'user-filled',
-      meta: `${state.users.length} akun terdaftar`,
+      meta: t(`${state.users.length} akun terdaftar`, `${state.users.length} registered accounts`),
     },
     {
-      title: 'CRUD News & Artikel',
-      description: 'Publikasikan pengumuman resmi Announcements dan artikel panduan teknis Knowledgebase Hosting & VPS.',
+      title: t('CRUD News & Artikel', 'CRUD News & Articles'),
+      description: t(
+        'Publikasikan pengumuman resmi Announcements dan artikel panduan teknis Knowledgebase Hosting & VPS.',
+        'Publish official Announcements and technical Hosting & VPS Knowledgebase guides.'
+      ),
       to: '/admin/content',
       icon: 'announcement',
-      meta: `${totalContentCount} konten aktif`,
+      meta: t(`${totalContentCount} konten aktif`, `${totalContentCount} active items`),
     },
     {
-      title: 'Pengaturan Pembayaran QRIS',
-      description: 'Kelola konfigurasi QRIS Statis resmi Hostuner (+ Kode Unik Rp 128) dan konfirmasi tagihan menjadi PAID.',
+      title: t('Pengaturan Pembayaran QRIS', 'QRIS Payment Settings'),
+      description: t(
+        'Kelola konfigurasi QRIS Statis resmi Hostuner (+ Kode Unik Rp 128) dan konfirmasi tagihan menjadi PAID.',
+        'Manage official Hostuner Static QRIS settings (+ Rp 128 Unique Code) and confirm invoices as PAID.'
+      ),
       to: '/admin/payments',
       icon: 'credit-card',
-      meta: `${unpaidInvoices.length} tagihan menunggu`,
+      meta: t(`${unpaidInvoices.length} tagihan menunggu`, `${unpaidInvoices.length} pending invoices`),
     },
   ]
 
@@ -131,12 +146,18 @@ export function AdminOverviewPage() {
             Admin Dashboard Overview
           </h1>
           <p className="text-[13px] text-teal-muted">
-            Pusat kendali operasional Hostuner — kelola katalog produk, akun pelanggan, publikasi konten, dan verifikasi pembayaran QRIS Statis.
+            {t(
+              'Pusat kendali operasional Hostuner — kelola katalog produk, akun pelanggan, publikasi konten, dan verifikasi pembayaran QRIS Statis.',
+              'Hostuner operational control center — manage product catalog, customer accounts, content publishing, and Static QRIS payment verification.'
+            )}
           </p>
         </header>
 
         {/* 4 KPI Cards (Matches Figma 40) */}
-        <section aria-label="Ringkasan Metrik Admin" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section
+          aria-label={t('Ringkasan Metrik Admin', 'Admin Metrics Summary')}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        >
           {kpiCards.map((card) => (
             <Link
               key={card.label}
@@ -159,10 +180,16 @@ export function AdminOverviewPage() {
               </span>
               <div>
                 <p className="text-[13px] font-bold text-coral">
-                  {unpaidInvoices.length} Tagihan QRIS Statis Menunggu Konfirmasi Pembayaran
+                  {t(
+                    `${unpaidInvoices.length} Tagihan QRIS Statis Menunggu Konfirmasi Pembayaran`,
+                    `${unpaidInvoices.length} Static QRIS Invoices Awaiting Payment Confirmation`
+                  )}
                 </p>
                 <p className="text-[12px] text-charcoal">
-                  Verifikasi mutasi QRIS + Kode Unik Rp 128 lalu tandai tagihan sebagai PAID agar layanan pelanggan langsung aktif.
+                  {t(
+                    'Verifikasi mutasi QRIS + Kode Unik Rp 128 lalu tandai tagihan sebagai PAID agar layanan pelanggan langsung aktif.',
+                    'Verify QRIS transfer + Rp 128 Unique Code, then mark the invoice as PAID to activate the customer service immediately.'
+                  )}
                 </p>
               </div>
             </div>
@@ -170,7 +197,7 @@ export function AdminOverviewPage() {
               to="/admin/payments"
               className="rounded-full bg-coral px-5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-coral-hover"
             >
-              Verifikasi Tagihan →
+              {t('Verifikasi Tagihan →', 'Verify Invoices →')}
             </Link>
           </section>
         )}
@@ -180,17 +207,23 @@ export function AdminOverviewPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] font-bold text-teal">
-                Ringkasan Aktivitas Terbaru (Log Product, Log User, Log Payment)
+                {t(
+                  'Ringkasan Aktivitas Terbaru (Log Product, Log User, Log Payment)',
+                  'Latest Activity Summary (Product, User & Payment Logs)'
+                )}
               </h2>
               <p className="text-[12px] text-teal-muted">
-                Rekaman otomatis perubahan data terbaru dari seluruh modul sistem.
+                {t(
+                  'Rekaman otomatis perubahan data terbaru dari seluruh modul sistem.',
+                  'Automatic record of the latest data changes across all system modules.'
+                )}
               </p>
             </div>
             <Link
               to="/admin/logs"
               className="rounded-full border border-salmon bg-salmon-tint px-4 py-1.5 text-[12px] font-semibold text-coral transition-colors hover:bg-coral hover:text-white"
             >
-              Buka Log Activity →
+              {t('Buka Log Activity →', 'Open Activity Logs →')}
             </Link>
           </div>
 
@@ -224,9 +257,14 @@ export function AdminOverviewPage() {
 
         {/* Modul Manajemen Admin 2x2 Grid (Matches Figma 40) */}
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-          <h2 className="text-[17px] font-bold text-teal">Modul Manajemen Admin (Sesuai Spesifikasi Sistem)</h2>
+          <h2 className="text-[17px] font-bold text-teal">
+            {t('Modul Manajemen Admin (Sesuai Spesifikasi Sistem)', 'Admin Management Modules (Per System Specification)')}
+          </h2>
           <p className="mt-1 text-[12px] text-teal-muted">
-            Pilih modul di bawah ini untuk mengelola data layanan yang langsung terhubung ke etalase dan area pelanggan.
+            {t(
+              'Pilih modul di bawah ini untuk mengelola data layanan yang langsung terhubung ke etalase dan area pelanggan.',
+              'Select a module below to manage service data directly connected to the storefront and client area.'
+            )}
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -252,7 +290,7 @@ export function AdminOverviewPage() {
                     to={mod.to}
                     className="inline-flex items-center gap-1.5 rounded-full bg-coral px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-coral-hover"
                   >
-                    <span>Buka Modul →</span>
+                    <span>{t('Buka Modul →', 'Open Module →')}</span>
                   </Link>
                 </div>
               </article>
@@ -263,25 +301,30 @@ export function AdminOverviewPage() {
         {/* Session Info & Safe Demo Reset Strip */}
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-border-soft bg-white px-5 py-4 shadow-soft">
           <div className="text-[12px] text-teal-muted">
-            Sesi aktif: <strong className="text-teal">{currentUser?.name}</strong> ({currentUser?.email}) · Total{' '}
-            <strong className="text-teal">{state.logs.length}</strong> catatan log tersimpan lokal.
+            {t('Sesi aktif:', 'Active session:')}{' '}
+            <strong className="text-teal">{currentUser?.name}</strong> ({currentUser?.email}) ·{' '}
+            {t('Total', 'Total')} <strong className="text-teal">{state.logs.length}</strong>{' '}
+            {t('catatan log tersimpan lokal.', 'log entries stored locally.')}
           </div>
           <button
             type="button"
             onClick={() => setConfirmResetOpen(true)}
             className="rounded-full border border-border-soft bg-blush px-4 py-1.5 text-[12px] font-semibold text-teal transition-colors hover:border-coral hover:text-coral"
           >
-            Reset Data Awal Demo
+            {t('Reset Data Awal Demo', 'Reset Demo Seed Data')}
           </button>
         </section>
       </div>
 
       <ConfirmModal
         open={confirmResetOpen}
-        title="Reset Data Demo Hostuner?"
-        description="Seluruh perubahan produk, akun user, berita, artikel KB, dan status tagihan pada browser ini akan dikembalikan ke data awal QRIS Statis. Sesi login Anda juga akan di-reset."
-        confirmLabel="Ya, Reset Data"
-        cancelLabel="Batal"
+        title={t('Reset Data Demo Hostuner?', 'Reset Hostuner Demo Data?')}
+        description={t(
+          'Seluruh perubahan produk, akun user, berita, artikel KB, dan status tagihan pada browser ini akan dikembalikan ke data awal QRIS Statis. Sesi login Anda juga akan di-reset.',
+          'All product, user account, news, KB article, and invoice status changes in this browser will be restored to the initial Static QRIS demo data. Your login session will also be reset.'
+        )}
+        confirmLabel={t('Ya, Reset Data', 'Yes, Reset Data')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="coral"
         onCancel={() => setConfirmResetOpen(false)}
         onConfirm={() => {
@@ -298,7 +341,7 @@ export function AdminOverviewPage() {
  * Includes live UC-08 quick confirmation for unpaid QRIS invoices.
  */
 export function AdminLogsPage() {
-  const { state, formatPrice, markInvoicePaid } = useHostuner()
+  const { state, formatPrice, markInvoicePaid, t } = useHostuner()
   const [searchQuery, setSearchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | 'product' | 'user' | 'payment'>('all')
   const [invoiceToConfirm, setInvoiceToConfirm] = useState<InvoiceRecord | null>(null)
@@ -315,10 +358,10 @@ export function AdminLogsPage() {
   const paymentLogs = state.logs.filter((l) => l.logType === 'payment' && matchesQuery(l))
 
   const filterTabs: Array<{ key: 'all' | 'product' | 'user' | 'payment'; label: string; count: number }> = [
-    { key: 'all', label: 'Semua Log', count: productLogs.length + userLogs.length + paymentLogs.length },
-    { key: 'product', label: '1. Log Product', count: productLogs.length },
-    { key: 'user', label: '2. Log User', count: userLogs.length },
-    { key: 'payment', label: '3. Log Payment', count: paymentLogs.length },
+    { key: 'all', label: t('Semua Log', 'All Logs'), count: productLogs.length + userLogs.length + paymentLogs.length },
+    { key: 'product', label: t('1. Log Product', '1. Product Logs'), count: productLogs.length },
+    { key: 'user', label: t('2. Log User', '2. User Logs'), count: userLogs.length },
+    { key: 'payment', label: t('3. Log Payment', '3. Payment Logs'), count: paymentLogs.length },
   ]
 
   function renderLogGroup(title: string, subtitle: string, items: ActivityLog[]) {
@@ -330,14 +373,17 @@ export function AdminLogsPage() {
             <p className="text-[12px] text-teal-muted">{subtitle}</p>
           </div>
           <span className="rounded-full bg-blush px-3 py-1 text-[11px] font-bold text-teal-muted">
-            {items.length} catatan
+            {t(`${items.length} catatan`, `${items.length} entries`)}
           </span>
         </div>
 
         <div className="mt-4 space-y-2.5">
           {items.length === 0 ? (
             <p className="rounded-[12px] border border-border-soft bg-blush px-4 py-5 text-center text-[13px] text-teal-muted">
-              Tidak ada catatan aktivitas yang sesuai dengan filter pencarian.
+              {t(
+                'Tidak ada catatan aktivitas yang sesuai dengan filter pencarian.',
+                'No activity log entries match your search filter.'
+              )}
             </p>
           ) : (
             items.map((log) => (
@@ -374,7 +420,10 @@ export function AdminLogsPage() {
             Log Activity (Product, User &amp; Payment)
           </h1>
           <p className="text-[13px] text-teal-muted">
-            Pantau riwayat perubahan katalog layanan, aktivitas autentikasi pelanggan, dan status transaksi QRIS Statis.
+            {t(
+              'Pantau riwayat perubahan katalog layanan, aktivitas autentikasi pelanggan, dan status transaksi QRIS Statis.',
+              'Monitor service catalog change history, customer authentication activity, and Static QRIS transaction status.'
+            )}
           </p>
         </header>
 
@@ -389,8 +438,11 @@ export function AdminLogsPage() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nomor invoice, nama produk, email user, atau kata kunci log..."
-                aria-label="Cari catatan log aktivitas"
+                placeholder={t(
+                  'Cari nomor invoice, nama produk, email user, atau kata kunci log...',
+                  'Search invoice number, product name, user email, or log keyword...'
+                )}
+                aria-label={t('Cari catatan log aktivitas', 'Search activity log entries')}
                 className="w-full rounded-[12px] border border-border-soft bg-input-bg py-2.5 pr-4 pl-10 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-coral focus:bg-white focus:outline-none"
               />
             </div>
@@ -423,17 +475,20 @@ export function AdminLogsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-[17px] font-bold text-teal">
-                  Konfirmasi Pembayaran QRIS Statis
+                  {t('Konfirmasi Pembayaran QRIS Statis', 'Static QRIS Payment Confirmation')}
                 </h2>
                 <p className="text-[12px] text-teal-muted">
-                  Verifikasi tagihan pelanggan agar status invoice berubah menjadi PAID dan tercatat pada Log Payment.
+                  {t(
+                    'Verifikasi tagihan pelanggan agar status invoice berubah menjadi PAID dan tercatat pada Log Payment.',
+                    'Verify customer invoices so their status updates to PAID and is recorded in Payment Logs.'
+                  )}
                 </p>
               </div>
               <Link
                 to="/admin/payments"
                 className="text-[12px] font-semibold text-coral hover:underline"
               >
-                Kelola Pengaturan QRIS →
+                {t('Kelola Pengaturan QRIS →', 'Manage QRIS Settings →')}
               </Link>
             </div>
 
@@ -460,7 +515,7 @@ export function AdminLogsPage() {
                         </span>
                       </div>
                       <p className="text-[12px] text-charcoal">
-                        {inv.customerName} ({inv.customerEmail}) · Nominal:{' '}
+                        {inv.customerName} ({inv.customerEmail}) · {t('Nominal:', 'Amount:')}{' '}
                         <strong>{formatPrice(inv.breakdown.totalDueIdr)}</strong>
                       </p>
                     </div>
@@ -470,7 +525,7 @@ export function AdminLogsPage() {
                         to={`/checkout/invoice/${inv.invoiceNumber}`}
                         className="rounded-full border border-border-soft bg-white px-3.5 py-1.5 text-[12px] font-semibold text-teal transition-colors hover:border-salmon"
                       >
-                        Lihat Invoice
+                        {t('Lihat Invoice', 'View Invoice')}
                       </Link>
                       {!isPaid ? (
                         <button
@@ -478,11 +533,11 @@ export function AdminLogsPage() {
                           onClick={() => setInvoiceToConfirm(inv)}
                           className="rounded-full bg-green-cta px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
                         >
-                          ✓ Tandai Lunas (PAID)
+                          {t('✓ Tandai Lunas (PAID)', '✓ Mark as PAID')}
                         </button>
                       ) : (
                         <span className="rounded-full bg-green-soft px-3.5 py-1.5 text-[12px] font-semibold text-green-cta">
-                          Lunas · {inv.paidAt ?? 'Terkonfirmasi'}
+                          {t('Lunas', 'Paid')} · {inv.paidAt ?? t('Terkonfirmasi', 'Confirmed')}
                         </span>
                       )}
                     </div>
@@ -496,36 +551,51 @@ export function AdminLogsPage() {
         {/* 3 Grouped Log Cards (Matches Figma 41) */}
         {(typeFilter === 'all' || typeFilter === 'product') &&
           renderLogGroup(
-            '1. Log Product',
-            'Catatan penambahan, pembaruan harga/stok, penghapusan produk, serta publikasi konten.',
+            t('1. Log Product', '1. Product Logs'),
+            t(
+              'Catatan penambahan, pembaruan harga/stok, penghapusan produk, serta publikasi konten.',
+              'Records of product additions, price/stock updates, deletions, and content publications.'
+            ),
             productLogs
           )}
 
         {(typeFilter === 'all' || typeFilter === 'user') &&
           renderLogGroup(
-            '2. Log User',
-            'Catatan login, registrasi akun baru, logout, serta perubahan data akun oleh Admin.',
+            t('2. Log User', '2. User Logs'),
+            t(
+              'Catatan login, registrasi akun baru, logout, serta perubahan data akun oleh Admin.',
+              'Records of logins, new account registrations, logouts, and Admin account updates.'
+            ),
             userLogs
           )}
 
         {(typeFilter === 'all' || typeFilter === 'payment') &&
           renderLogGroup(
-            '3. Log Payment',
-            'Catatan penerbitan invoice QRIS Statis, tiket konfirmasi pembayaran, dan pelunasan tagihan.',
+            t('3. Log Payment', '3. Payment Logs'),
+            t(
+              'Catatan penerbitan invoice QRIS Statis, tiket konfirmasi pembayaran, dan pelunasan tagihan.',
+              'Records of Static QRIS invoice issuance, payment confirmation tickets, and invoice settlements.'
+            ),
             paymentLogs
           )}
       </div>
 
       <ConfirmModal
         open={Boolean(invoiceToConfirm)}
-        title={`Konfirmasi Pelunasan #${invoiceToConfirm?.invoiceNumber ?? ''}?`}
+        title={t(
+          `Konfirmasi Pelunasan #${invoiceToConfirm?.invoiceNumber ?? ''}?`,
+          `Confirm Payment for #${invoiceToConfirm?.invoiceNumber ?? ''}?`
+        )}
         description={
           invoiceToConfirm
-            ? `Pastikan mutasi QRIS Statis dari ${invoiceToConfirm.customerName} sebesar ${formatPrice(invoiceToConfirm.breakdown.totalDueIdr)} (termasuk kode unik Rp 128) telah diterima. Status pesanan pelanggan akan otomatis menjadi ACTIVE.`
+            ? t(
+                `Pastikan mutasi QRIS Statis dari ${invoiceToConfirm.customerName} sebesar ${formatPrice(invoiceToConfirm.breakdown.totalDueIdr)} (termasuk kode unik Rp 128) telah diterima. Status pesanan pelanggan akan otomatis menjadi ACTIVE.`,
+                `Confirm that the Static QRIS transfer from ${invoiceToConfirm.customerName} for ${formatPrice(invoiceToConfirm.breakdown.totalDueIdr)} (including Rp 128 unique code) has been received. The customer order status will automatically become ACTIVE.`
+              )
             : ''
         }
-        confirmLabel="Konfirmasi PAID"
-        cancelLabel="Batal"
+        confirmLabel={t('Konfirmasi PAID', 'Confirm PAID')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="green"
         onCancel={() => setInvoiceToConfirm(null)}
         onConfirm={() => {

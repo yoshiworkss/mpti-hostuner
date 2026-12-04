@@ -33,6 +33,38 @@ export function TopUtilityBar({ mode = 'public' }: TopUtilityBarProps) {
         </Link>
 
         <div className="flex flex-wrap items-center gap-[10px]">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setLangOpen((v) => !v)}
+              aria-expanded={langOpen}
+              aria-label={t('Pilih bahasa', 'Choose language')}
+              className="inline-flex items-center gap-[6px] rounded-full bg-white px-[12px] py-[6px] text-[12px] font-semibold text-teal shadow-xs transition-colors hover:bg-mint-strip"
+            >
+              <FigmaIcon name="globe-teal" size={14} />
+              <span>{language} ▾</span>
+            </button>
+            {langOpen && (
+              <div className="absolute right-0 z-40 mt-2 w-40 rounded-[14px] border border-salmon-border bg-white p-1.5 shadow-soft">
+                {(['Indonesia', 'English'] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => {
+                      setLanguage(lang)
+                      setLangOpen(false)
+                    }}
+                    className={`flex w-full items-center justify-between rounded-[10px] px-3 py-1.5 text-left text-[12px] font-medium ${
+                      language === lang ? 'bg-salmon-tint font-semibold text-coral' : 'text-teal hover:bg-blush'
+                    }`}
+                  >
+                    <span>{lang}</span>
+                    {language === lang && <span>✓</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-strip px-[14px] py-[6px] text-[12px] font-semibold text-teal">
             <FigmaIcon name="user-filled" size={14} />
             {t('Halo', 'Hello')}, {currentUser?.name ?? 'Admin Hostuner'} ({t('Superadmin Aktif', 'Active Superadmin')})

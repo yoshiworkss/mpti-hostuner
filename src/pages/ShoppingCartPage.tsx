@@ -30,11 +30,11 @@ export function ShoppingCartPage() {
       <PageShell sidebar={<StoreSidebar activeActionSlug="cart" />}>
         <BreadcrumbBackBar
           backTo="/"
-          backLabel="← Back"
+          backLabel={t('← Kembali', '← Back')}
           segments={[
-            { label: 'Home', to: '/' },
-            { label: 'Store', to: '/store/hosting-iix' },
-            { label: 'Shopping Cart' },
+            { label: t('Beranda', 'Home'), to: '/' },
+            { label: t('Layanan', 'Store'), to: '/store/hosting-iix' },
+            { label: t('Keranjang Belanja', 'Shopping Cart') },
           ]}
         />
 
@@ -90,17 +90,17 @@ export function ShoppingCartPage() {
       <PageShell sidebar={<StoreSidebar activeActionSlug="cart" />}>
         <BreadcrumbBackBar
           backTo="/store/hosting-iix"
-          backLabel="← Back"
+          backLabel={t('← Kembali', '← Back')}
           segments={[
-            { label: 'Home', to: '/' },
-            { label: 'Store', to: '/store/hosting-iix' },
-            { label: 'Shopping Cart' },
+            { label: t('Beranda', 'Home'), to: '/' },
+            { label: t('Layanan', 'Store'), to: '/store/hosting-iix' },
+            { label: t('Keranjang Belanja', 'Shopping Cart') },
           ]}
         />
 
         <header>
           <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-            Shopping Cart
+            {t('Keranjang Belanja', 'Shopping Cart')}
           </h1>
           <div className="mt-3 h-[1.5px] w-full bg-salmon/55" />
         </header>
@@ -138,9 +138,14 @@ export function ShoppingCartPage() {
         {visibleInvoices.length > 0 && (
           <section className="rounded-[20px] border border-border-soft bg-white p-5 shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[15px] font-bold text-teal">Tagihan / Invoice Terakhir Anda</h2>
+              <h2 className="text-[15px] font-bold text-teal">
+                {t('Tagihan / Invoice Terakhir Anda', 'Your Recent Invoices')}
+              </h2>
               <span className="text-[11px] font-medium text-teal-muted">
-                {visibleInvoices.length} invoice tersimpan
+                {t(
+                  `${visibleInvoices.length} invoice tersimpan`,
+                  `${visibleInvoices.length} saved invoice${visibleInvoices.length === 1 ? '' : 's'}`
+                )}
               </span>
             </div>
             <div className="mt-3 space-y-2.5">
@@ -159,7 +164,7 @@ export function ShoppingCartPage() {
                             : 'bg-salmon-tint text-coral'
                         }`}
                       >
-                        {inv.paymentStatus}
+                        {inv.paymentStatus === 'paid' ? t('LUNAS', 'PAID') : t('BELUM LUNAS', 'UNPAID')}
                       </span>
                     </p>
                     <p className="mt-0.5 text-[12px] text-teal-muted">
@@ -170,7 +175,7 @@ export function ShoppingCartPage() {
                     to={`/checkout/invoice/${encodeURIComponent(inv.invoiceNumber)}`}
                     className="rounded-full bg-teal px-4 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
                   >
-                    Lihat Invoice →
+                    {t('Lihat Invoice →', 'View Invoice →')}
                   </Link>
                 </div>
               ))}
@@ -213,26 +218,28 @@ export function ShoppingCartPage() {
       <div className="space-y-6">
         <BreadcrumbBackBar
           backTo="/store/hosting-iix"
-          backLabel="← Continue Shopping"
+          backLabel={t('← Lanjut Belanja', '← Continue Shopping')}
           segments={[
-            { label: 'Home', to: '/' },
-            { label: 'Store', to: '/store/hosting-iix' },
-            { label: 'Shopping Cart' },
+            { label: t('Beranda', 'Home'), to: '/' },
+            { label: t('Layanan', 'Store'), to: '/store/hosting-iix' },
+            { label: t('Keranjang Belanja', 'Shopping Cart') },
           ]}
         />
 
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-              Shopping Cart
+              {t('Keranjang Belanja', 'Shopping Cart')}
             </h1>
             <p className="mt-0.5 text-[13px] text-teal-muted">
-              Centang paket atau domain yang ingin Anda lanjutkan ke halaman Review &amp; Checkout. Item lain akan tetap
-              tersimpan di keranjang.
+              {t(
+                'Centang paket atau domain yang ingin Anda lanjutkan ke halaman Review & Checkout. Item lain akan tetap tersimpan di keranjang.',
+                'Check the plans or domains you want to proceed to Review & Checkout. Other items will remain in your cart.'
+              )}
             </p>
           </div>
           <span className="rounded-full bg-salmon-tint px-4 py-1.5 text-[12px] font-bold text-coral">
-            {selectedItems.length} / {state.cart.length} Dipilih
+            {selectedItems.length} / {state.cart.length} {t('Dipilih', 'Selected')}
           </span>
         </header>
 
@@ -248,12 +255,12 @@ export function ShoppingCartPage() {
                   className="h-4 w-4 rounded accent-coral"
                 />
                 <span>
-                  Pilih Semua ({selectedItems.length}/{state.cart.length})
+                  {t('Pilih Semua', 'Select All')} ({selectedItems.length}/{state.cart.length})
                 </span>
               </label>
 
               <Link to="/store/hosting-iix" className="text-[12px] font-semibold text-coral hover:underline">
-                + Tambah Layanan Lain
+                {t('+ Tambah Layanan Lain', '+ Add More Services')}
               </Link>
             </div>
 
@@ -270,7 +277,10 @@ export function ShoppingCartPage() {
                     <div className="flex items-start gap-3">
                       <input
                         type="checkbox"
-                        aria-label={`Pilih ${item.productName ?? item.domainName}`}
+                        aria-label={t(
+                          `Pilih ${item.productName ?? item.domainName}`,
+                          `Select ${item.productName ?? item.domainName}`
+                        )}
                         checked={isChecked}
                         onChange={() => toggleItem(item.id)}
                         className="mt-1 h-4 w-4 shrink-0 rounded accent-coral"
@@ -281,11 +291,17 @@ export function ShoppingCartPage() {
                           <div>
                             <p className="text-[15px] font-bold text-teal">
                               {item.productName ??
-                                (item.type === 'domain_transfer' ? 'Domain Transfer' : 'Domain Registration')}
+                                (item.type === 'domain_transfer'
+                                  ? t('Transfer Domain', 'Domain Transfer')
+                                  : t('Registrasi Domain', 'Domain Registration'))}
                             </p>
                             <p className="mt-0.5 text-[13px] text-teal-muted">
                               {item.domainName} •{' '}
-                              <span>{item.billingCycle === 'annually' ? 'Annually' : 'Monthly'}</span>
+                              <span>
+                                {item.billingCycle === 'annually'
+                                  ? t('Tahunan', 'Annually')
+                                  : t('Bulanan', 'Monthly')}
+                              </span>
                             </p>
                           </div>
 
@@ -298,7 +314,7 @@ export function ShoppingCartPage() {
                               onClick={() => setItemToRemove(item)}
                               className="text-[12px] font-semibold text-coral hover:underline"
                             >
-                              Hapus
+                              {t('Hapus', 'Remove')}
                             </button>
                           </div>
                         </div>
@@ -306,7 +322,9 @@ export function ShoppingCartPage() {
                         {/* Inline Cycle Switcher for Hosting/VPS items */}
                         {item.productId && (
                           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-soft pt-2.5">
-                            <span className="text-[12px] font-medium text-teal-muted">Siklus Tagihan:</span>
+                            <span className="text-[12px] font-medium text-teal-muted">
+                              {t('Siklus Tagihan:', 'Billing Cycle:')}
+                            </span>
                             <div className="inline-flex rounded-full border border-salmon-border bg-blush p-0.5">
                               {(['monthly', 'annually'] as const).map((cycle) => (
                                 <button
@@ -319,7 +337,9 @@ export function ShoppingCartPage() {
                                       : 'text-teal hover:text-coral'
                                   }`}
                                 >
-                                  {cycle === 'annually' ? 'Annually (-15%)' : 'Monthly'}
+                                  {cycle === 'annually'
+                                    ? t('Tahunan (-15%)', 'Annually (-15%)')
+                                    : t('Bulanan', 'Monthly')}
                                 </button>
                               ))}
                             </div>
@@ -329,17 +349,17 @@ export function ShoppingCartPage() {
                         {item.type === 'hosting_domain' && (
                           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-blush px-3.5 py-2 text-[12px]">
                             <span className="font-medium text-teal">
-                              Domain{' '}
+                              {t('Domain', 'Domain')}{' '}
                               {item.domainAction === 'transfer'
-                                ? 'Transfer'
+                                ? t('Transfer', 'Transfer')
                                 : item.domainAction === 'existing'
-                                  ? 'Existing NS'
-                                  : 'Registration'}{' '}
+                                  ? t('Nameserver Eksisting', 'Existing NS')
+                                  : t('Registrasi', 'Registration')}{' '}
                               — {item.domainName}
                             </span>
                             {item.isFreeDomainApplied ? (
                               <span className="rounded-full bg-green-soft px-3 py-0.5 text-[11px] font-bold text-green-cta uppercase">
-                                FREE
+                                {t('GRATIS', 'FREE')}
                               </span>
                             ) : (
                               <span className="font-bold text-teal">{formatPrice(item.domainPriceIdr)}</span>
@@ -358,41 +378,50 @@ export function ShoppingCartPage() {
           <aside className="w-full shrink-0 md:sticky md:top-6 md:w-[310px] lg:w-[340px]">
             <div className="overflow-hidden rounded-[20px] border border-salmon-border bg-white shadow-soft">
               <div className="bg-coral px-6 py-4">
-                <h2 className="text-[17px] font-bold text-white">Ringkasan Item Terpilih</h2>
+                <h2 className="text-[17px] font-bold text-white">
+                  {t('Ringkasan Item Terpilih', 'Selected Items Summary')}
+                </h2>
               </div>
 
               <div className="space-y-3 p-6 text-[13px]">
                 <div className="flex items-center justify-between text-teal">
-                  <span>Item Dipilih:</span>
-                  <span className="font-bold">{selectedItems.length} layanan</span>
+                  <span>{t('Item Dipilih:', 'Selected Items:')}</span>
+                  <span className="font-bold">
+                    {t(
+                      `${selectedItems.length} layanan`,
+                      `${selectedItems.length} service${selectedItems.length === 1 ? '' : 's'}`
+                    )}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between text-teal">
-                  <span>Subtotal Layanan:</span>
+                  <span>{t('Subtotal Layanan:', 'Service Subtotal:')}</span>
                   <span className="font-semibold">{formatPrice(breakdown.subtotalIdr)}</span>
                 </div>
                 <div className="flex items-center justify-between text-teal">
-                  <span>Domain 1 Tahun:</span>
+                  <span>{t('Domain 1 Tahun:', '1-Year Domain:')}</span>
                   <span
                     className={`font-semibold ${hasFreeDomain && breakdown.domainPriceIdr === 0 ? 'text-green-cta' : ''}`}
                   >
                     {hasFreeDomain && breakdown.domainPriceIdr === 0
-                      ? 'FREE'
+                      ? t('GRATIS', 'FREE')
                       : formatPrice(breakdown.domainPriceIdr)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-teal">
-                  <span>Pajak PPN ({breakdown.taxRatePercent}%):</span>
+                  <span>
+                    {t(`Pajak PPN (${breakdown.taxRatePercent}%):`, `VAT (${breakdown.taxRatePercent}%):`)}
+                  </span>
                   <span className="font-semibold">{formatPrice(breakdown.taxAmountIdr)}</span>
                 </div>
                 <div className="flex items-center justify-between text-teal">
-                  <span>Kode Unik QRIS:</span>
+                  <span>{t('Kode Unik QRIS:', 'QRIS Unique Code:')}</span>
                   <span className="font-semibold">{formatPrice(breakdown.uniqueVerificationCodeIdr)}</span>
                 </div>
 
                 <div className="my-2 h-px bg-border-soft" />
 
                 <div>
-                  <p className="text-[15px] font-bold text-teal">Estimasi Total:</p>
+                  <p className="text-[15px] font-bold text-teal">{t('Estimasi Total:', 'Estimated Total:')}</p>
                   <p className="mt-1 text-right text-[23px] font-bold text-teal">
                     {formatPrice(breakdown.totalDueIdr)}
                   </p>
@@ -404,12 +433,20 @@ export function ShoppingCartPage() {
                   onClick={handleProceedSelected}
                   className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-green-cta px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-green-cta-hover disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <span>Checkout Terpilih ({selectedItems.length}) →</span>
+                  <span>
+                    {t(
+                      `Checkout Terpilih (${selectedItems.length}) →`,
+                      `Checkout Selected (${selectedItems.length}) →`
+                    )}
+                  </span>
                 </button>
 
                 {selectedItems.length === 0 && (
                   <p className="text-center text-[11px] font-medium text-coral">
-                    Centang minimal 1 item untuk melanjutkan ke Review &amp; Checkout.
+                    {t(
+                      'Centang minimal 1 item untuk melanjutkan ke Review & Checkout.',
+                      'Select at least 1 item to proceed to Review & Checkout.'
+                    )}
                   </p>
                 )}
               </div>
@@ -420,14 +457,17 @@ export function ShoppingCartPage() {
 
       <ConfirmModal
         open={Boolean(itemToRemove)}
-        title="Hapus Item dari Shopping Cart?"
+        title={t('Hapus Item dari Keranjang Belanja?', 'Remove Item from Shopping Cart?')}
         description={
           itemToRemove
-            ? `Anda yakin ingin menghapus "${itemToRemove.productName ?? itemToRemove.domainName}" dari keranjang belanja?`
+            ? t(
+                `Anda yakin ingin menghapus "${itemToRemove.productName ?? itemToRemove.domainName}" dari keranjang belanja?`,
+                `Are you sure you want to remove "${itemToRemove.productName ?? itemToRemove.domainName}" from your shopping cart?`
+              )
             : ''
         }
-        confirmLabel="Ya, Hapus Item"
-        cancelLabel="Batal"
+        confirmLabel={t('Ya, Hapus Item', 'Yes, Remove Item')}
+        cancelLabel={t('Batal', 'Cancel')}
         tone="coral"
         onConfirm={() => {
           if (itemToRemove) {

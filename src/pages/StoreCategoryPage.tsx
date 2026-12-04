@@ -91,7 +91,7 @@ export function StoreCategoryPage() {
       {/* FR-04 Search, Filter & Monthly / Annually Switcher */}
       {categoryProducts.length > 0 && (
         <section
-          aria-label="Filter dan Siklus Tagihan Store"
+          aria-label={t('Filter dan Siklus Tagihan Store', 'Store Filter and Billing Cycle')}
           className="rounded-[16px] border border-salmon-border bg-white p-4 shadow-soft"
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -99,7 +99,7 @@ export function StoreCategoryPage() {
               <FigmaIcon name="search" size={15} className="text-teal-muted" />
               <input
                 type="search"
-                aria-label={`Cari paket di ${activeCategory.name}`}
+                aria-label={t(`Cari paket di ${activeCategory.name}`, `Search plans in ${activeCategory.name}`)}
                 value={searchQuery}
                 onChange={(e) => {
                   setQueryState({ slug: activeCategory.slug, q: e.target.value })
@@ -168,10 +168,13 @@ export function StoreCategoryPage() {
       ) : filteredProducts.length === 0 ? (
         <div className="rounded-[20px] border border-salmon-border bg-white p-8 text-center shadow-soft">
           <p className="text-[16px] font-bold text-teal">
-            Tidak ada paket yang cocok dengan pencarian Anda.
+            {t('Tidak ada paket yang cocok dengan pencarian Anda.', 'No plans match your search.')}
           </p>
           <p className="mt-1 text-[13px] text-teal-muted">
-            Ubah kata kunci pencarian atau matikan filter Gratis Domain untuk melihat semua paket.
+            {t(
+              'Ubah kata kunci pencarian atau matikan filter Gratis Domain untuk melihat semua paket.',
+              'Try changing your search keyword or turning off the Free Domain filter to view all plans.'
+            )}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <button
@@ -182,13 +185,13 @@ export function StoreCategoryPage() {
               }}
               className="rounded-full bg-coral px-5 py-2 text-[13px] font-semibold text-white hover:bg-coral-hover"
             >
-              Reset Filter
+              {t('Reset Filter', 'Reset Filters')}
             </button>
             <Link
               to={`/search?q=${encodeURIComponent(searchQuery)}`}
               className="rounded-full border border-border-soft bg-blush px-5 py-2 text-[13px] font-semibold text-teal hover:border-salmon"
             >
-              Cari di Semua Layanan →
+              {t('Cari di Semua Layanan →', 'Search All Services →')}
             </Link>
           </div>
         </div>
@@ -210,24 +213,28 @@ export function StoreCategoryPage() {
       {filteredProducts.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border-soft bg-white px-5 py-3 shadow-soft">
           <p className="text-[12px] text-teal-muted">
-            Menampilkan{' '}
+            {t('Menampilkan', 'Showing')}{' '}
             <strong className="text-teal">
               {(currentPage - 1) * effectivePageSize + 1}–
               {Math.min(currentPage * effectivePageSize, filteredProducts.length)}
             </strong>{' '}
-            dari <strong className="text-teal">{filteredProducts.length}</strong> paket
+            {t('dari', 'of')} <strong className="text-teal">{filteredProducts.length}</strong>{' '}
+            {t('paket', 'plans')}
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
             {totalPages > 1 && (
-              <nav aria-label="Pagination Produk" className="inline-flex items-center gap-1.5">
+              <nav
+                aria-label={t('Pagination Produk', 'Product Pagination')}
+                className="inline-flex items-center gap-1.5"
+              >
                 <button
                   type="button"
                   disabled={currentPage <= 1}
                   onClick={() => setPageState({ key: filterKey, page: Math.max(1, currentPage - 1) })}
                   className="rounded-full border border-border-soft bg-blush px-3 py-1 text-[12px] font-semibold text-teal disabled:opacity-40"
                 >
-                  ‹ Prev
+                  {t('‹ Sebelumnya', '‹ Prev')}
                 </button>
                 {Array.from({ length: totalPages }).map((_, idx) => {
                   const pNum = idx + 1
@@ -256,7 +263,7 @@ export function StoreCategoryPage() {
                   }
                   className="rounded-full border border-border-soft bg-blush px-3 py-1 text-[12px] font-semibold text-teal disabled:opacity-40"
                 >
-                  Next ›
+                  {t('Berikutnya ›', 'Next ›')}
                 </button>
               </nav>
             )}
@@ -270,7 +277,9 @@ export function StoreCategoryPage() {
                 }}
                 className="rounded-full border border-salmon-border bg-salmon-tint/60 px-3 py-1 text-[11px] font-semibold text-coral hover:bg-salmon-tint"
               >
-                {pageSize === 0 ? 'Mode Halaman (6/hal)' : `Tampilkan Semua (${filteredProducts.length})`}
+                {pageSize === 0
+                  ? t('Mode Halaman (6/hal)', 'Paged Mode (6/page)')
+                  : t(`Tampilkan Semua (${filteredProducts.length})`, `Show All (${filteredProducts.length})`)}
               </button>
             )}
           </div>

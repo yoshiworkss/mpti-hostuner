@@ -125,7 +125,7 @@ export function KnowledgebaseIndexPage() {
             type="submit"
             className="h-[38px] shrink-0 rounded-full bg-teal px-7 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
           >
-            Search
+            {t('Cari', 'Search')}
           </button>
         </div>
         <FieldError message={searchError} />
@@ -134,7 +134,7 @@ export function KnowledgebaseIndexPage() {
       {/* Categories Card (Shown on Main Index) */}
       {!activeQuery && (
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-          <h2 className="text-[17px] font-bold text-teal">Categories</h2>
+          <h2 className="text-[17px] font-bold text-teal">{t('Kategori', 'Categories')}</h2>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Link
               to="/knowledgebase/hosting"
@@ -143,7 +143,9 @@ export function KnowledgebaseIndexPage() {
               <FigmaIcon name="folder-open" size={20} className="text-coral" />
               <div>
                 <p className="text-[14px] font-bold text-coral">Hosting ({hostingCount})</p>
-                <p className="text-[12px] text-teal-muted">Dasar menggunakan hosting cPanel &amp; WordPress</p>
+                <p className="text-[12px] text-teal-muted">
+                  {t('Dasar menggunakan hosting cPanel & WordPress', 'Basics of using cPanel hosting & WordPress')}
+                </p>
               </div>
             </Link>
 
@@ -154,7 +156,9 @@ export function KnowledgebaseIndexPage() {
               <FigmaIcon name="folder-open" size={20} className="text-teal" />
               <div>
                 <p className="text-[14px] font-bold text-teal">VPS ({vpsCount})</p>
-                <p className="text-[12px] text-teal-muted">Panduan server Proxmox VPS Virtualizor</p>
+                <p className="text-[12px] text-teal-muted">
+                  {t('Panduan server Proxmox VPS Virtualizor', 'Proxmox VPS Virtualizor server guides')}
+                </p>
               </div>
             </Link>
           </div>
@@ -166,8 +170,8 @@ export function KnowledgebaseIndexPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[17px] font-bold text-teal">
             {activeQuery
-              ? `Ditemukan ${matchingArticles.length} Artikel`
-              : 'Most Popular Articles'}
+              ? t(`Ditemukan ${matchingArticles.length} Artikel`, `Found ${matchingArticles.length} Articles`)
+              : t('Artikel Paling Populer', 'Most Popular Articles')}
           </h2>
           {activeQuery && (
             <button
@@ -178,7 +182,7 @@ export function KnowledgebaseIndexPage() {
               }}
               className="text-[12px] font-semibold text-coral hover:underline"
             >
-              Reset Pencarian
+              {t('Reset Pencarian', 'Reset Search')}
             </button>
           )}
         </div>
@@ -186,10 +190,15 @@ export function KnowledgebaseIndexPage() {
         {matchingArticles.length === 0 ? (
           <div className="mt-4 rounded-[14px] border border-border-soft bg-blush p-6 text-center">
             <p className="text-[15px] font-bold text-teal">
-              Artikel dengan kata kunci &quot;{activeQuery}&quot; tidak ditemukan.
+              {t(
+                `Artikel dengan kata kunci "${activeQuery}" tidak ditemukan.`,
+                `No articles found matching "${activeQuery}".`
+              )}
             </p>
             <p className="mt-1 text-[12px] text-teal-muted">
-              Coba kata kunci lain seperti <strong>cPanel</strong>, <strong>WordPress</strong>, atau{' '}
+              {t('Coba kata kunci lain seperti ', 'Try another keyword such as ')}
+              <strong>cPanel</strong>, <strong>WordPress</strong>
+              {t(', atau ', ', or ')}
               <strong>Backup</strong>.
             </p>
           </div>
@@ -223,7 +232,7 @@ export function KnowledgebaseIndexPage() {
  */
 export function KnowledgebaseCategoryPage() {
   const { category } = useParams<{ category: string }>()
-  const { state } = useHostuner()
+  const { state, t } = useHostuner()
 
   const slug = category === 'vps' ? 'vps' : 'hosting'
   const categoryLabel = slug === 'vps' ? 'VPS' : 'Hosting'
@@ -235,60 +244,70 @@ export function KnowledgebaseCategoryPage() {
       sidebar={
         <SupportSidebar
           activeSupportKey="knowledgebase"
-          topCard={<SidebarCardSection title="Categories" items={categoryItems} />}
+          topCard={<SidebarCardSection title={t('Kategori', 'Categories')} items={categoryItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo="/knowledgebase"
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={[
-          { label: 'Portal Home', to: '/' },
-          { label: 'Knowledgebase', to: '/knowledgebase' },
+          { label: t('Beranda', 'Portal Home'), to: '/' },
+          { label: t('Panduan', 'Knowledgebase'), to: '/knowledgebase' },
           { label: `${categoryLabel} (${articles.length})` },
         ]}
       />
 
       <header>
         <h1 className="text-[26px] font-bold tracking-wide text-teal uppercase md:text-[28px]">
-          Knowledgebase — {categoryLabel}
+          {t(`Panduan — ${categoryLabel}`, `Knowledgebase — ${categoryLabel}`)}
         </h1>
         <p className="mt-1 text-[13px] text-teal-muted">
           {slug === 'hosting'
-            ? 'Kumpulan panduan resmi pengelolaan cPanel, WordPress, keamanan, dan backup Hosting IIX.'
-            : 'Dokumentasi pengelolaan server virtual Proxmox VPS Virtualizor.'}
+            ? t(
+                'Kumpulan panduan resmi pengelolaan cPanel, WordPress, keamanan, dan backup Hosting IIX.',
+                'Official guides for managing cPanel, WordPress, security, and Hosting IIX backups.'
+              )
+            : t(
+                'Dokumentasi pengelolaan server virtual Proxmox VPS Virtualizor.',
+                'Documentation for managing Proxmox VPS Virtualizor virtual servers.'
+              )}
         </p>
       </header>
 
       {articles.length === 0 ? (
         <section className="rounded-[20px] border border-salmon-border bg-white p-8 text-center shadow-soft">
           <span className="inline-flex rounded-full bg-salmon-tint px-3.5 py-1 text-[11px] font-bold text-coral uppercase">
-            Folder Kosong
+            {t('Folder Kosong', 'Empty Folder')}
           </span>
-          <h2 className="mt-3 text-[20px] font-bold text-teal">No Articles Found</h2>
+          <h2 className="mt-3 text-[20px] font-bold text-teal">{t('Belum Ada Artikel', 'No Articles Found')}</h2>
           <p className="mx-auto mt-2 max-w-[440px] text-[13px] text-teal-muted">
-            Belum ada artikel yang diterbitkan pada folder <strong>{categoryLabel}</strong>. Anda dapat membaca panduan
-            Hosting atau membuka tiket bantuan teknis.
+            {t('Belum ada artikel yang diterbitkan pada folder ', 'No articles have been published in the ')}
+            <strong>{categoryLabel}</strong>
+            {t(
+              '. Anda dapat membaca panduan Hosting atau membuka tiket bantuan teknis.',
+              ' folder yet. You can read our Hosting guides or open a technical support ticket.'
+            )}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link
               to="/knowledgebase/hosting"
               className="rounded-full bg-coral px-6 py-2.5 text-[13px] font-semibold text-white hover:bg-coral-hover"
             >
-              Lihat Folder Hosting →
+              {t('Lihat Folder Hosting →', 'View Hosting Folder →')}
             </Link>
             <Link
               to="/tickets/open"
               className="rounded-full border border-border-soft bg-blush px-6 py-2.5 text-[13px] font-semibold text-teal hover:border-salmon"
             >
-              Open Ticket
+              {t('Buka Tiket', 'Open Ticket')}
             </Link>
           </div>
         </section>
       ) : (
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
           <h2 className="text-[17px] font-bold text-teal">
-            Artikel dalam Folder {categoryLabel} ({articles.length})
+            {t(`Artikel dalam Folder ${categoryLabel} (${articles.length})`, `Articles in ${categoryLabel} (${articles.length})`)}
           </h2>
           <div className="mt-4 space-y-3">
             {articles.map((article) => (
@@ -306,7 +325,7 @@ export function KnowledgebaseCategoryPage() {
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-muted">
-                    {article.views} views
+                    {t(`${article.views} tayangan`, `${article.views} views`)}
                   </span>
                 </div>
               </Link>
@@ -323,7 +342,7 @@ export function KnowledgebaseCategoryPage() {
  */
 export function KnowledgebaseArticlePage() {
   const { slug } = useParams<{ slug: string }>()
-  const { state } = useHostuner()
+  const { state, t } = useHostuner()
 
   const article = state.kbArticles.find((a) => a.slug === slug) ?? state.kbArticles[0]
   const folderArticlesCount = state.kbArticles.filter((a) => a.categorySlug === article.categorySlug).length
@@ -334,16 +353,16 @@ export function KnowledgebaseArticlePage() {
       sidebar={
         <SupportSidebar
           activeSupportKey="knowledgebase"
-          topCard={<SidebarCardSection title="Categories" items={categoryItems} />}
+          topCard={<SidebarCardSection title={t('Kategori', 'Categories')} items={categoryItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo={`/knowledgebase/${article.categorySlug}`}
-        backLabel="← Back"
+        backLabel={t('← Kembali', '← Back')}
         segments={[
-          { label: 'Portal Home', to: '/' },
-          { label: 'Knowledgebase', to: '/knowledgebase' },
+          { label: t('Beranda', 'Portal Home'), to: '/' },
+          { label: t('Panduan', 'Knowledgebase'), to: '/knowledgebase' },
           {
             label: `${article.categoryLabel} (${folderArticlesCount})`,
             to: `/knowledgebase/${article.categorySlug}`,
@@ -360,7 +379,10 @@ export function KnowledgebaseArticlePage() {
 
       <article className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft md:p-7">
         <span className="inline-flex rounded-full bg-mint-strip px-3.5 py-1 text-[11px] font-bold text-teal">
-          Kategori: {article.categoryLabel} • Diperbarui: {article.updatedAt} • {article.views} tayangan
+          {t(
+            `Kategori: ${article.categoryLabel} • Diperbarui: ${article.updatedAt} • ${article.views} tayangan`,
+            `Category: ${article.categoryLabel} • Updated: ${article.updatedAt} • ${article.views} views`
+          )}
         </span>
 
         <div className="mt-5 space-y-3 text-[14px] leading-relaxed text-charcoal whitespace-pre-line">
@@ -372,13 +394,16 @@ export function KnowledgebaseArticlePage() {
             to={`/knowledgebase/${article.categorySlug}`}
             className="rounded-full border border-salmon bg-salmon-tint/70 px-5 py-2 text-[13px] font-semibold text-coral transition-colors hover:bg-coral hover:text-white"
           >
-            ← Kembali ke Folder {article.categoryLabel} ({folderArticlesCount})
+            {t(
+              `← Kembali ke Folder ${article.categoryLabel} (${folderArticlesCount})`,
+              `← Back to ${article.categoryLabel} (${folderArticlesCount})`
+            )}
           </Link>
           <Link
             to="/knowledgebase"
             className="rounded-full bg-teal px-5 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
           >
-            Lihat Indeks Knowledgebase
+            {t('Lihat Indeks Panduan', 'View Knowledgebase Index')}
           </Link>
         </div>
       </article>

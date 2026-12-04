@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useHostuner } from '../../context/useHostuner'
 import { FieldError } from '../ui/FeedbackStates'
 
 interface TurnstileWindow extends Window {
@@ -53,6 +54,7 @@ export function VerificationCaptchaWidget({
   error,
   idPrefix = 'captcha',
 }: VerificationCaptchaWidgetProps) {
+  const { t } = useHostuner()
   const inputId = `${idPrefix}-security-code`
   const turnstileId = `${idPrefix}-turnstile-check`
   const isCodeMatch = value.trim().toUpperCase() === code.toUpperCase()
@@ -158,14 +160,17 @@ export function VerificationCaptchaWidget({
   return (
     <div className="space-y-3">
       <p className="text-center text-[12px] font-medium text-teal-muted">
-        Please enter the security code shown below to continue.
+        {t(
+          'Silakan masukkan kode keamanan di bawah ini untuk melanjutkan.',
+          'Please enter the security code shown below to continue.'
+        )}
       </p>
 
       <div className="flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
         {/* Soft Salmon Security Code Capsule (Figma 34/35/38) */}
         <div className="inline-flex items-center justify-between gap-2 rounded-full bg-salmon px-5 py-2.5 text-white sm:min-w-[190px]">
           <span
-            aria-label={`Kode keamanan ${code}`}
+            aria-label={t(`Kode keamanan ${code}`, `Security code ${code}`)}
             className="select-none font-mono text-[14px] font-bold tracking-[0.2em]"
           >
             {code}
@@ -173,8 +178,8 @@ export function VerificationCaptchaWidget({
           <button
             type="button"
             onClick={onRefresh}
-            title="Muat ulang kode keamanan"
-            aria-label="Muat ulang kode keamanan"
+            title={t('Muat ulang kode keamanan', 'Refresh security code')}
+            aria-label={t('Muat ulang kode keamanan', 'Refresh security code')}
             className="rounded-full bg-white/20 px-2 py-0.5 text-[12px] font-bold text-white transition-colors hover:bg-white/35"
           >
             ↻
@@ -184,7 +189,7 @@ export function VerificationCaptchaWidget({
         {/* White Outline Security Code Input Capsule */}
         <div className="flex-1 sm:max-w-[210px]">
           <label htmlFor={inputId} className="sr-only">
-            Security Code
+            {t('Kode Keamanan', 'Security Code')}
           </label>
           <input
             id={inputId}
@@ -192,7 +197,7 @@ export function VerificationCaptchaWidget({
             autoComplete="off"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Enter code here"
+            placeholder={t('Masukkan kode di sini', 'Enter code here')}
             className={`w-full rounded-full border bg-white px-5 py-2.5 text-center text-[13px] font-semibold tracking-wider text-charcoal placeholder:font-normal placeholder:tracking-normal placeholder:text-teal-muted focus:outline-none ${
               isCodeMatch ? 'border-green-cta bg-green-soft/40' : 'border-salmon focus:border-coral'
             }`}
@@ -209,7 +214,9 @@ export function VerificationCaptchaWidget({
               turnstileChecked ? 'bg-green-soft text-green-cta' : 'bg-white text-teal-muted'
             }`}
           >
-            {turnstileChecked ? '✓ Cloudflare Turnstile Verified' : 'Cloudflare Turnstile Anti-Bot'}
+            {turnstileChecked
+              ? t('✓ Cloudflare Turnstile Terverifikasi', '✓ Cloudflare Turnstile Verified')
+              : t('Cloudflare Turnstile Anti-Bot', 'Cloudflare Turnstile Anti-Bot')}
           </span>
         </div>
       ) : (
@@ -226,14 +233,14 @@ export function VerificationCaptchaWidget({
               }}
               className="h-4 w-4 rounded accent-green-cta"
             />
-            <span>Verifikasi saya bukan robot</span>
+            <span>{t('Verifikasi saya bukan robot', 'Verify I am not a robot')}</span>
           </label>
           <span
             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
               turnstileChecked ? 'bg-green-soft text-green-cta' : 'bg-white text-teal-muted'
             }`}
           >
-            {turnstileChecked ? '✓ Turnstile Ready' : 'Cloudflare Turnstile'}
+            {turnstileChecked ? t('✓ Turnstile Siap', '✓ Turnstile Ready') : 'Cloudflare Turnstile'}
           </span>
         </div>
       )}

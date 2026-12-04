@@ -48,9 +48,12 @@ export function ClientAreaPage() {
   if (role === 'guest' || !currentUser) {
     return (
       <RestrictedPageGate
-        pageName="Client Area Dashboard"
+        pageName={t('Dasbor Area Klien', 'Client Area Dashboard')}
         returnPath="/client"
-        description="Kelola layanan aktif Hosting IIX, Proxmox VPS, domain terdaftar, dan tagihan QRIS Anda dari Client Area."
+        description={t(
+          'Kelola layanan aktif Hosting IIX, Proxmox VPS, domain terdaftar, dan tagihan QRIS Anda dari Client Area.',
+          'Manage your active Hosting IIX, Proxmox VPS services, registered domains, and QRIS invoices from the Client Area.'
+        )}
       />
     )
   }
@@ -69,7 +72,7 @@ export function ClientAreaPage() {
             id: 'svc-seed-1',
             name: 'Paket Web Sekolah',
             domain: 'sman1solo.sch.id',
-            panelLabel: 'Login to cPanel',
+            panelLabel: t('Masuk ke cPanel', 'Login to cPanel'),
             panelType: 'cpanel',
             status: 'Active',
             activatedAt: '2026-11-02',
@@ -79,7 +82,7 @@ export function ClientAreaPage() {
             id: 'svc-seed-2',
             name: 'Proxmox VPS M 4.8',
             domain: 'vps.sman1solo.sch.id',
-            panelLabel: 'Virtualizor Panel',
+            panelLabel: t('Panel Virtualizor', 'Virtualizor Panel'),
             panelType: 'virtualizor',
             status: 'Active',
             activatedAt: '2026-11-10',
@@ -95,9 +98,9 @@ export function ClientAreaPage() {
         const isVps = (it.productName ?? '').toLowerCase().includes('vps')
         return {
           id: `svc-${ord.id}-${it.id}`,
-          name: it.productName ?? 'Hosting Service',
+          name: it.productName ?? t('Layanan Hosting', 'Hosting Service'),
           domain: it.domainName,
-          panelLabel: isVps ? 'Virtualizor Panel' : 'Login to cPanel',
+          panelLabel: isVps ? t('Panel Virtualizor', 'Virtualizor Panel') : t('Masuk ke cPanel', 'Login to cPanel'),
           panelType: isVps ? ('virtualizor' as const) : ('cpanel' as const),
           status: ord.orderStatus === 'active' ? ('Active' as const) : ('Pending' as const),
           activatedAt: ord.activatedAt ?? null,
@@ -120,43 +123,43 @@ export function ClientAreaPage() {
     role === 'admin'
       ? state.tickets
       : state.tickets.filter(
-          (t) => !t.userEmail || t.userEmail.toLowerCase() === currentUser.email.toLowerCase()
+          (ticket) => !ticket.userEmail || ticket.userEmail.toLowerCase() === currentUser.email.toLowerCase()
         )
-  const openTicketsCount = userTickets.filter((t) => t.status === 'Open').length
+  const openTicketsCount = userTickets.filter((ticket) => ticket.status === 'Open').length
 
   const clientMenuItems: SidebarItemConfig[] = [
     {
-      label: 'My Dashboard',
+      label: t('Dasbor Saya', 'My Dashboard'),
       iconName: 'dashboard',
       active: activeTab === 'dashboard',
       onClick: () => setActiveTab('dashboard'),
     },
     {
-      label: 'My Services',
+      label: t('Layanan Saya', 'My Services'),
       badge: allServices.length,
       active: activeTab === 'services',
       onClick: () => setActiveTab('services'),
     },
     {
-      label: 'My Domains',
+      label: t('Domain Saya', 'My Domains'),
       badge: uniqueDomains.length,
       active: activeTab === 'domains',
       onClick: () => setActiveTab('domains'),
     },
     {
-      label: 'Unpaid Invoices',
+      label: t('Tagihan Belum Lunas', 'Unpaid Invoices'),
       badge: unpaidInvoices.length,
       active: activeTab === 'invoices',
       onClick: () => setActiveTab('invoices'),
     },
     {
-      label: 'My Support Tickets',
+      label: t('Tiket Dukungan Saya', 'My Support Tickets'),
       badge: openTicketsCount,
       active: activeTab === 'tickets',
       onClick: () => setActiveTab('tickets'),
     },
     {
-      label: 'Profil & Keamanan',
+      label: t('Profil & Keamanan', 'Profile & Security'),
       active: activeTab === 'profile',
       onClick: () => setActiveTab('profile'),
     },
@@ -219,23 +222,27 @@ export function ClientAreaPage() {
     <PageShell
       sidebar={
         <SupportSidebar
-          topCard={<SidebarCardSection title="Client Area Menu" items={clientMenuItems} />}
+          topCard={<SidebarCardSection title={t('Menu Area Klien', 'Client Area Menu')} items={clientMenuItems} />}
         />
       }
     >
       <BreadcrumbBackBar
         backTo="/"
-        backLabel="← Back"
-        segments={[{ label: 'Portal Home', to: '/' }, { label: 'Client Area Dashboard' }]}
+        backLabel={t('← Kembali', '← Back')}
+        segments={[
+          { label: t('Beranda', 'Portal Home'), to: '/' },
+          { label: t('Dasbor Area Klien', 'Client Area Dashboard') },
+        ]}
       />
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[24px] font-bold tracking-wide text-teal uppercase md:text-[26px]">
-            Client Area Dashboard
+            {t('Dasbor Area Klien', 'Client Area Dashboard')}
           </h1>
           <p className="mt-0.5 text-[13px] text-teal-muted">
-            Selamat datang, <strong className="text-teal">{currentUser.name}</strong> ({currentUser.email})
+            {t('Selamat datang,', 'Welcome,')} <strong className="text-teal">{currentUser.name}</strong> (
+            {currentUser.email})
           </p>
         </div>
 
@@ -246,7 +253,7 @@ export function ClientAreaPage() {
             className="inline-flex items-center gap-2 rounded-full bg-coral px-5 py-2 text-[12px] font-bold text-white transition-colors hover:bg-coral-hover"
           >
             <FigmaIcon name="dashboard" size={14} className="text-white" />
-            <span>Buka Admin Dashboard →</span>
+            <span>{t('Buka Dasbor Admin →', 'Open Admin Dashboard →')}</span>
           </Link>
         )}
       </header>
@@ -254,10 +261,10 @@ export function ClientAreaPage() {
       {/* 4 Interactive KPI Summary Cards (Figma 39) */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[
-          { key: 'services' as const, label: 'Services', count: allServices.length },
-          { key: 'domains' as const, label: 'Domains', count: uniqueDomains.length },
-          { key: 'invoices' as const, label: 'Invoices', count: userInvoices.length },
-          { key: 'tickets' as const, label: 'Tickets', count: openTicketsCount },
+          { key: 'services' as const, label: t('Layanan', 'Services'), count: allServices.length },
+          { key: 'domains' as const, label: t('Domain', 'Domains'), count: uniqueDomains.length },
+          { key: 'invoices' as const, label: t('Tagihan', 'Invoices'), count: userInvoices.length },
+          { key: 'tickets' as const, label: t('Tiket', 'Tickets'), count: openTicketsCount },
         ].map((kpi) => (
           <button
             key={kpi.key}
@@ -277,20 +284,24 @@ export function ClientAreaPage() {
       {(activeTab === 'dashboard' || activeTab === 'services') && (
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[17px] font-bold text-teal">Your Active Products / Services</h2>
+            <h2 className="text-[17px] font-bold text-teal">
+              {t('Produk / Layanan Aktif Anda', 'Your Active Products / Services')}
+            </h2>
             <Link to="/store/hosting-iix" className="text-[12px] font-semibold text-coral hover:underline">
-              + Pesan Layanan Baru
+              {t('+ Pesan Layanan Baru', '+ Order New Service')}
             </Link>
           </div>
 
           {allServices.length === 0 ? (
             <div className="mt-4 rounded-[14px] bg-blush p-6 text-center">
-              <p className="text-[14px] font-bold text-teal">Belum ada paket Hosting / VPS aktif.</p>
+              <p className="text-[14px] font-bold text-teal">
+                {t('Belum ada paket Hosting / VPS aktif.', 'No active Hosting / VPS packages yet.')}
+              </p>
               <Link
                 to="/store/hosting-iix"
                 className="mt-3 inline-flex rounded-full bg-coral px-5 py-2 text-[12px] font-semibold text-white hover:bg-coral-hover"
               >
-                Jelajahi Layanan Hosting IIX →
+                {t('Jelajahi Layanan Hosting IIX →', 'Explore Hosting IIX Services →')}
               </Link>
             </div>
           ) : (
@@ -312,13 +323,19 @@ export function ClientAreaPage() {
                             : 'bg-salmon-tint text-coral'
                         }`}
                       >
-                        {svc.status}
+                        {svc.status === 'Active' ? t('Aktif', 'Active') : t('Menunggu', 'Pending')}
                       </span>
                     </div>
                     <p className="mt-1 text-[12px] text-teal-muted">
                       {svc.status === 'Active' && svc.activatedAt && svc.expiresAt
-                        ? `Aktif sejak: ${svc.activatedAt} • Jatuh Tempo: ${svc.expiresAt}`
-                        : 'Menunggu verifikasi pelunasan QRIS untuk aktivasi masa layanan'}
+                        ? t(
+                            `Aktif sejak: ${svc.activatedAt} • Jatuh Tempo: ${svc.expiresAt}`,
+                            `Active since: ${svc.activatedAt} • Expires: ${svc.expiresAt}`
+                          )
+                        : t(
+                            'Menunggu verifikasi pelunasan QRIS untuk aktivasi masa layanan',
+                            'Awaiting QRIS payment verification to activate service period'
+                          )}
                     </p>
                   </div>
                   <button
@@ -343,13 +360,17 @@ export function ClientAreaPage() {
       {(activeTab === 'dashboard' || activeTab === 'domains') && (
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[17px] font-bold text-teal">My Registered Domains ({uniqueDomains.length})</h2>
+            <h2 className="text-[17px] font-bold text-teal">
+              {t(`Domain Terdaftar Saya (${uniqueDomains.length})`, `My Registered Domains (${uniqueDomains.length})`)}
+            </h2>
             <Link to="/domain/register" className="text-[12px] font-semibold text-coral hover:underline">
-              + Daftar Domain Baru
+              {t('+ Daftar Domain Baru', '+ Register New Domain')}
             </Link>
           </div>
           {uniqueDomains.length === 0 ? (
-            <p className="mt-3 text-[13px] text-teal-muted">Belum ada domain terdaftar pada akun ini.</p>
+            <p className="mt-3 text-[13px] text-teal-muted">
+              {t('Belum ada domain terdaftar pada akun ini.', 'No registered domains on this account yet.')}
+            </p>
           ) : (
             <div className="mt-3 space-y-2.5">
               {uniqueDomains.map((dom) => (
@@ -359,7 +380,7 @@ export function ClientAreaPage() {
                 >
                   <span className="font-bold text-teal">{dom}</span>
                   <span className="rounded-full bg-green-soft px-3 py-0.5 text-[11px] font-bold text-green-cta">
-                    Active • DNS Managed
+                    {t('Aktif • DNS Dikelola', 'Active • DNS Managed')}
                   </span>
                 </div>
               ))}
@@ -371,9 +392,13 @@ export function ClientAreaPage() {
       {/* Per-User Invoices Section */}
       {(activeTab === 'dashboard' || activeTab === 'invoices') && (
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-          <h2 className="text-[17px] font-bold text-teal">My Invoices &amp; QRIS Billing ({userInvoices.length})</h2>
+          <h2 className="text-[17px] font-bold text-teal">
+            {t(`Tagihan & Pembayaran QRIS (${userInvoices.length})`, `My Invoices & QRIS Billing (${userInvoices.length})`)}
+          </h2>
           {userInvoices.length === 0 ? (
-            <p className="mt-3 text-[13px] text-teal-muted">Tidak ada tagihan pada akun Anda saat ini.</p>
+            <p className="mt-3 text-[13px] text-teal-muted">
+              {t('Tidak ada tagihan pada akun Anda saat ini.', 'You currently have no invoices on your account.')}
+            </p>
           ) : (
             <div className="mt-4 space-y-3">
               {userInvoices.map((inv) => (
@@ -391,19 +416,22 @@ export function ClientAreaPage() {
                             : 'bg-salmon-tint text-coral'
                         }`}
                       >
-                        {inv.paymentStatus}
+                        {inv.paymentStatus === 'paid' ? t('Lunas', 'Paid') : t('Belum Lunas', 'Unpaid')}
                       </span>
                     </p>
                     <p className="mt-0.5 text-[12px] text-teal-muted">
-                      Total: <strong className="text-charcoal">{formatPrice(inv.breakdown.totalDueIdr)}</strong> • Jatuh
-                      Tempo: {inv.dueDate}
+                      {t('Total:', 'Total:')}{' '}
+                      <strong className="text-charcoal">{formatPrice(inv.breakdown.totalDueIdr)}</strong> •{' '}
+                      {t('Jatuh Tempo:', 'Due Date:')} {inv.dueDate}
                     </p>
                   </div>
                   <Link
                     to={`/checkout/invoice/${encodeURIComponent(inv.invoiceNumber)}`}
                     className="shrink-0 rounded-full bg-teal px-5 py-2 text-[12px] font-semibold text-white hover:opacity-90"
                   >
-                    {inv.paymentStatus === 'paid' ? 'Lihat Bukti Lunas →' : 'Bayar via QRIS →'}
+                    {inv.paymentStatus === 'paid'
+                      ? t('Lihat Bukti Lunas →', 'View Paid Receipt →')
+                      : t('Bayar via QRIS →', 'Pay via QRIS →')}
                   </Link>
                 </div>
               ))}
@@ -416,30 +444,36 @@ export function ClientAreaPage() {
       {activeTab === 'tickets' && (
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[17px] font-bold text-teal">Recent Support Tickets</h2>
+            <h2 className="text-[17px] font-bold text-teal">{t('Tiket Dukungan Terbaru', 'Recent Support Tickets')}</h2>
             <Link
               to="/tickets"
               className="rounded-full bg-coral px-5 py-1.5 text-[12px] font-semibold text-white hover:bg-coral-hover"
             >
-              Kelola Semua Tiket →
+              {t('Kelola Semua Tiket →', 'Manage All Tickets →')}
             </Link>
           </div>
           <div className="mt-4 space-y-2.5">
             {userTickets.length === 0 ? (
               <p className="rounded-[12px] bg-blush px-4 py-4 text-center text-[13px] text-teal-muted">
-                Belum ada tiket dukungan pada akun Anda.
+                {t('Belum ada tiket dukungan pada akun Anda.', 'No support tickets on your account yet.')}
               </p>
             ) : (
-              userTickets.slice(0, 3).map((t) => (
+              userTickets.slice(0, 3).map((ticket) => (
                 <div
-                  key={t.id}
+                  key={ticket.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3 text-[13px]"
                 >
                   <span className="font-bold text-teal">
-                    {t.ticketNumber} • {t.subject}
+                    {ticket.ticketNumber} • {ticket.subject}
                   </span>
                   <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-bold text-coral">
-                    {t.status}
+                    {ticket.status === 'Open'
+                      ? t('Terbuka', 'Open')
+                      : ticket.status === 'Answered'
+                        ? t('Dijawab', 'Answered')
+                        : ticket.status === 'Customer-Reply'
+                          ? t('Balasan Pelanggan', 'Customer-Reply')
+                          : t('Ditutup', 'Closed')}
                   </span>
                 </div>
               ))
@@ -451,16 +485,21 @@ export function ClientAreaPage() {
       {/* Profile & Security Tab (RF-04.1, UC-07) */}
       {activeTab === 'profile' && (
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
-          <h2 className="text-[17px] font-bold text-teal">Pengaturan Profil &amp; Kata Sandi</h2>
+          <h2 className="text-[17px] font-bold text-teal">
+            {t('Pengaturan Profil & Kata Sandi', 'Profile & Password Settings')}
+          </h2>
           <p className="mt-1 text-[12px] text-teal-muted">
-            Perbarui nama lengkap, nomor HP/WhatsApp, alamat penagihan, atau ganti kata sandi akun Anda.
+            {t(
+              'Perbarui nama lengkap, nomor HP/WhatsApp, alamat penagihan, atau ganti kata sandi akun Anda.',
+              'Update your full name, phone/WhatsApp number, billing address, or change your account password.'
+            )}
           </p>
 
           <form onSubmit={(e) => { void handleSaveProfile(e) }} noValidate className="mt-5 space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="prof-name" className="block text-[12px] font-semibold text-teal">
-                  Nama Lengkap *
+                  {t('Nama Lengkap *', 'Full Name *')}
                 </label>
                 <input
                   id="prof-name"
@@ -474,7 +513,7 @@ export function ClientAreaPage() {
 
               <div>
                 <label htmlFor="prof-phone" className="block text-[12px] font-semibold text-teal">
-                  Nomor HP / WhatsApp *
+                  {t('Nomor HP / WhatsApp *', 'Phone / WhatsApp Number *')}
                 </label>
                 <input
                   id="prof-phone"
@@ -488,7 +527,7 @@ export function ClientAreaPage() {
 
               <div>
                 <label htmlFor="prof-company" className="block text-[12px] font-semibold text-teal">
-                  Sekolah / Perusahaan (Opsional)
+                  {t('Sekolah / Perusahaan (Opsional)', 'School / Company (Optional)')}
                 </label>
                 <input
                   id="prof-company"
@@ -501,7 +540,7 @@ export function ClientAreaPage() {
 
               <div>
                 <label htmlFor="prof-address" className="block text-[12px] font-semibold text-teal">
-                  Alamat Lengkap
+                  {t('Alamat Lengkap', 'Full Address')}
                 </label>
                 <input
                   id="prof-address"
@@ -514,7 +553,7 @@ export function ClientAreaPage() {
 
               <div>
                 <label htmlFor="prof-city" className="block text-[12px] font-semibold text-teal">
-                  Kota / Kabupaten
+                  {t('Kota / Kabupaten', 'City / Regency')}
                 </label>
                 <input
                   id="prof-city"
@@ -527,7 +566,7 @@ export function ClientAreaPage() {
 
               <div>
                 <label htmlFor="prof-postcode" className="block text-[12px] font-semibold text-teal">
-                  Kode Pos
+                  {t('Kode Pos', 'Postcode')}
                 </label>
                 <input
                   id="prof-postcode"
@@ -540,11 +579,16 @@ export function ClientAreaPage() {
             </div>
 
             <div className="border-t border-border-soft pt-4">
-              <p className="text-[13px] font-bold text-teal">Ganti Kata Sandi (Opsional — kosongkan jika tidak ingin diubah)</p>
+              <p className="text-[13px] font-bold text-teal">
+                {t(
+                  'Ganti Kata Sandi (Opsional — kosongkan jika tidak ingin diubah)',
+                  'Change Password (Optional — leave blank to keep current password)'
+                )}
+              </p>
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                   <label htmlFor="prof-cur-pw" className="block text-[12px] font-semibold text-teal">
-                    Kata Sandi Saat Ini
+                    {t('Kata Sandi Saat Ini', 'Current Password')}
                   </label>
                   <input
                     id="prof-cur-pw"
@@ -557,7 +601,7 @@ export function ClientAreaPage() {
                 </div>
                 <div>
                   <label htmlFor="prof-new-pw" className="block text-[12px] font-semibold text-teal">
-                    Kata Sandi Baru
+                    {t('Kata Sandi Baru', 'New Password')}
                   </label>
                   <input
                     id="prof-new-pw"
@@ -570,7 +614,7 @@ export function ClientAreaPage() {
                 </div>
                 <div>
                   <label htmlFor="prof-cfm-pw" className="block text-[12px] font-semibold text-teal">
-                    Ulangi Kata Sandi Baru
+                    {t('Ulangi Kata Sandi Baru', 'Confirm New Password')}
                   </label>
                   <input
                     id="prof-cfm-pw"
@@ -590,7 +634,9 @@ export function ClientAreaPage() {
                 disabled={isSavingProfile}
                 className="rounded-full bg-green-cta px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover disabled:opacity-50"
               >
-                {isSavingProfile ? 'Menyimpan Perubahan...' : 'Simpan Perubahan Profil'}
+                {isSavingProfile
+                  ? t('Menyimpan Perubahan...', 'Saving Changes...')
+                  : t('Simpan Perubahan Profil', 'Save Profile Changes')}
               </button>
             </div>
           </form>
@@ -603,12 +649,18 @@ export function ClientAreaPage() {
         description={
           panelInfoModal
             ? panelInfoModal.panelType === 'cpanel'
-              ? `Akses cPanel terenkripsi SSL (port 2083) untuk layanan ${panelInfoModal.name} (${panelInfoModal.domain}) siap dihubungkan ke endpoint provisioning backend Hostuner.`
-              : `Akses kontrol KVM Proxmox Virtualizor untuk layanan ${panelInfoModal.name} (${panelInfoModal.domain}) siap dihubungkan ke node Virtualizor Hostuner.`
+              ? t(
+                  `Akses cPanel terenkripsi SSL (port 2083) untuk layanan ${panelInfoModal.name} (${panelInfoModal.domain}) siap dihubungkan ke endpoint provisioning backend Hostuner.`,
+                  `SSL-encrypted cPanel access (port 2083) for ${panelInfoModal.name} (${panelInfoModal.domain}) is ready to connect to the Hostuner backend provisioning endpoint.`
+                )
+              : t(
+                  `Akses kontrol KVM Proxmox Virtualizor untuk layanan ${panelInfoModal.name} (${panelInfoModal.domain}) siap dihubungkan ke node Virtualizor Hostuner.`,
+                  `Proxmox Virtualizor KVM control access for ${panelInfoModal.name} (${panelInfoModal.domain}) is ready to connect to the Hostuner Virtualizor node.`
+                )
             : ''
         }
-        confirmLabel="Tutup"
-        cancelLabel="Buka Panduan KB"
+        confirmLabel={t('Tutup', 'Close')}
+        cancelLabel={t('Buka Panduan KB', 'Open Knowledgebase')}
         tone="teal"
         onConfirm={() => setPanelInfoModal(null)}
         onCancel={() => {

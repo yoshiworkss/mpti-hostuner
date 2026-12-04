@@ -222,6 +222,7 @@ export function SupportSidebar({
 
 export function AdminSidebar() {
   const location = useLocation()
+  const { t } = useHostuner()
   const p = location.pathname
 
   const adminModules: SidebarItemConfig[] = [
@@ -229,19 +230,41 @@ export function AdminSidebar() {
     { label: 'Log Activity', to: '/admin/logs', iconName: 'file-detail', active: p.startsWith('/admin/logs') },
     { label: 'CRUD Product', to: '/admin/products', iconName: 'spanner', active: p.startsWith('/admin/products') },
     { label: 'CRUD User', to: '/admin/users', iconName: 'user-filled', active: p.startsWith('/admin/users') },
-    { label: 'CRUD News & Artikel', to: '/admin/content', iconName: 'announcement', active: p.startsWith('/admin/content') },
+    {
+      label: t('CRUD News & Artikel', 'CRUD News & Articles'),
+      to: '/admin/content',
+      iconName: 'announcement',
+      active: p.startsWith('/admin/content'),
+    },
     { label: 'Add Payment', to: '/admin/payments', iconName: 'credit-card', active: p.startsWith('/admin/payments') },
   ]
 
   return (
-    <aside aria-label="Sidebar Admin" className="w-full shrink-0 space-y-4 md:w-[250px] lg:w-[290px]">
-      <SidebarCardSection title="Admin Control Modules" items={adminModules} />
+    <aside aria-label={t('Sidebar Admin', 'Admin Sidebar')} className="w-full shrink-0 space-y-4 md:w-[250px] lg:w-[290px]">
+      <SidebarCardSection title={t('Modul Kontrol Admin', 'Admin Control Modules')} items={adminModules} />
       <div className="rounded-[16px] border border-salmon-border bg-white p-[16px] shadow-soft">
-        <p className="mb-2 text-[11px] font-bold tracking-wide text-teal-muted uppercase">ATURAN AKSES (3 ROLES)</p>
+        <p className="mb-2 text-[11px] font-bold tracking-wide text-teal-muted uppercase">
+          {t('ATURAN AKSES (3 ROLES)', 'ACCESS RULES (3 ROLES)')}
+        </p>
         <ul className="space-y-1.5 text-[11px] leading-relaxed text-charcoal">
-          <li>• <strong>Guest (Belum Login):</strong> Browse Katalog, Cari Domain, Baca News/KB.</li>
-          <li>• <strong>Client (Sudah Login):</strong> Sapaan Akun Aktif, Checkout Tagihan, Tiket &amp; Layanan.</li>
-          <li>• <strong>Admin:</strong> Log Product/User/Payment, CRUD Product/User/News, Add Payment.</li>
+          <li>
+            • <strong>{t('Guest (Belum Login):', 'Guest (Not Logged In):')}</strong>{' '}
+            {t('Browse Katalog, Cari Domain, Baca News/KB.', 'Browse Catalog, Domain Search, Read News/KB.')}
+          </li>
+          <li>
+            • <strong>{t('Client (Sudah Login):', 'Client (Logged In):')}</strong>{' '}
+            {t(
+              'Sapaan Akun Aktif, Checkout Tagihan, Tiket & Layanan.',
+              'Active Account Greeting, Invoice Checkout, Tickets & Services.'
+            )}
+          </li>
+          <li>
+            • <strong>Admin:</strong>{' '}
+            {t(
+              'Log Product/User/Payment, CRUD Product/User/News, Add Payment.',
+              'Product/User/Payment Logs, CRUD Product/User/News, Add Payment.'
+            )}
+          </li>
         </ul>
       </div>
     </aside>
