@@ -19,7 +19,12 @@ import type {
 } from '../types/hostuner'
 
 const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ?? ''
-export const BACKEND_API_BASE_URL = RAW_API_BASE.replace(/\/+$/, '')
+/**
+ * In production builds (`import.meta.env.PROD`), default to same-origin `/api` when
+ * `VITE_API_BASE_URL` is omitted so production deployments never silently fall back to localStorage.
+ */
+const EFFECTIVE_API_BASE = RAW_API_BASE || (import.meta.env.PROD ? '/api' : '')
+export const BACKEND_API_BASE_URL = EFFECTIVE_API_BASE.replace(/\/+$/, '')
 
 /**
  * Returns true when `VITE_API_BASE_URL` is configured (Backend Node.js REST API mode).

@@ -1161,9 +1161,11 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         return res
       }
       const srvPm = res.data
+      const logsRes = await hostunerBackendApi.admin.listLogs()
       setRevState((prev) => ({
         ...prev,
         paymentMethods: [...prev.paymentMethods, srvPm],
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
       }))
       showToast(`Kanal QRIS "${srvPm.name}" disimpan ke server.`)
       return res
@@ -1187,9 +1189,11 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         return res
       }
       const srvPm = res.data
+      const logsRes = await hostunerBackendApi.admin.listLogs()
       setRevState((prev) => ({
         ...prev,
         paymentMethods: prev.paymentMethods.map((p) => (p.id === srvPm.id ? srvPm : p)),
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
       }))
       showToast(`Kanal QRIS "${srvPm.name}" berhasil diperbarui.`)
       return res
@@ -1216,9 +1220,11 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         return
       }
       const srvPm = res.data
+      const logsRes = await hostunerBackendApi.admin.listLogs()
       setRevState((prev) => ({
         ...prev,
         paymentMethods: prev.paymentMethods.map((p) => (p.id === pmId ? srvPm : p)),
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
       }))
       showToast('Status kanal QRIS diperbarui.', 'info')
       return
@@ -1238,6 +1244,14 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         showToast(res.message, 'error')
         return
       }
+      const logsRes = await hostunerBackendApi.admin.listLogs()
+      setRevState((prev) => ({
+        ...prev,
+        paymentMethods: prev.paymentMethods.filter((p) => p.id !== pmId),
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
+      }))
+      showToast('Kanal pembayaran dihapus.', 'info')
+      return
     }
     setRevState((prev) => ({
       ...prev,
@@ -1254,9 +1268,11 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         return
       }
       const srvAnn = res.data
+      const logsRes = await hostunerBackendApi.admin.listLogs()
       setRevState((prev) => ({
         ...prev,
         announcements: [srvAnn, ...prev.announcements],
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
       }))
       showToast('Pengumuman dipublikasikan.')
       return
@@ -1285,9 +1301,11 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         return
       }
       const srvAnn = res.data
+      const logsRes = await hostunerBackendApi.admin.listLogs()
       setRevState((prev) => ({
         ...prev,
         announcements: prev.announcements.map((a) => (a.id === id ? srvAnn : a)),
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
       }))
       showToast('Pengumuman berhasil diperbarui.')
       return
@@ -1310,6 +1328,14 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         showToast(res.message, 'error')
         return
       }
+      const logsRes = await hostunerBackendApi.admin.listLogs()
+      setRevState((prev) => ({
+        ...prev,
+        announcements: prev.announcements.filter((a) => a.id !== id),
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
+      }))
+      showToast('Pengumuman berhasil dihapus.', 'info')
+      return
     }
     setRevState((prev) => ({
       ...prev,
@@ -1326,9 +1352,11 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         return
       }
       const srvKb = res.data
+      const logsRes = await hostunerBackendApi.admin.listLogs()
       setRevState((prev) => ({
         ...prev,
         kbArticles: [srvKb, ...prev.kbArticles],
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
       }))
       showToast('Artikel Knowledgebase diterbitkan.')
       return
@@ -1364,9 +1392,11 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         return
       }
       const srvKb = res.data
+      const logsRes = await hostunerBackendApi.admin.listLogs()
       setRevState((prev) => ({
         ...prev,
         kbArticles: prev.kbArticles.map((k) => (k.id === id ? srvKb : k)),
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
       }))
       showToast('Artikel Knowledgebase berhasil diperbarui.')
       return
@@ -1398,6 +1428,14 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         showToast(res.message, 'error')
         return
       }
+      const logsRes = await hostunerBackendApi.admin.listLogs()
+      setRevState((prev) => ({
+        ...prev,
+        kbArticles: prev.kbArticles.filter((k) => k.id !== id),
+        logs: logsRes.success && logsRes.data ? logsRes.data : prev.logs,
+      }))
+      showToast('Artikel Knowledgebase berhasil dihapus.', 'info')
+      return
     }
     setRevState((prev) => ({
       ...prev,
