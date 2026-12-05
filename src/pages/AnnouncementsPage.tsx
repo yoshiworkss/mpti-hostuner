@@ -4,58 +4,46 @@ import { SidebarCardSection, SupportSidebar, type SidebarItemConfig } from '../c
 import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
+import {
+  formatMonthGroupLabel,
+  getTopRecentMonthGroups,
+  sortAnnouncementsNewestFirst,
+} from '../utils/announcementDates'
 
-type MonthFilter = 'all' | 'September 2026' | 'Agustus 2025' | 'Oktober 2026'
+type MonthFilter = 'all' | string
 
 /**
  * Matches Figma Page FIX V6 Screens `03 — Announcements (Main View)` &
  * `04 — Announcements Archive (By Date)`.
  */
 export function AnnouncementsPage() {
-  const { state, t, showToast } = useHostuner()
-  const [selectedMonth, setSelectedMonth] = useState<MonthFilter>('all')
-  const [expandedId, setExpandedId] = useState<string | null>(state.announcements[0]?.id ?? null)
+  const { state, language, t, showToast } = useHostuner()
+  const sortedAnnouncements = sortAnnouncementsNewestFirst(state.announcements)
+  const recentMonths = getTopRecentMonthGroups(sortedAnnouncements, 3)
 
-  const sepCount = state.announcements.filter((a) => a.monthGroup === 'September 2026').length
-  const augCount = state.announcements.filter((a) => a.monthGroup === 'Agustus 2025').length
-  const oktCount = state.announcements.filter((a) => a.monthGroup === 'Oktober 2026').length
+  const [selectedMonth, setSelectedMonth] = useState<MonthFilter>('all')
+  const [expandedId, setExpandedId] = useState<string | null>(sortedAnnouncements[0]?.id ?? null)
 
   const filteredAnnouncements =
     selectedMonth === 'all'
-      ? state.announcements
-      : state.announcements.filter((a) => a.monthGroup === selectedMonth)
+      ? sortedAnnouncements
+      : sortedAnnouncements.filter((a) => a.monthGroup === selectedMonth)
 
-  const formatMonth = (month: string): string => {
-    if (month === 'Agustus 2025') return t('Agustus 2025', 'August 2025')
-    if (month === 'Oktober 2026') return t('Oktober 2026', 'October 2026')
-    return month
-  }
+  const formatMonth = (month: string): string => formatMonthGroupLabel(month, language)
 
   const byDateItems: SidebarItemConfig[] = [
     {
       label: t('Semua Pengumuman', 'All Announcements'),
-      badge: state.announcements.length,
+      badge: sortedAnnouncements.length,
       active: selectedMonth === 'all',
       onClick: () => setSelectedMonth('all'),
     },
-    {
-      label: formatMonth('September 2026'),
-      badge: sepCount,
-      active: selectedMonth === 'September 2026',
-      onClick: () => setSelectedMonth('September 2026'),
-    },
-    {
-      label: formatMonth('Agustus 2025'),
-      badge: augCount,
-      active: selectedMonth === 'Agustus 2025',
-      onClick: () => setSelectedMonth('Agustus 2025'),
-    },
-    {
-      label: formatMonth('Oktober 2026'),
-      badge: oktCount,
-      active: selectedMonth === 'Oktober 2026',
-      onClick: () => setSelectedMonth('Oktober 2026'),
-    },
+    ...recentMonths.map(({ monthGroup, count }) => ({
+      label: formatMonth(monthGroup),
+      badge: count,
+      active: selectedMonth === monthGroup,
+      onClick: () => setSelectedMonth(monthGroup),
+    })),
     {
       label: t('Lihat RSS Feed', 'View RSS Feed'),
       iconName: 'satellite-dish',

@@ -8,12 +8,88 @@ import { appendActivityLog, sendError, sendSuccess } from '../utils/response.js'
 const router = Router()
 const contactRateLimit = createRateLimiter({ keyPrefix: 'contact', maxRequests: 25 })
 
+const ID_MONTH_NAMES = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+]
+const EN_SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTH_NAME_TO_INDEX = {
+  januari: 0, january: 0, jan: 0,
+  februari: 1, february: 1, feb: 1,
+  maret: 2, march: 2, mar: 2,
+  april: 3, apr: 3,
+  mei: 4, may: 4,
+  juni: 5, june: 5, jun: 5,
+  juli: 6, july: 6, jul: 6,
+  agustus: 7, august: 7, aug: 7, agt: 7,
+  september: 8, sep: 8,
+  oktober: 9, october: 9, okt: 9, oct: 9,
+  november: 10, nov: 10,
+  desember: 11, december: 11, des: 11, dec: 11,
+}
+
+function getOrdinalSuffix(day) {
+  const mod100 = day % 100
+  if (mod100 >= 11 && mod100 <= 13) return 'th'
+  const mod10 = day % 10
+  if (mod10 === 1) return 'st'
+  if (mod10 === 2) return 'nd'
+  if (mod10 === 3) return 'rd'
+  return 'th'
+}
+
+function buildRealtimeAnnouncementDates() {
+  // Use WIB (Asia/Jakarta) real-time date for Indonesian operations
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date())
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? new Date().getFullYear())
+  const monthIdx = Math.max(0, Math.min(11, Number(parts.find((p) => p.type === 'month')?.value ?? 1) - 1))
+  const day = Number(parts.find((p) => p.type === 'day')?.value ?? 1)
+  return {
+    dateLabel: `${EN_SHORT_MONTHS[monthIdx]} ${day}${getOrdinalSuffix(day)}`,
+    monthGroup: `${ID_MONTH_NAMES[monthIdx]} ${year}`,
+  }
+}
+
+function getAnnouncementSortScore(row) {
+  const mg = String(row.month_group || '').trim()
+  const mgMatch = mg.match(/^([A-Za-z]+)\s+(\d{4})$/)
+  const year = mgMatch ? Number(mgMatch[2]) : 2000
+  const monthFromGroup = mgMatch ? (MONTH_NAME_TO_INDEX[mgMatch[1].toLowerCase()] ?? 0) : 0
+
+  const dl = String(row.date_label || '').trim()
+  const dlMatch = dl.match(/^([A-Za-z]+)\s+(\d{1,2})/)
+  const monthFromDate = dlMatch ? MONTH_NAME_TO_INDEX[dlMatch[1].toLowerCase()] : undefined
+  const day = dlMatch ? Number(dlMatch[2]) : 1
+  const month = monthFromDate !== undefined ? monthFromDate : monthFromGroup
+
+  return year * 10000 + (month + 1) * 100 + day
+}
+
 /**
  * GET /api/announcements
  */
 router.get('/announcements', (_req, res) => {
   const db = getDb()
   const rows = db.prepare(`SELECT * FROM announcements ORDER BY id DESC`).all()
+  rows.sort((a, b) => {
+    const diff = getAnnouncementSortScore(b) - getAnnouncementSortScore(a)
+    return diff !== 0 ? diff : Number(b.id) - Number(a.id)
+  })
   return sendSuccess(res, 200, 'Daftar pengumuman berhasil dimuat.', rows.map(mapAnnouncementRow))
 })
 
@@ -34,12 +110,15 @@ router.post('/admin/announcements', requireAuth, requireAdmin, (req, res) => {
 
   const db = getDb()
   const annUid = `ann-${Date.now()}`
+  const realtime = buildRealtimeAnnouncementDates()
+  const cleanDateLabel = dateLabel && String(dateLabel).trim() ? String(dateLabel).trim() : realtime.dateLabel
+  const cleanMonthGroup = monthGroup && String(monthGroup).trim() ? String(monthGroup).trim() : realtime.monthGroup
   const info = db
     .prepare(
       `INSERT INTO announcements (ann_uid, date_label, month_group, title, body)
        VALUES (?, ?, ?, ?, ?)`
     )
-    .run(annUid, dateLabel || 'Nov 22nd', monthGroup || 'Oktober 2026', cleanTitle, cleanBody)
+    .run(annUid, cleanDateLabel, cleanMonthGroup, cleanTitle, cleanBody)
 
   const row = db.prepare(`SELECT * FROM announcements WHERE id = ?`).get(Number(info.lastInsertRowid))
   appendActivityLog('product', 'NEWS', `Announcement baru "${cleanTitle}" dipublikasikan`, db)

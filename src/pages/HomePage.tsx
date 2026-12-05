@@ -4,6 +4,7 @@ import { FigmaIcon, type FigmaIconName } from '../components/icons/FigmaIcon'
 import { PageShell } from '../components/layout/PageShell'
 import { FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
+import { formatMonthGroupLabel, sortAnnouncementsNewestFirst } from '../utils/announcementDates'
 
 interface HelpActionCard {
   id: string
@@ -58,14 +59,14 @@ const HELP_ACTIONS: HelpActionCard[] = [
  * Matches Figma Page FIX V6 Screen `01 — Navbar: Home (Soft 3-Section Layout)`.
  */
 export function HomePage() {
-  const { state, t } = useHostuner()
+  const { state, language, t } = useHostuner()
   const navigate = useNavigate()
 
   const [domainInput, setDomainInput] = useState('')
   const [domainError, setDomainError] = useState<string | undefined>(undefined)
   const [expandedNewsId, setExpandedNewsId] = useState<string | null>(null)
 
-  const latestNews = state.announcements.slice(0, 4)
+  const latestNews = sortAnnouncementsNewestFirst(state.announcements).slice(0, 4)
 
   function handleDomainSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -257,7 +258,7 @@ export function HomePage() {
                         <p>{item.body}</p>
                         <div className="mt-2.5 flex items-center justify-between text-[12px]">
                           <span className="rounded-full bg-mint-strip px-2.5 py-0.5 font-medium text-teal">
-                            {item.monthGroup}
+                            {formatMonthGroupLabel(item.monthGroup, language)}
                           </span>
                           <Link to="/announcements" className="font-semibold text-coral hover:underline">
                             {t('Buka Halaman Pengumuman →', 'Open Announcements Page →')}

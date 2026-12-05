@@ -41,6 +41,7 @@ const EXACT_EN_MAP: Record<string, string> = {
   'QRIS Statis + Kode Unik Rp 128': 'Static QRIS + Unique Code Rp 128',
 
   // Months & Announcements
+  'Agustus 2026': 'August 2026',
   'Agustus 2025': 'August 2025',
   'Oktober 2026': 'October 2026',
   'Maintenance Terjadwal Hosting': 'Scheduled Hosting Maintenance',

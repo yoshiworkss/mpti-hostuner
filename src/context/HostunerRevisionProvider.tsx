@@ -38,6 +38,7 @@ import type {
 } from '../types/hostuner'
 import { HostunerContext, type ToastMessage } from './useHostuner'
 import { RevisionCartContext } from './useRevisionCart'
+import { buildRealtimeAnnouncementDates } from '../utils/announcementDates'
 
 function lookupDomainTldPrice(domainName: string): number {
   const clean = domainName.trim().toLowerCase()
@@ -1278,10 +1279,11 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
       return
     }
 
+    const realtime = buildRealtimeAnnouncementDates()
     const item: AnnouncementItem = {
       id: `ann-${Date.now()}`,
-      dateLabel: 'Nov 22nd',
-      monthGroup: 'Oktober 2026',
+      dateLabel: realtime.dateLabel,
+      monthGroup: realtime.monthGroup,
       title: payload.title,
       body: payload.body,
     }

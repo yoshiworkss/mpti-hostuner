@@ -149,7 +149,7 @@ export interface ActivityLog {
 export interface AnnouncementItem {
   id: string
   dateLabel: string
-  monthGroup: 'September 2026' | 'Agustus 2025' | 'Oktober 2026'
+  monthGroup: string
   title: string
   body: string
 }

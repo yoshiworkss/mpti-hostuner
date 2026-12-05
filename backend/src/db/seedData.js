@@ -586,7 +586,7 @@ export const SEED_ANNOUNCEMENTS = [
   {
     id: 'ann-5',
     dateLabel: 'Aug 24th',
-    monthGroup: 'Agustus 2025',
+    monthGroup: 'Agustus 2026',
     title: 'Optimalisasi Jaringan Proxmox VPS Virtualizor',
     body: 'Peningkatan konektivitas uplink IIX pada node KVM Proxmox VPS telah selesai dilaksanakan dengan kestabilan port up to 1Gbps.',
   },
