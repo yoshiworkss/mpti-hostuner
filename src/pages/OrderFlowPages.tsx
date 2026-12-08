@@ -5,7 +5,7 @@ import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
-import { STATIC_DOMAIN_TLDS } from '../services/hostunerApi'
+import { getAnnualSavingPercent, STATIC_DOMAIN_TLDS } from '../services/hostunerApi'
 import type { BillingCycle } from '../types/hostuner'
 
 type DomainOption = 'register' | 'transfer' | 'existing'
@@ -18,7 +18,8 @@ function nextOrderCartId(prefix: string): string {
 
 function resolveDomainPriceIdr(domainName: string): number {
   const clean = domainName.trim().toLowerCase()
-  const matched = STATIC_DOMAIN_TLDS.find((t) => clean.endsWith(t.tld))
+  const sortedTlds = [...STATIC_DOMAIN_TLDS].sort((a, b) => b.tld.length - a.tld.length)
+  const matched = sortedTlds.find((t) => clean.endsWith(t.tld))
   return matched ? matched.newPriceIdr : STATIC_DOMAIN_TLDS[0].newPriceIdr
 }
 
@@ -348,6 +349,7 @@ export function OrderConfigurePage() {
   )
 
   const unitPriceIdr = billingCycle === 'annually' ? product.priceAnnual : product.priceMonthly
+  const annualSavingPct = getAnnualSavingPercent(product)
   const freeDomainEligible = product.isFreeDomain && billingCycle === 'annually' && domainAction === 'register'
   const rawDomainFee = domainAction === 'existing' ? 0 : resolveDomainPriceIdr(domainName)
   const domainPriceIdr = freeDomainEligible ? 0 : rawDomainFee
@@ -429,8 +431,16 @@ export function OrderConfigurePage() {
             >
               <option value="annually">
                 {formatPrice(product.priceAnnual)}{' '}
-                {t('Tahunan (Hemat 15%', 'Annually (Save 15%')}
-                {product.isFreeDomain ? t(' • Termasuk Gratis Domain', ' • Free Domain Included') : ''})
+                {annualSavingPct > 0
+                  ? t(`Tahunan (Hemat ${annualSavingPct}%`, `Annually (Save ${annualSavingPct}%`)
+                  : t('Tahunan', 'Annually')}
+                {product.isFreeDomain
+                  ? annualSavingPct > 0
+                    ? t(' • Termasuk Gratis Domain)', ' • Free Domain Included)')
+                    : t(' (Termasuk Gratis Domain)', ' (Free Domain Included)')
+                  : annualSavingPct > 0
+                    ? ')'
+                    : ''}
               </option>
               <option value="monthly">
                 {formatPrice(product.priceMonthly)} {t('Bulanan', 'Monthly')}
@@ -465,7 +475,12 @@ export function OrderConfigurePage() {
           <div className="flex items-center justify-between py-1">
             <span className="text-teal-muted">
               {t('Paket', 'Plan')} {product.name} (
-              {billingCycle === 'annually' ? t('Tahunan -15%', 'Annually -15%') : t('Bulanan', 'Monthly')})
+              {billingCycle === 'annually'
+                ? annualSavingPct > 0
+                  ? t(`Tahunan -${annualSavingPct}%`, `Annually -${annualSavingPct}%`)
+                  : t('Tahunan', 'Annually')
+                : t('Bulanan', 'Monthly')}
+              )
             </span>
             <strong className="text-teal">{formatPrice(unitPriceIdr)}</strong>
           </div>

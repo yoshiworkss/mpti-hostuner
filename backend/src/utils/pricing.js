@@ -18,6 +18,8 @@ export function lookupTldInfo(domainName) {
  * - Applies free domain (`Rp 0`) ONLY when `product.is_free_domain && billingCycle === 'annually' && domainAction === 'register'`.
  * - Enforces PPN 11% (`ENV.PPN_RATE_PERCENT = 11`) + Kode Unik QRIS Statis `Rp 128` (`ENV.UNIQUE_VERIFICATION_CODE_IDR = 128`).
  */
+const STRICT_DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
+
 export function buildServerVerifiedOrder(rawItems, db) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     const err = new Error('Keranjang pesanan tidak boleh kosong.')
@@ -35,10 +37,10 @@ export function buildServerVerifiedOrder(rawItems, db) {
   for (let idx = 0; idx < rawItems.length; idx += 1) {
     const raw = rawItems[idx] || {}
     const domainName = String(raw.domainName || '').trim().toLowerCase()
-    if (!domainName || !domainName.includes('.')) {
+    if (!domainName || !STRICT_DOMAIN_RE.test(domainName)) {
       const err = new Error(`Nama domain pada item ke-${idx + 1} tidak valid.`)
       err.statusCode = 422
-      err.errors = { domainName: 'Masukkan nama domain yang valid (contoh: bisnisanda.com).' }
+      err.errors = { domainName: 'Masukkan nama domain yang valid tanpa spasi/simbol ilegal (contoh: bisnisanda.com).' }
       throw err
     }
 
@@ -88,7 +90,9 @@ export function buildServerVerifiedOrder(rawItems, db) {
         domainPriceIdr += itemDomainPriceIdr
       }
       if (billingCycle === 'annually') {
-        annualDiscountSavedIdr += Math.round(itemSubtotalIdr * 0.15)
+        const regularYearlyIdr = Number(product.price_monthly) * 12
+        const actualSavingIdr = Math.max(0, regularYearlyIdr - Number(product.price_annual))
+        annualDiscountSavedIdr += actualSavingIdr
       }
 
       normalizedItems.push({
@@ -119,10 +123,9 @@ export function buildServerVerifiedOrder(rawItems, db) {
         type: effectiveType,
         productId: null,
         productName:
-          raw.productName ||
-          (effectiveType === 'domain_transfer'
+          effectiveType === 'domain_transfer'
             ? `Transfer Domain (${tldInfo.tld})`
-            : `Registrasi Domain (${tldInfo.tld})`),
+            : `Registrasi Domain (${tldInfo.tld})`,
         domainName,
         domainAction: effectiveAction,
         domainPriceIdr: tldPrice,
@@ -152,11 +155,19 @@ export function buildServerVerifiedOrder(rawItems, db) {
     totalDueIdr,
   }
 
-  const itemsSummary = normalizedItems.map((c) =>
-    c.productId
-      ? `${c.productName} — ${c.domainName} (${c.billingCycle})`
-      : `${c.productName || 'Domain'} — ${c.domainName} (${c.billingCycle})`
-  )
+  const itemsSummary = normalizedItems.flatMap((c) => {
+    if (c.productId) {
+      const cycleText = c.billingCycle === 'annually' ? 'Siklus 1 Tahun' : 'Siklus Bulanan'
+      const domainActionText =
+        c.domainAction === 'transfer'
+          ? `Transfer Domain (${c.domainName} — 1 Tahun)`
+          : c.domainAction === 'existing'
+            ? `Domain Eksternal (${c.domainName})`
+            : `Registrasi Domain Resmi (${c.domainName} — 1 Tahun)`
+      return [`${c.productName} (${cycleText})`, domainActionText]
+    }
+    return [`${c.productName || 'Domain'} — ${c.domainName} (1 Tahun)`]
+  })
 
   return {
     normalizedItems,

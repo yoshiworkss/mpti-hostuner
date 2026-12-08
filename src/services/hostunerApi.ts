@@ -122,10 +122,18 @@ export function formatMoney(amountIdr: number, currency: CurrencyCode): string {
   return `Rp ${formatted}`
 }
 
+export function getAnnualSavingPercent(product: HostingProduct | undefined): number {
+  if (!product || product.priceMonthly <= 0) return 0
+  const regularYearly = product.priceMonthly * 12
+  if (regularYearly <= product.priceAnnual) return 0
+  return Math.round(((regularYearly - product.priceAnnual) / regularYearly) * 100)
+}
+
 export function calculateBillingBreakdown(
   items: CartItem[],
   includePpn11: boolean,
-  uniqueCode = 128
+  uniqueCode = 128,
+  products: HostingProduct[] = SEED_PRODUCTS
 ): BillingBreakdown {
   let subtotalIdr = 0
   let domainPriceIdr = 0
@@ -137,7 +145,13 @@ export function calculateBillingBreakdown(
       domainPriceIdr += item.domainPriceIdr
     }
     if (item.billingCycle === 'annually' && item.type === 'hosting_domain') {
-      annualDiscountSavedIdr += Math.round(item.subtotalIdr * 0.15)
+      const matchedProduct = item.productId
+        ? products.find((p) => p.id === item.productId)
+        : undefined
+      if (matchedProduct) {
+        const regularYearly = matchedProduct.priceMonthly * 12
+        annualDiscountSavedIdr += Math.max(0, regularYearly - matchedProduct.priceAnnual)
+      }
     }
   }
 

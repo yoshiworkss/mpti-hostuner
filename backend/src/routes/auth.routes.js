@@ -6,7 +6,7 @@ import { ENV } from '../config/env.js'
 import { clearAuthCookie, extractTokenFromRequest, requireAuth, setAuthCookie, signAuthToken } from '../middleware/auth.js'
 import { createRateLimiter } from '../middleware/security.js'
 import { verifyTurnstile } from '../middleware/turnstile.js'
-import { sendVerificationEmail } from '../services/emailService.js'
+import { isSmtpConfigured, sendVerificationEmail } from '../services/emailService.js'
 import { mapUserRow } from '../utils/dto.js'
 import { appendActivityLog, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
 import { validatePhoneNumber } from '../utils/validation.js'
@@ -395,15 +395,14 @@ router.post('/resend-verification', authRateLimit, async (req, res) => {
 
   const db = getDb()
   const userRow = db.prepare(`SELECT * FROM users WHERE LOWER(email) = LOWER(?)`).get(cleanEmail)
-  if (!userRow) {
-    return sendError(res, 404, 'Alamat email tidak terdaftar pada sistem Hostuner.', {
-      email: 'Email tidak ditemukan.',
-    })
-  }
-
-  if (userRow.email_verified) {
-    return sendError(res, 400, 'Akun dengan email ini sudah terverifikasi. Silakan langsung login.', {
-      email: 'Email sudah terverifikasi.',
+  // M-09: Return uniform generic response to prevent user email enumeration
+  const genericResendMessage =
+    'Jika alamat email terdaftar dan belum terverifikasi, tautan verifikasi baru telah dikirim.'
+  if (!userRow || userRow.email_verified) {
+    return sendSuccess(res, 200, genericResendMessage, {
+      email: cleanEmail,
+      deliveryMode: isSmtpConfigured() ? 'smtp' : 'simulation',
+      verificationPreviewUrl: null,
     })
   }
 
@@ -415,7 +414,7 @@ router.post('/resend-verification', authRateLimit, async (req, res) => {
   ).run(nextToken, expiresAt, Number(userRow.id))
 
   const verifyUrl = buildVerifyUrl(req, nextToken, redirectTo)
-  let delivery = { delivered: true, deliveryMode: 'simulation', previewUrl: verifyUrl }
+  let delivery = { delivered: true, deliveryMode: 'simulation', previewUrl: null }
   try {
     delivery = await sendVerificationEmail({
       to: userRow.email,
@@ -427,7 +426,7 @@ router.post('/resend-verification', authRateLimit, async (req, res) => {
     return sendError(res, 502, 'Gagal mengirim ulang email verifikasi melalui SMTP.')
   }
 
-  return sendSuccess(res, 200, 'Tautan verifikasi email baru telah dikirim.', {
+  return sendSuccess(res, 200, genericResendMessage, {
     email: userRow.email,
     deliveryMode: delivery.deliveryMode,
     verificationPreviewUrl: delivery.previewUrl,

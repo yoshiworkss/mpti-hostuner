@@ -7,11 +7,24 @@ import { appendActivityLog, formatIdr, getIsoDateTime, sendError, sendSuccess } 
 
 const router = Router()
 
+function getWibDateParts(offsetDays = 0) {
+  const target = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000)
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(target)
+  const year = parts.find((p) => p.type === 'year')?.value ?? String(target.getFullYear())
+  const month = parts.find((p) => p.type === 'month')?.value ?? '01'
+  const day = parts.find((p) => p.type === 'day')?.value ?? '01'
+  return { year, month, day }
+}
+
 function getDueDatePlusDays(days = 7) {
-  const d = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+  const { year, month, day } = getWibDateParts(days)
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des']
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${dd} ${months[d.getMonth()]} ${d.getFullYear()}`
+  return `${day} ${months[Math.max(0, Number(month) - 1)]} ${year}`
 }
 
 /**
@@ -45,7 +58,8 @@ router.post('/orders', requireAuth, (req, res) => {
   const { normalizedItems, breakdown, itemsSummary } = verifiedOrder
 
   const createOrderTx = db.transaction(() => {
-    const nowTag = new Date().toISOString().slice(0, 10).replaceAll('-', '')
+    const wibToday = getWibDateParts(0)
+    const nowTag = `${wibToday.year}${wibToday.month}${wibToday.day}`
     const { maxId } = db.prepare(`SELECT COALESCE(MAX(id), 100) AS maxId FROM orders`).get()
     const nextSeq = Number(maxId) + 1
     const seqStr = String(nextSeq).padStart(4, '0')

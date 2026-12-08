@@ -212,7 +212,87 @@ export function QrisInvoicePage() {
   }
 
   const isPaid = invoice.paymentStatus === 'paid'
-  const lineStartIdx = invoice.itemsSummary.length
+  const matchedOrder = state.orders.find((o) => o.id === invoice.orderId)
+  const itemizedRows: { label: string; amountText: string; isFree?: boolean }[] = (() => {
+    if (matchedOrder && matchedOrder.items.length > 1) {
+      const rows: { label: string; amountText: string; isFree?: boolean }[] = []
+      for (const item of matchedOrder.items) {
+        if (item.productId) {
+          const cycleText =
+            item.billingCycle === 'annually'
+              ? t('Siklus 1 Tahun', '1-Year Cycle')
+              : t('Siklus Bulanan', 'Monthly Cycle')
+          rows.push({
+            label: `${item.productName ?? t('Layanan Hosting', 'Hosting Service')} (${cycleText})`,
+            amountText: formatPrice(item.subtotalIdr),
+          })
+          const domainLabel =
+            item.domainAction === 'transfer'
+              ? t(`Transfer Domain (${item.domainName} — 1 Tahun)`, `Domain Transfer (${item.domainName} — 1 Year)`)
+              : item.domainAction === 'existing'
+                ? t(`Domain Eksternal (${item.domainName})`, `Existing Domain (${item.domainName})`)
+                : t(
+                    `Registrasi Domain Resmi (${item.domainName} — 1 Tahun)`,
+                    `Official Domain Registration (${item.domainName} — 1 Year)`
+                  )
+          const isDomFree = Boolean(item.isFreeDomainApplied) || item.domainPriceIdr === 0
+          rows.push({
+            label: domainLabel,
+            amountText: isDomFree ? t('GRATIS (Rp 0)', 'FREE (Rp 0)') : formatPrice(item.domainPriceIdr),
+            isFree: isDomFree,
+          })
+        } else {
+          rows.push({
+            label: `${item.productName ?? 'Domain'} — ${item.domainName} (1 ${t('Tahun', 'Year')})`,
+            amountText: formatPrice(item.subtotalIdr),
+          })
+        }
+      }
+      return rows
+    }
+
+    if (invoice.itemsSummary.length === 2) {
+      const isDomFree = invoice.breakdown.domainPriceIdr === 0
+      return [
+        { label: invoice.itemsSummary[0], amountText: formatPrice(invoice.breakdown.subtotalIdr) },
+        {
+          label: invoice.itemsSummary[1],
+          amountText: isDomFree
+            ? t('GRATIS (Rp 0)', 'FREE (Rp 0)')
+            : formatPrice(invoice.breakdown.domainPriceIdr),
+          isFree: isDomFree,
+        },
+      ]
+    }
+
+    if (invoice.itemsSummary.length === 1) {
+      const rows: { label: string; amountText: string; isFree?: boolean }[] = [
+        { label: invoice.itemsSummary[0], amountText: formatPrice(invoice.breakdown.subtotalIdr) },
+      ]
+      if (invoice.breakdown.domainPriceIdr > 0) {
+        rows.push({
+          label: t('Biaya Domain (1 Tahun)', 'Domain Fee (1 Year)'),
+          amountText: formatPrice(invoice.breakdown.domainPriceIdr),
+        })
+      }
+      return rows
+    }
+
+    const rows: { label: string; amountText: string; isFree?: boolean }[] = invoice.itemsSummary.map(
+      (line, idx) => ({
+        label: line,
+        amountText: idx === 0 ? formatPrice(invoice.breakdown.subtotalIdr) : t('Termasuk subtotal', 'Included'),
+      })
+    )
+    if (invoice.breakdown.domainPriceIdr > 0) {
+      rows.push({
+        label: t('Total Biaya Domain (1 Tahun)', 'Total Domain Fee (1 Year)'),
+        amountText: formatPrice(invoice.breakdown.domainPriceIdr),
+      })
+    }
+    return rows
+  })()
+  const lineStartIdx = itemizedRows.length
 
   function handleCopyExactAmount() {
     const exactInteger = String(Math.round(invoice!.breakdown.totalDueIdr))
@@ -278,20 +358,16 @@ export function QrisInvoicePage() {
               </p>
 
               <div className="mt-4 space-y-2.5 text-[13px]">
-                {invoice.itemsSummary.map((line, idx) => (
+                {itemizedRows.map((row, idx) => (
                   <div
-                    key={`${line}-${idx}`}
+                    key={`${row.label}-${idx}`}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3"
                   >
                     <span className="font-medium text-teal">
-                      {idx + 1}. {line}
+                      {idx + 1}. {row.label}
                     </span>
-                    <span className="font-bold text-teal">
-                      {idx === 0
-                        ? formatPrice(invoice.breakdown.subtotalIdr)
-                        : invoice.breakdown.domainPriceIdr === 0
-                          ? t('GRATIS (Rp 0)', 'FREE (Rp 0)')
-                          : formatPrice(invoice.breakdown.domainPriceIdr)}
+                    <span className={`font-bold ${row.isFree ? 'text-green-cta' : 'text-teal'}`}>
+                      {row.amountText}
                     </span>
                   </div>
                 ))}
@@ -443,7 +519,9 @@ export function QrisInvoicePage() {
                 </div>
                 <div className="flex items-center justify-between text-charcoal">
                   <span>{t('Biaya Setup & Domain:', 'Setup & Domain Fee:')}</span>
-                  <span className="font-semibold text-green-cta">
+                  <span
+                    className={`font-semibold ${invoice.breakdown.domainPriceIdr === 0 ? 'text-green-cta' : 'text-teal'}`}
+                  >
                     {invoice.breakdown.domainPriceIdr === 0
                       ? t('GRATIS', 'FREE')
                       : formatPrice(invoice.breakdown.domainPriceIdr)}

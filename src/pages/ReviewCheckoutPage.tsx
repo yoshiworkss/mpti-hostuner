@@ -4,7 +4,7 @@ import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { useRevisionCart } from '../context/useRevisionCart'
-import { calculateBillingBreakdown } from '../services/hostunerApi'
+import { calculateBillingBreakdown, getAnnualSavingPercent } from '../services/hostunerApi'
 import { STATIC_QRIS_PAYMENT_METHOD } from '../services/hostunerRevisionStore'
 import { validatePhoneNumber } from '../utils/validation'
 
@@ -32,6 +32,7 @@ const VALID_PROMO_CODES: Record<string, { id: string; en: string }> = {
 export function ReviewCheckoutPage() {
   const navigate = useNavigate()
   const {
+    state,
     role,
     currentUser,
     language,
@@ -174,7 +175,7 @@ export function ReviewCheckoutPage() {
     )
   }
 
-  const breakdown = calculateBillingBreakdown(reviewItems, includePpn11, 128)
+  const breakdown = calculateBillingBreakdown(reviewItems, includePpn11, 128, state.products)
   const hasFreeDomain = reviewItems.some((item) => item.isFreeDomainApplied)
 
   function handleValidatePromo(e: React.FormEvent) {
@@ -359,7 +360,16 @@ export function ReviewCheckoutPage() {
                                   : 'text-teal hover:text-coral'
                               }`}
                             >
-                              {cycle === 'annually' ? 'Annually (-15%)' : 'Monthly'}
+                              {cycle === 'annually'
+                                ? (() => {
+                                    const pct = getAnnualSavingPercent(
+                                      state.products.find((p) => p.id === item.productId)
+                                    )
+                                    return pct > 0
+                                      ? t(`Tahunan (-${pct}%)`, `Annually (-${pct}%)`)
+                                      : t('Tahunan', 'Annually')
+                                  })()
+                                : t('Bulanan', 'Monthly')}
                             </button>
                           ))}
                         </div>
@@ -617,8 +627,8 @@ export function ReviewCheckoutPage() {
                 {breakdown.annualDiscountSavedIdr > 0 && (
                   <div className="rounded-[10px] bg-green-soft px-3 py-1.5 text-[11px] font-semibold text-green-cta">
                     {t(
-                      `✓ Estimasi Hemat Siklus Tahunan (~15%): ${formatPrice(breakdown.annualDiscountSavedIdr)}`,
-                      `✓ Estimated Annual Savings (~15%): ${formatPrice(breakdown.annualDiscountSavedIdr)}`
+                      `✓ Hemat Siklus Tahunan: ${formatPrice(breakdown.annualDiscountSavedIdr)}`,
+                      `✓ Annual Cycle Savings: ${formatPrice(breakdown.annualDiscountSavedIdr)}`
                     )}
                   </div>
                 )}

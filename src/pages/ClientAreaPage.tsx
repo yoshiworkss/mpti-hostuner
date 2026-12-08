@@ -65,32 +65,6 @@ export function ClientAreaPage() {
   const unpaidInvoices = userInvoices.filter((inv) => inv.paymentStatus === 'unpaid')
   const userOrders = state.orders.filter((ord) => ord.userId === currentUser.id)
 
-  const baseSeedServices: ActiveServiceItem[] =
-    currentUser.email.toLowerCase() === 'budi@sman1solo.sch.id'
-      ? [
-          {
-            id: 'svc-seed-1',
-            name: 'Paket Web Sekolah',
-            domain: 'sman1solo.sch.id',
-            panelLabel: t('Masuk ke cPanel', 'Login to cPanel'),
-            panelType: 'cpanel',
-            status: 'Active',
-            activatedAt: '2026-11-02',
-            expiresAt: '2027-11-02',
-          },
-          {
-            id: 'svc-seed-2',
-            name: 'Proxmox VPS M 4.8',
-            domain: 'vps.sman1solo.sch.id',
-            panelLabel: t('Panel Virtualizor', 'Virtualizor Panel'),
-            panelType: 'virtualizor',
-            status: 'Active',
-            activatedAt: '2026-11-10',
-            expiresAt: '2026-12-10',
-          },
-        ]
-      : []
-
   const orderedServices: ActiveServiceItem[] = userOrders.flatMap((ord) =>
     ord.items
       .filter((it) => it.productName)
@@ -109,14 +83,9 @@ export function ClientAreaPage() {
       })
   )
 
-  const allServices = [...baseSeedServices, ...orderedServices]
+  const allServices = orderedServices
   const uniqueDomains = Array.from(
-    new Set([
-      ...(currentUser.email.toLowerCase() === 'budi@sman1solo.sch.id'
-        ? ['sman1solo.sch.id', 'vps.sman1solo.sch.id', 'portalbisniskami.com']
-        : []),
-      ...userOrders.flatMap((ord) => ord.items.map((it) => it.domainName)),
-    ])
+    new Set(userOrders.flatMap((ord) => ord.items.map((it) => it.domainName)))
   )
 
   const userTickets =

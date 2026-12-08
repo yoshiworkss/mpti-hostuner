@@ -8,12 +8,18 @@ export const BACKEND_ROOT = path.resolve(__dirname, '../..')
 
 dotenv.config({ path: path.join(BACKEND_ROOT, '.env') })
 
-const DEFAULT_ORIGINS = [
+const nodeEnv = process.env.NODE_ENV || 'development'
+
+const PROD_DEFAULT_ORIGINS = [
+  'https://hostuner.yoshiworks.web.id',
+  'https://mpti-hostuner.vercel.app',
+]
+
+const DEV_DEFAULT_ORIGINS = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:4173',
-  'https://mpti-hostuner.vercel.app',
-  'https://hostuner.yoshiworks.web.id',
+  ...PROD_DEFAULT_ORIGINS,
 ]
 
 const parsedOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
@@ -25,14 +31,23 @@ const appPublicUrl = (process.env.APP_PUBLIC_URL || 'https://hostuner.yoshiworks
   .trim()
   .replace(/\/+$/, '')
 
+const baseOrigins =
+  parsedOrigins.length > 0
+    ? parsedOrigins
+    : nodeEnv === 'production'
+      ? PROD_DEFAULT_ORIGINS
+      : DEV_DEFAULT_ORIGINS
+
+// M-13: Never allow localhost origins in production unless explicitly dev mode
+const filteredOrigins =
+  nodeEnv === 'production'
+    ? baseOrigins.filter((o) => !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(o))
+    : baseOrigins
+
 const resolvedAllowedOrigins = Array.from(
-  new Set([
-    ...(parsedOrigins.length > 0 ? parsedOrigins : DEFAULT_ORIGINS),
-    ...(appPublicUrl ? [appPublicUrl] : []),
-  ])
+  new Set([...filteredOrigins, ...(appPublicUrl ? [appPublicUrl] : [])])
 )
 
-const nodeEnv = process.env.NODE_ENV || 'development'
 const rawJwtSecret = (process.env.JWT_SECRET || '').trim()
 
 const INSECURE_DEFAULT_SECRETS = new Set([

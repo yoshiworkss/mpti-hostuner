@@ -1113,6 +1113,200 @@ async function runAllTests() {
       recordPass('E-15/E-16 Affiliates: Auth guard (401), live DB referral/commissions, & withdraw persistence (200 / 409 dup)')
     }
 
+    // 12. P0 + P1 Audit Remediation Regression Tests (H-01, H-03, H-04, H-07, M-01, M-02, M-07, M-08, M-09, M-12, M-13, L-03)
+    {
+      // M-13: /api/health must NOT expose allowedOrigins
+      const healthSafe = await request('/health')
+      assert.equal(healthSafe.status, 200)
+      assert.equal('allowedOrigins' in healthSafe.json.data, false)
+      recordPass('P1 M-13: GET /api/health does not expose allowedOrigins whitelist -> 200')
+
+      // M-09: resend-verification returns uniform generic 200 for unknown & already-verified emails
+      const resendUnknown = await request('/auth/resend-verification', {
+        method: 'POST',
+        body: { email: 'does-not-exist-999@example.com' },
+      })
+      const resendVerified = await request('/auth/resend-verification', {
+        method: 'POST',
+        body: { email: 'budi@sman1solo.sch.id' },
+      })
+      assert.equal(resendUnknown.status, 200)
+      assert.equal(resendVerified.status, 200)
+      assert.equal(resendUnknown.json.message, resendVerified.json.message)
+      assert.equal(resendUnknown.json.data.verificationPreviewUrl, null)
+      assert.equal(resendVerified.json.data.verificationPreviewUrl, null)
+      recordPass('P1 M-09: POST /api/auth/resend-verification prevents user email enumeration -> uniform 200')
+
+      // M-08: Admin cannot self-demote or self-suspend
+      const selfDemote = await request('/admin/users/99', {
+        method: 'PUT',
+        cookie: adminCookie,
+        body: {
+          name: 'Super Admin Hostuner',
+          email: 'admin@hostuner.com',
+          phone: '081122334455',
+          role: 'customer',
+          status: 'ACTIVE',
+        },
+      })
+      assert.equal(selfDemote.status, 400)
+
+      const selfSuspend = await request('/admin/users/99', {
+        method: 'PUT',
+        cookie: adminCookie,
+        body: {
+          name: 'Super Admin Hostuner',
+          email: 'admin@hostuner.com',
+          phone: '081122334455',
+          role: 'admin',
+          status: 'SUSPENDED',
+        },
+      })
+      assert.equal(selfSuspend.status, 400)
+      recordPass('P1 M-08: PUT /api/admin/users/99 blocks Admin self-demotion & self-suspension -> 400')
+
+      // H-01 & H-07: Renaming seed product preserves slug AND runSeed({ reset: false }) does not crash or overwrite admin edit
+      const renameSeedProd = await request('/admin/products/4', {
+        method: 'PUT',
+        cookie: adminCookie,
+        body: {
+          categoryId: 1,
+          name: 'Hosting Giga Edisi Audit',
+          slug: 'hosting-giga-edisi-audit',
+          priceMonthly: 39000,
+          priceAnnual: 399000,
+          displayCycle: 'monthly',
+          diskSpace: '500 MB',
+          bandwidth: 'Unmetered',
+          specs: ['500 MB Space', 'Unmetered Bandwidth', 'Unlimited Email'],
+          isFreeDomain: false,
+          isFeatured: false,
+        },
+      })
+      assert.equal(renameSeedProd.status, 200)
+      assert.equal(renameSeedProd.json.data.name, 'Hosting Giga Edisi Audit')
+      assert.equal(renameSeedProd.json.data.slug, 'hosting-giga')
+
+      // Simulate backend restart (`runSeed({ reset: false })`)
+      assert.doesNotThrow(() => runSeed({ reset: false }))
+      const afterRestartProds = await request('/products')
+      assert.equal(afterRestartProds.status, 200)
+      const gigaAfterRestart = afterRestartProds.json.data.find((p) => p.id === 4)
+      assert.ok(gigaAfterRestart)
+      assert.equal(gigaAfterRestart.name, 'Hosting Giga Edisi Audit')
+      assert.equal(gigaAfterRestart.priceMonthly, 39000)
+      assert.equal(gigaAfterRestart.slug, 'hosting-giga')
+      recordPass('P0 H-01/H-07: Seed product rename preserves slug & restart seed does not crash or overwrite admin edits')
+
+      // H-04: Budi has genuine active seed orders in DB (no frontend hardcoding needed)
+      const budiOrdersRes = await request('/orders/me', { cookie: budiCookie })
+      assert.equal(budiOrdersRes.status, 200)
+      const activeOrders = budiOrdersRes.json.data.filter((o) => o.orderStatus === 'active')
+      assert.ok(activeOrders.some((o) => o.id === 99 && o.items.some((i) => i.domainName === 'sman1solo.sch.id')))
+      assert.ok(activeOrders.some((o) => o.id === 100 && o.items.some((i) => i.domainName === 'vps.sman1solo.sch.id')))
+      recordPass('P0 H-04: GET /api/orders/me serves Budi real active services from DB (orders #99 & #100) -> 200')
+
+      // M-01, M-02 & L-03: Accurate annual savings, dual-line itemsSummary (hosting + domain), & WIB invoice date tag
+      const gigaOrder = await request('/orders', {
+        method: 'POST',
+        cookie: budiCookie,
+        body: {
+          paymentMethodId: 'qris-statis',
+          items: [
+            {
+              type: 'hosting_domain',
+              productId: 4, // Edited above: monthly 39000 -> 12*39000=468000, annual 399000 -> saving 69000
+              domainName: 'giga-audit.com',
+              domainAction: 'register',
+              billingCycle: 'annually',
+            },
+          ],
+        },
+      })
+      assert.equal(gigaOrder.status, 201)
+      assert.equal(gigaOrder.json.data.breakdown.annualDiscountSavedIdr, 39000 * 12 - 399000)
+      assert.equal(gigaOrder.json.data.breakdown.domainPriceIdr, 165000)
+      assert.equal(gigaOrder.json.data.itemsSummary.length, 2)
+      assert.ok(gigaOrder.json.data.itemsSummary[1].includes('giga-audit.com'))
+
+      const wibParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(new Date())
+      const wibY = wibParts.find((p) => p.type === 'year')?.value
+      const wibM = wibParts.find((p) => p.type === 'month')?.value
+      const wibD = wibParts.find((p) => p.type === 'day')?.value
+      assert.ok(
+        gigaOrder.json.data.invoiceNumber.startsWith(`INV-${wibY}${wibM}${wibD}-`),
+        `Expected WIB date tag INV-${wibY}${wibM}${wibD}-, got ${gigaOrder.json.data.invoiceNumber}`
+      )
+      recordPass('P1 M-01/M-02/L-03: Exact annual saving, hosting+domain itemsSummary lines, & WIB invoice date tag -> 201')
+
+      // M-07: Strict domain regex on POST /api/orders & ignore tampered productName on domain-only item
+      const badDomainOrder = await request('/orders', {
+        method: 'POST',
+        cookie: budiCookie,
+        body: {
+          paymentMethodId: 'qris-statis',
+          items: [{ type: 'domain_only', domainName: '<b>x</b> spasi.' }],
+        },
+      })
+      assert.equal(badDomainOrder.status, 422)
+
+      const tamperedDomainOrder = await request('/orders', {
+        method: 'POST',
+        cookie: budiCookie,
+        body: {
+          paymentMethodId: 'qris-statis',
+          items: [
+            {
+              type: 'domain_only',
+              domainName: 'clean-domain-audit.com',
+              productName: '<script>alert(1)</script>',
+            },
+          ],
+        },
+      })
+      assert.equal(tamperedDomainOrder.status, 201)
+      assert.equal(tamperedDomainOrder.json.data.itemsSummary[0].includes('<script>'), false)
+      assert.ok(tamperedDomainOrder.json.data.itemsSummary[0].includes('Registrasi Domain (.com)'))
+      recordPass('P1 M-07: POST /api/orders rejects malformed domain (422) & ignores client-tampered productName')
+
+      // M-12: Malformed JSON returns clean Indonesian 400 error (no raw parser leak)
+      const malformedRes = await fetch(`${BASE}/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{"broken": ',
+      })
+      const malformedJson = await malformedRes.json()
+      assert.equal(malformedRes.status, 400)
+      assert.equal(malformedJson.success, false)
+      assert.equal(/Unexpected|SyntaxError|JSON at position/i.test(malformedJson.message), false)
+      recordPass('P1 M-12: Malformed JSON body returns sanitized Indonesian 400 without parser leak')
+
+      // H-03: Logout permanently revokes JWT jti so replayed cookie is rejected with 401
+      const freshLogin = await request('/auth/login', {
+        method: 'POST',
+        body: { email: 'siti@bisniskami.co.id', password: 'Hostuner25!' },
+      })
+      assert.equal(freshLogin.status, 200)
+      const sitiReplayCookie = freshLogin.cookie
+      const meBeforeLogout = await request('/auth/me', { cookie: sitiReplayCookie })
+      assert.equal(meBeforeLogout.status, 200)
+
+      const logoutRes = await request('/auth/logout', {
+        method: 'POST',
+        cookie: sitiReplayCookie,
+      })
+      assert.equal(logoutRes.status, 200)
+
+      const meAfterLogout = await request('/auth/me', { cookie: sitiReplayCookie })
+      assert.equal(meAfterLogout.status, 401)
+      recordPass('P0 H-03: POST /api/auth/logout revokes JWT jti & blocks token replay -> 401')
+    }
+
     // Cleanup any temporary proof-*.png files uploaded during the test run
     const uploadsDir = path.join(BACKEND_ROOT, 'uploads')
     if (fs.existsSync(uploadsDir)) {

@@ -140,7 +140,7 @@ export function StoreCategoryPage() {
                   [
                     { key: 'default', label: 'Default' },
                     { key: 'monthly', label: t('Bulanan', 'Monthly') },
-                    { key: 'annually', label: t('Tahunan (-15%)', 'Annually (-15%)') },
+                    { key: 'annually', label: t('Tahunan', 'Annually') },
                   ] as const
                 ).map((opt) => (
                   <button

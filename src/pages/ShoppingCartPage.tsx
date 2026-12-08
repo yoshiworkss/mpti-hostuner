@@ -6,7 +6,7 @@ import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar, ConfirmModal } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { useRevisionCart } from '../context/useRevisionCart'
-import { calculateBillingBreakdown } from '../services/hostunerApi'
+import { calculateBillingBreakdown, getAnnualSavingPercent } from '../services/hostunerApi'
 import type { CartItem } from '../types/hostuner'
 
 /**
@@ -190,7 +190,7 @@ export function ShoppingCartPage() {
   const selectedItems = state.cart.filter((item) => !uncheckedIds.includes(item.id))
   const selectedIds = selectedItems.map((item) => item.id)
   const allSelected = selectedItems.length === state.cart.length
-  const breakdown = calculateBillingBreakdown(selectedItems, includePpn11, 128)
+  const breakdown = calculateBillingBreakdown(selectedItems, includePpn11, 128, state.products)
   const hasFreeDomain = selectedItems.some((item) => item.isFreeDomainApplied)
 
   function toggleItem(itemId: string) {
@@ -338,7 +338,14 @@ export function ShoppingCartPage() {
                                   }`}
                                 >
                                   {cycle === 'annually'
-                                    ? t('Tahunan (-15%)', 'Annually (-15%)')
+                                    ? (() => {
+                                        const pct = getAnnualSavingPercent(
+                                          state.products.find((p) => p.id === item.productId)
+                                        )
+                                        return pct > 0
+                                          ? t(`Tahunan (-${pct}%)`, `Annually (-${pct}%)`)
+                                          : t('Tahunan', 'Annually')
+                                      })()
                                     : t('Bulanan', 'Monthly')}
                                 </button>
                               ))}

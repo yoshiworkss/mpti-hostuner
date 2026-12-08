@@ -67,7 +67,7 @@ function buildQrisSeedInvoices(): InvoiceRecord[] {
       paymentStatus: 'unpaid',
       breakdown: {
         subtotalIdr: 360000,
-        annualDiscountSavedIdr: 54000,
+        annualDiscountSavedIdr: 0,
         domainPriceIdr: 0,
         setupFeeIdr: 0,
         taxRatePercent: 11,

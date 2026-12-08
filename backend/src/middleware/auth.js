@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken'
 import { getDb } from '../config/db.js'
 import { ENV } from '../config/env.js'
 import { sendError } from '../utils/response.js'
+import { isTokenRevoked, revokeTokenJti } from '../utils/tokenRevocation.js'
 
 // Tracks last activity timestamp per session jti for automatic idle timeout (NF-02.6)
 const sessionLastActivity = new Map()
@@ -49,6 +50,7 @@ export function clearAuthCookie(res, token = null) {
       const decoded = jwt.decode(token)
       if (decoded && decoded.jti) {
         sessionLastActivity.delete(decoded.jti)
+        revokeTokenJti(decoded.jti, decoded.exp)
       }
     } catch {
       // ignore
@@ -94,6 +96,12 @@ export function requireAuth(req, res, next) {
     decoded = jwt.verify(token, ENV.JWT_SECRET)
   } catch {
     return sendError(res, 401, 'Sesi login tidak valid atau telah kedaluwarsa. Silakan login kembali.')
+  }
+
+  // Enforce persistent JWT revocation after logout (`H-03` / `RF-03.4` / `UC-06`)
+  if (decoded.jti && isTokenRevoked(decoded.jti)) {
+    clearAuthCookie(res)
+    return sendError(res, 401, 'Sesi login Anda telah diakhiri (logout). Silakan login kembali.')
   }
 
   // Sliding idle session timeout enforcement (NF-02.6)

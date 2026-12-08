@@ -767,7 +767,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
 
     // Fallback localStorage mode
     const pm = STATIC_QRIS_PAYMENT_METHOD
-    const breakdown = calculateBillingBreakdown(itemsToOrder, revState.includePpn11, 128)
+    const breakdown = calculateBillingBreakdown(itemsToOrder, revState.includePpn11, 128, revState.products)
     const nowTag = new Date().toISOString().slice(0, 10).replaceAll('-', '')
     const seq = String(revState.orders.length + 1).padStart(4, '0')
     const orderId = Date.now()
@@ -795,9 +795,19 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
       paymentMethodName: pm.name,
       paymentStatus: 'unpaid',
       breakdown,
-      itemsSummary: itemsToOrder.map((c) =>
-        c.productName ? `${c.productName} — ${c.domainName} (${c.billingCycle})` : `Domain ${c.domainName}`
-      ),
+      itemsSummary: itemsToOrder.flatMap((c) => {
+        if (c.productId) {
+          const cycleText = c.billingCycle === 'annually' ? 'Siklus 1 Tahun' : 'Siklus Bulanan'
+          const domainActionText =
+            c.domainAction === 'transfer'
+              ? `Transfer Domain (${c.domainName} — 1 Tahun)`
+              : c.domainAction === 'existing'
+                ? `Domain Eksternal (${c.domainName})`
+                : `Registrasi Domain Resmi (${c.domainName} — 1 Tahun)`
+          return [`${c.productName || 'Layanan Hosting'} (${cycleText})`, domainActionText]
+        }
+        return [`Domain — ${c.domainName} (1 Tahun)`]
+      }),
       dueDate: '7 Hari Kalender',
       paidAt: null,
       createdAt: getNowTimestamp(),

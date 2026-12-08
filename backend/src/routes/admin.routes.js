@@ -183,7 +183,11 @@ router.put('/products/:id', (req, res) => {
     return sendError(res, 404, `Produk dengan ID ${productId} tidak ditemukan.`)
   }
 
-  const { data, errors } = validateAndNormalizeProductPayload(req.body, db, productId)
+  const { data, errors } = validateAndNormalizeProductPayload(
+    { ...req.body, slug: existing.slug },
+    db,
+    productId
+  )
   if (errors) {
     return sendError(res, 422, 'Validasi pembaruan produk gagal.', errors)
   }
@@ -358,6 +362,26 @@ router.put('/users/:id', (req, res) => {
   const cleanPhone = phone !== undefined ? String(phone).trim() : existing.phone
   const cleanRole = role === 'admin' || role === 'customer' ? role : existing.role
   const cleanStatus = status === 'ACTIVE' || status === 'SUSPENDED' ? status : existing.status
+
+  // M-08 / UC-22 EX-02: Prevent admin from demoting or suspending their own active account
+  if (userId === Number(req.user.id)) {
+    if (cleanRole !== 'admin') {
+      return sendError(
+        res,
+        400,
+        'Administrator tidak dapat menurunkan role akunnya sendiri untuk mencegah kehilangan akses admin.',
+        { role: 'Tidak dapat menurunkan role akun sendiri.' }
+      )
+    }
+    if (cleanStatus === 'SUSPENDED') {
+      return sendError(
+        res,
+        400,
+        'Administrator tidak dapat menonaktifkan (SUSPEND) akunnya sendiri.',
+        { status: 'Tidak dapat menonaktifkan akun sendiri.' }
+      )
+    }
+  }
 
   const errors = {}
   if (cleanName.length < 2) {

@@ -136,12 +136,13 @@ export function AdminProductsPage() {
 
     setIsSubmitting(true)
     try {
+      const existingProduct = form.id ? state.products.find((p) => p.id === form.id) : undefined
       const res = await saveProduct({
         id: form.id,
         categoryId: matchedCategory.id,
         categorySlug: matchedCategory.slug,
         name: form.name.trim(),
-        slug: buildSlug(form.name),
+        slug: existingProduct ? existingProduct.slug : buildSlug(form.name),
         priceMonthly: Math.round(monthlyNum),
         priceAnnual: Math.round(annualNum),
         displayCycle: form.displayCycle,

@@ -43,7 +43,7 @@ export function createApp() {
   app.use(cookieParser())
   app.use(csrfOriginGuard)
 
-  // Healthcheck Endpoint
+  // Healthcheck Endpoint (M-13: do not leak internal CORS allowedOrigins list)
   app.get('/api/health', (_req, res) => {
     return sendSuccess(res, 200, 'Hostuner-25 REST API operational.', {
       service: 'hostuner-25-backend',
@@ -52,7 +52,6 @@ export function createApp() {
       paymentMethod: 'qris-statis',
       ppnRatePercent: ENV.PPN_RATE_PERCENT,
       uniqueVerificationCodeIdr: ENV.UNIQUE_VERIFICATION_CODE_IDR,
-      allowedOrigins: ENV.CORS_ALLOWED_ORIGINS,
     })
   })
 
@@ -70,13 +69,19 @@ export function createApp() {
     return sendError(res, 404, `Endpoint ${req.method} ${req.originalUrl} tidak ditemukan.`)
   })
 
-  // Global Error Handler (SRS NFR-05)
+  // Global Error Handler (SRS NFR-05 & M-12: sanitize raw parser/internal messages)
   app.use((err, _req, res, _next) => {
     if (err && String(err.message || '').includes('CORS')) {
-      return sendError(res, 403, err.message)
+      return sendError(res, 403, 'Permintaan ditolak oleh kebijakan CORS Hostuner-25.')
     }
-    const status = err.statusCode || 500
-    return sendError(res, status, err.message || 'Terjadi kesalahan internal pada server API Hostuner.')
+    if (err && (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400))) {
+      return sendError(res, 400, 'Format JSON pada body permintaan tidak valid.')
+    }
+    const status = err?.statusCode || err?.status || 500
+    if (status >= 500) {
+      return sendError(res, 500, 'Terjadi kesalahan internal pada server API Hostuner.')
+    }
+    return sendError(res, status, 'Permintaan tidak dapat diproses. Periksa kembali data yang dikirim.')
   })
 
   return app

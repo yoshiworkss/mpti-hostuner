@@ -29,11 +29,18 @@ export async function sendVerificationEmail({ to, name, verifyUrl, expiresHours 
   const escapedUrlHtml = escapeHtml(verifyUrl)
 
   if (!isSmtpConfigured()) {
-    console.log(`[email:simulation] Verification link for ${to}: ${verifyUrl}`)
+    if (ENV.NODE_ENV !== 'production') {
+      console.log(`[email:simulation] Verification link for ${to}: ${verifyUrl}`)
+    } else {
+      console.warn(
+        `[email:simulation] SMTP tidak dikonfigurasi pada mode production; tautan verifikasi disembunyikan untuk ${to}.`
+      )
+    }
     return {
       delivered: true,
       deliveryMode: 'simulation',
-      previewUrl: verifyUrl,
+      // Never expose verification preview URL in production (`M-10` / `NF-02.7`)
+      previewUrl: ENV.NODE_ENV === 'production' ? null : verifyUrl,
     }
   }
 
