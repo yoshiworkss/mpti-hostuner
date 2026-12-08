@@ -92,6 +92,7 @@ export interface HostunerContextValue {
     userEmail?: string
     attachmentFile?: File | null
   }) => Promise<ApiResponse<SupportTicketItem>>
+  updateTicketStatus: (id: string, status: 'Answered' | 'Closed') => Promise<ApiResponse<SupportTicketItem>>
 
   // Admin CRUD & Logs Actions (wired across Admin Portal)
   saveProduct: (

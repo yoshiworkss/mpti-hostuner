@@ -6,9 +6,10 @@ import {
   calculateBillingBreakdown,
   errorResponse,
   formatMoney,
+  getDomainFee,
   getNowTimestamp,
+  isLocalDomainAvailable,
   okResponse,
-  STATIC_DOMAIN_TLDS,
   type PersistedStoreState,
 } from '../services/hostunerApi'
 import {
@@ -40,10 +41,17 @@ import { HostunerContext, type ToastMessage } from './useHostuner'
 import { RevisionCartContext } from './useRevisionCart'
 import { buildRealtimeAnnouncementDates } from '../utils/announcementDates'
 
-function lookupDomainTldPrice(domainName: string): number {
-  const clean = domainName.trim().toLowerCase()
-  const matched = STATIC_DOMAIN_TLDS.find((t) => clean.endsWith(t.tld))
-  return matched ? matched.newPriceIdr : STATIC_DOMAIN_TLDS[0].newPriceIdr
+function refreshCartPrices(items: CartItem[], products: HostingProduct[]): CartItem[] {
+  return items.map((item) => {
+    if (item.type !== 'hosting_domain') return item
+    const product = products.find((plan) => plan.id === item.productId)
+    if (!product) return item
+    const price = item.billingCycle === 'annually' ? product.priceAnnual : product.priceMonthly
+    const action = item.domainAction ?? 'register'
+    const isFreeDomainApplied = product.isFreeDomain && item.billingCycle === 'annually' && action === 'register'
+    const domainPriceIdr = isFreeDomainApplied ? 0 : getDomainFee(item.domainName, action)
+    return { ...item, unitPriceIdr: price, subtotalIdr: price, isFreeDomainApplied, domainPriceIdr }
+  })
 }
 
 function appendRevisionLog(
@@ -110,12 +118,13 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
   const currentUser = revState.users.find((u) => u.id === revState.activeUserId) ?? null
   const role: UserRole = currentUser ? currentUser.role : 'guest'
   const userCartKey = currentUser ? String(currentUser.id) : null
-  const activeCart: CartItem[] = userCartKey ? (revState.cartsByUserId[userCartKey] ?? []) : []
+  const storedCart = userCartKey ? (revState.cartsByUserId[userCartKey] ?? []) : []
+  const activeCart = refreshCartPrices(storedCart, revState.products)
 
   const reviewItems: CartItem[] =
     revState.reviewSource === 'cart'
       ? activeCart.filter((item) => revState.reviewSelectedCartIds.includes(item.id))
-      : revState.checkoutDraft
+      : refreshCartPrices(revState.checkoutDraft, revState.products)
 
   useEffect(() => {
     saveRevisionState(revState)
@@ -642,26 +651,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
   function updateCartItemCycle(itemId: string, cycle: BillingCycle) {
     function patchItem(item: CartItem, products: HostingProduct[]): CartItem {
       if (item.id !== itemId || !item.productId) return item
-      const prod = products.find((p) => p.id === item.productId)
-      if (!prod) return item
-      const unitPriceIdr = cycle === 'annually' ? prod.priceAnnual : prod.priceMonthly
-      const isFreeDomainApplied = prod.isFreeDomain && cycle === 'annually' && item.domainAction === 'register'
-      const domainPriceIdr =
-        item.domainAction === 'existing'
-          ? 0
-          : isFreeDomainApplied
-            ? 0
-            : item.domainPriceIdr > 0
-              ? item.domainPriceIdr
-              : lookupDomainTldPrice(item.domainName)
-      return {
-        ...item,
-        billingCycle: cycle,
-        unitPriceIdr,
-        subtotalIdr: unitPriceIdr,
-        domainPriceIdr,
-        isFreeDomainApplied,
-      }
+      return refreshCartPrices([{ ...item, billingCycle: cycle }], products)[0]
     }
 
     setRevState((prev) => {
@@ -766,6 +756,21 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     }
 
     // Fallback localStorage mode
+    const registeredDomains = new Set<string>()
+    for (const item of itemsToOrder) {
+      if (item.domainAction === 'transfer' || item.type === 'domain_transfer' ||
+          (item.type === 'hosting_domain' && item.domainAction === 'existing')) continue
+      const domain = item.domainName.trim().toLowerCase()
+      if (registeredDomains.has(domain) || !isLocalDomainAvailable(domain, revState.orders, revState.invoices)) {
+        const message = t(
+          `Domain ${domain} tidak tersedia untuk pendaftaran baru.`,
+          `Domain ${domain} is unavailable for new registration.`,
+        )
+        showToast(message, 'error')
+        return errorResponse(message, { domainName: message })
+      }
+      registeredDomains.add(domain)
+    }
     const pm = STATIC_QRIS_PAYMENT_METHOD
     const breakdown = calculateBillingBreakdown(itemsToOrder, revState.includePpn11, 128, revState.products)
     const nowTag = new Date().toISOString().slice(0, 10).replaceAll('-', '')
@@ -859,6 +864,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     userEmail?: string
     attachmentFile?: File | null
   }): Promise<ApiResponse<SupportTicketItem>> {
+    if (!currentUser) return errorResponse('Silakan login sebelum mengirim tiket.')
     if (!payload.subject.trim() || !payload.message.trim()) {
       return errorResponse('Subjek dan pesan tiket wajib diisi.')
     }
@@ -899,16 +905,33 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
       return okResponse('Tiket terkirim.', srvTicket)
     }
 
+    const invoiceNumber = payload.invoiceNumber?.trim().replace(/^#/, '')
+    const invoice = invoiceNumber ? revState.invoices.find((item) =>
+      item.invoiceNumber.toLowerCase() === invoiceNumber.toLowerCase() &&
+      item.customerEmail.toLowerCase() === currentUser.email.toLowerCase()
+    ) : undefined
+    if (payload.department === 'Konfirmasi Pembayaran') {
+      if (role !== 'customer') return errorResponse('Konfirmasi pembayaran hanya tersedia untuk pelanggan.')
+      if (!invoice || invoice.paymentStatus !== 'unpaid') {
+        return errorResponse('Gunakan invoice milik akun ini yang masih menunggu pembayaran.', {
+          invoiceNumber: 'Invoice belum dibayar diperlukan.',
+        })
+      }
+      if (!payload.attachmentFile) return errorResponse('Lampirkan bukti pembayaran.')
+    }
+    if (invoiceNumber && !invoice) return errorResponse('Invoice tidak tersedia pada akun ini.')
+
     // Fallback localStorage mode
     const num = `#${Math.floor(100000 + Math.random() * 899999)}`
     const ticket: SupportTicketItem = {
       id: `t-${Date.now()}`,
       ticketNumber: num,
-      userEmail: payload.userEmail?.trim().toLowerCase() || currentUser?.email.toLowerCase(),
+      userId: currentUser.id,
+      userEmail: currentUser.email.toLowerCase(),
       department: payload.department,
       subject: payload.subject.trim(),
       message: payload.message.trim(),
-      invoiceNumber: payload.invoiceNumber?.trim() || undefined,
+      invoiceNumber: invoice?.invoiceNumber,
       status: 'Open',
       createdAt: getNowTimestamp(),
     }
@@ -919,6 +942,27 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
     }))
     showToast(`Tiket bantuan ${num} berhasil dikirim!`)
     return okResponse('Tiket terkirim.', ticket)
+  }
+
+  async function updateTicketStatus(id: string, status: 'Answered' | 'Closed'): Promise<ApiResponse<SupportTicketItem>> {
+    if (role !== 'admin') return errorResponse('Hanya administrator yang dapat mengubah status tiket.')
+    const ticket = revState.tickets.find((item) => item.id === id)
+    if (!ticket) return errorResponse('Tiket tidak ditemukan.')
+    if (ticket.status === 'Closed' && status !== 'Closed') return errorResponse('Tiket sudah ditutup.')
+
+    const usesBackend = isBackendApiEnabled()
+    if (usesBackend && !ticket.numericId) return errorResponse('Tiket belum tersedia dari server.')
+    const result = ticket.numericId && usesBackend
+      ? await hostunerBackendApi.tickets.updateStatus(ticket.numericId, status)
+      : okResponse('Status tiket diperbarui.', { ...ticket, status })
+    if (!result.success || !result.data) return result
+
+    const updated = result.data
+    setRevState((prev) => ({
+      ...prev,
+      tickets: prev.tickets.map((item) => item.id === id ? updated : item),
+    }))
+    return result
   }
 
   async function saveProduct(
@@ -1056,6 +1100,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
   }
 
   async function markInvoicePaid(invoiceId: number): Promise<ApiResponse<InvoiceRecord>> {
+    if (role !== 'admin') return errorResponse('Hanya administrator yang dapat menandai invoice lunas.')
     const inv = revState.invoices.find((i) => i.id === invoiceId)
 
     if (isBackendApiEnabled()) {
@@ -1086,6 +1131,10 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
 
     if (!inv) {
       return errorResponse('Invoice tidak ditemukan.')
+    }
+    if (inv.paymentStatus === 'expired') return errorResponse('Invoice yang kedaluwarsa tidak dapat dikonfirmasi.')
+    if (revState.orders.some((order) => order.id === inv.orderId && order.orderStatus === 'cancelled')) {
+      return errorResponse('Pesanan yang dibatalkan tidak dapat dikonfirmasi.')
     }
     if (inv.paymentStatus === 'paid') {
       const dupMsg = `Invoice #${inv.invoiceNumber} sudah berstatus PAID sebelumnya (pencegahan verifikasi ganda).`
@@ -1462,7 +1511,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
   }
 
   const localizedExposedState: PersistedStoreState = useMemo(() => {
-    const cartForUser: CartItem[] = userCartKey ? (revState.cartsByUserId[userCartKey] ?? []) : []
+    const cartForUser = refreshCartPrices(userCartKey ? (revState.cartsByUserId[userCartKey] ?? []) : [], revState.products)
     return localizeStateForLanguage(
       {
         users: revState.users,
@@ -1515,6 +1564,7 @@ export function HostunerRevisionProvider({ children }: { children: ReactNode }) 
         removeFromCart,
         createOrderAndInvoice,
         submitTicket,
+        updateTicketStatus,
         saveProduct,
         deleteProduct,
         saveUser,

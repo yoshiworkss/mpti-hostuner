@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { getDb } from '../config/db.js'
 import { requireAuth } from '../middleware/auth.js'
+import { isDomainAvailable } from '../utils/domainAvailability.js'
 import { mapInvoiceRow, mapOrderRow } from '../utils/dto.js'
 import { buildServerVerifiedOrder } from '../utils/pricing.js'
 import { appendActivityLog, formatIdr, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
@@ -48,16 +49,18 @@ router.post('/orders', requireAuth, (req, res) => {
   }
 
   const db = getDb()
-  let verifiedOrder
-  try {
-    verifiedOrder = buildServerVerifiedOrder(items, db)
-  } catch (err) {
-    return sendError(res, err.statusCode || 422, err.message, err.errors)
-  }
-
-  const { normalizedItems, breakdown, itemsSummary } = verifiedOrder
-
   const createOrderTx = db.transaction(() => {
+    const { normalizedItems, breakdown, itemsSummary } = buildServerVerifiedOrder(items, db)
+    const registrations = new Set()
+    for (const item of normalizedItems) {
+      if (item.domainAction !== 'register') continue
+      if (registrations.has(item.domainName) || !isDomainAvailable(db, item.domainName)) {
+        const message = `Domain ${item.domainName} tidak tersedia untuk pendaftaran baru. Perbarui keranjang sebelum melanjutkan.`
+        throw Object.assign(new Error(message), { statusCode: 409, errors: { domainName: message } })
+      }
+      registrations.add(item.domainName)
+    }
+
     const wibToday = getWibDateParts(0)
     const nowTag = `${wibToday.year}${wibToday.month}${wibToday.day}`
     const { maxId } = db.prepare(`SELECT COALESCE(MAX(id), 100) AS maxId FROM orders`).get()
@@ -160,8 +163,13 @@ router.post('/orders', requireAuth, (req, res) => {
     return mapInvoiceRow(fullInvoiceRow)
   })
 
-  const createdInvoice = createOrderTx()
-  return sendSuccess(res, 201, 'Pesanan dan Invoice QRIS Statis berhasil diterbitkan.', createdInvoice)
+  try {
+    const createdInvoice = createOrderTx()
+    return sendSuccess(res, 201, 'Pesanan dan Invoice QRIS Statis berhasil diterbitkan.', createdInvoice)
+  } catch (err) {
+    if (!err.statusCode) throw err
+    return sendError(res, err.statusCode, err.message, err.errors)
+  }
 })
 
 /**

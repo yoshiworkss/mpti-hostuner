@@ -78,6 +78,9 @@ const AffiliatesPage = lazy(() =>
 const TicketsPage = lazy(() =>
   import('./pages/SupportPortalPages').then((m) => ({ default: m.TicketsPage }))
 )
+const AdminTicketsPage = lazy(() =>
+  import('./pages/SupportPortalPages').then((m) => ({ default: m.AdminTicketsPage }))
+)
 const OpenTicketPage = lazy(() =>
   import('./pages/SupportPortalPages').then((m) => ({ default: m.OpenTicketPage }))
 )
@@ -177,6 +180,7 @@ export function App() {
             <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/content" element={<AdminContentPage />} />
             <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+            <Route path="/admin/tickets" element={<AdminTicketsPage />} />
 
             {/* Clean 404 Fallback */}
             <Route path="*" element={<NotFoundPage />} />

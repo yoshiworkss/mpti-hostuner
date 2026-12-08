@@ -6,9 +6,7 @@ import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar, FieldError, LoadingSkeleton } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
-import { STATIC_DOMAIN_TLDS } from '../services/hostunerApi'
-
-const RESERVED_TAKEN_DOMAINS = new Set(['google.com', 'hostuner.com', 'facebook.com', 'example.com'])
+import { DOMAIN_NAME_PATTERN, isLocalDomainAvailable, STATIC_DOMAIN_TLDS } from '../services/hostunerApi'
 
 let domainItemSeq = 0
 function nextDomainCartId(prefix: string): string {
@@ -24,7 +22,7 @@ function parseDomainQuery(raw: string): { primaryDomain: string; sld: string; tl
     .replace(/^www\./, '')
     .split('/')[0]
 
-  const matchedTld = STATIC_DOMAIN_TLDS.find((t) => cleaned.endsWith(t.tld))
+  const matchedTld = [...STATIC_DOMAIN_TLDS].sort((a, b) => b.tld.length - a.tld.length).find((t) => cleaned.endsWith(t.tld))
   if (matchedTld) {
     const sld = cleaned.slice(0, -matchedTld.tld.length).replace(/\.$/, '') || 'domainanda'
     return {
@@ -43,7 +41,7 @@ function parseDomainQuery(raw: string): { primaryDomain: string; sld: string; tl
       primaryDomain: cleaned,
       sld,
       tld: customTld,
-      tldPriceIdr: 185000,
+      tldPriceIdr: STATIC_DOMAIN_TLDS[0].newPriceIdr,
     }
   }
 
@@ -75,43 +73,45 @@ export function DomainRegisterPage() {
   const inputText = inputState.qParam === activeQuery ? inputState.text : activeQuery
 
   const [errorMsg, setErrorMsg] = useState<string | undefined>(undefined)
-  const [isChecking, setIsChecking] = useState(false)
+  const [searchAttempt, setSearchAttempt] = useState(0)
   const [remoteAvailability, setRemoteAvailability] = useState<{
-    domain: string
-    available: boolean
-    newPriceIdr?: number
+    key: string
+    results: Map<string, { available: boolean; newPriceIdr: number } | null>
   } | null>(null)
 
   const parsed = hasQuery ? parseDomainQuery(activeQuery) : null
   const primaryDomain = parsed?.primaryDomain ?? ''
+  const sld = parsed?.sld ?? ''
+  const searchKey = `${activeQuery}:${searchAttempt}`
+  const usesBackend = isBackendApiEnabled()
+  const isChecking = usesBackend && Boolean(primaryDomain) && remoteAvailability?.key !== searchKey
 
   useEffect(() => {
-    if (!isBackendApiEnabled() || !primaryDomain) return
+    if (!usesBackend || !primaryDomain) return
     let active = true
 
-    async function checkRemoteDomain() {
-      const res = await hostunerBackendApi.catalog.checkDomain(primaryDomain)
-      if (!active) return
-      if (res.success && res.data) {
-        setRemoteAvailability({
-          domain: primaryDomain,
-          available: res.data.available,
-          newPriceIdr: res.data.newPriceIdr,
-        })
-      }
+    async function checkRemoteDomains() {
+      const domains = new Set([primaryDomain, ...STATIC_DOMAIN_TLDS.map((item) => `${sld}${item.tld}`)])
+      const entries = await Promise.all(Array.from(domains, async (domain) => {
+        const result = await hostunerBackendApi.catalog.checkDomain(domain)
+        return [domain, result.success ? result.data : null] as const
+      }))
+      if (active) setRemoteAvailability({ key: searchKey, results: new Map(entries) })
     }
 
-    void checkRemoteDomain()
+    void checkRemoteDomains()
     return () => {
       active = false
     }
-  }, [primaryDomain])
+  }, [primaryDomain, searchKey, sld, usesBackend])
 
-  const primaryTaken = parsed
-    ? remoteAvailability?.domain === parsed.primaryDomain
-      ? !remoteAvailability.available
-      : RESERVED_TAKEN_DOMAINS.has(parsed.primaryDomain)
-    : false
+  function domainResult(domain: string, localPrice: number) {
+    if (usesBackend) return remoteAvailability?.results.get(domain) ?? null
+    if (!DOMAIN_NAME_PATTERN.test(domain)) return null
+    return { available: isLocalDomainAvailable(domain, state.orders, state.invoices), newPriceIdr: localPrice }
+  }
+
+  const primaryResult = parsed ? domainResult(parsed.primaryDomain, parsed.tldPriceIdr) : null
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -125,7 +125,7 @@ export function DomainRegisterPage() {
       )
       return
     }
-    if (!/^[a-z0-9.-]+$/.test(clean)) {
+    if (!/^[a-z0-9.-]+$/.test(clean) || !DOMAIN_NAME_PATTERN.test(parseDomainQuery(clean).primaryDomain)) {
       setErrorMsg(
         t(
           'Nama domain hanya boleh menggunakan huruf kecil, angka, tanda hubung (-), dan titik.',
@@ -135,9 +135,8 @@ export function DomainRegisterPage() {
       return
     }
     setErrorMsg(undefined)
-    setIsChecking(true)
+    setSearchAttempt((attempt) => attempt + 1)
     setSearchParams({ q: clean })
-    window.setTimeout(() => setIsChecking(false), 220)
   }
 
   function handleAddDomainToCart(domainName: string, priceIdr: number, redirectToCart: boolean) {
@@ -240,13 +239,17 @@ export function DomainRegisterPage() {
       ) : hasQuery && parsed ? (
         <>
           {/* Primary Domain Result Banner */}
-          {primaryTaken ? (
+          {!primaryResult ? (
+            <p role="status" className="rounded-[16px] bg-blush px-6 py-4 font-semibold text-coral">
+              {t('Ketersediaan domain belum dapat diperiksa. Coba cari lagi.', 'Domain availability could not be checked. Search again.')}
+            </p>
+          ) : !primaryResult.available ? (
             <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-coral/40 bg-amber-soft px-6 py-4 sm:flex-row sm:items-center">
               <div>
                 <p className="text-[16px] font-bold text-coral">
                   {t(
-                    `Tidak Tersedia — ${parsed.primaryDomain} sudah terdaftar.`,
-                    `Unavailable — ${parsed.primaryDomain} is already registered.`
+                    `${parsed.primaryDomain} tidak tersedia untuk pendaftaran baru.`,
+                    `${parsed.primaryDomain} is unavailable for new registration.`
                   )}
                 </p>
                 <p className="mt-0.5 text-[12px] text-charcoal">
@@ -281,12 +284,12 @@ export function DomainRegisterPage() {
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <span className="text-[20px] font-bold text-teal">
-                  {formatPrice(parsed.tldPriceIdr)}
+                  {formatPrice(primaryResult.newPriceIdr)}
                   <span className="text-[13px] font-semibold">{t('/thn', '/yr')}</span>
                 </span>
                 <button
                   type="button"
-                  onClick={() => handleAddDomainToCart(parsed.primaryDomain, parsed.tldPriceIdr, true)}
+                  onClick={() => handleAddDomainToCart(parsed.primaryDomain, primaryResult.newPriceIdr, true)}
                   className="inline-flex items-center gap-2 rounded-full bg-green-cta px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
                 >
                   <FigmaIcon name="cart" size={15} />
@@ -312,7 +315,8 @@ export function DomainRegisterPage() {
             <div className="mt-4 space-y-3">
               {STATIC_DOMAIN_TLDS.map((item) => {
                 const candidate = `${parsed.sld}${item.tld}`
-                const isTaken = RESERVED_TAKEN_DOMAINS.has(candidate)
+                const result = domainResult(candidate, item.newPriceIdr)
+                const isTaken = result?.available === false
                 const isInCart = state.cart.some((c) => c.domainName.toLowerCase() === candidate)
 
                 return (
@@ -323,17 +327,17 @@ export function DomainRegisterPage() {
                     <div>
                       <p className="text-[15px] font-bold text-teal">{candidate}</p>
                       <p className="mt-0.5 text-[12px] text-teal-muted">
-                        {formatPrice(item.newPriceIdr)} {t('/ Tahun', '/ Year')} &nbsp;•&nbsp; {item.note}
+                        {formatPrice(result?.newPriceIdr ?? item.newPriceIdr)} {t('/ Tahun', '/ Year')} &nbsp;•&nbsp; {item.note}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-3">
                       <span
                         className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase ${
-                          isTaken ? 'bg-amber-soft text-coral' : 'bg-green-soft text-green-cta'
+                          result?.available ? 'bg-green-soft text-green-cta' : 'bg-amber-soft text-coral'
                         }`}
                       >
-                        {isTaken ? t('Terdaftar', 'Taken') : t('Tersedia', 'Available')}
+                        {!result ? t('Belum dapat diperiksa', 'Check unavailable') : isTaken ? t('Tidak tersedia', 'Unavailable') : t('Tersedia', 'Available')}
                       </span>
 
                       {isTaken ? (
@@ -350,15 +354,15 @@ export function DomainRegisterPage() {
                         >
                           {t('✓ Di Keranjang →', '✓ In Cart →')}
                         </Link>
-                      ) : (
+                      ) : result?.available ? (
                         <button
                           type="button"
-                          onClick={() => handleAddDomainToCart(candidate, item.newPriceIdr, false)}
+                          onClick={() => handleAddDomainToCart(candidate, result.newPriceIdr, false)}
                           className="rounded-full bg-coral px-5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-coral-hover"
                         >
                           {t('+ Tambah ke Keranjang', '+ Add to Cart')}
                         </button>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 )

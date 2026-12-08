@@ -4,6 +4,7 @@ import { getDb } from '../config/db.js'
 import { DEFAULT_DEMO_PASSWORD } from '../db/seedData.js'
 import { requireAdmin, requireAuth } from '../middleware/auth.js'
 import { mapInvoiceRow, mapLogRow, mapProductRow, mapUserRow } from '../utils/dto.js'
+import { calculateAnnualPrice } from '../utils/pricing.js'
 import { appendActivityLog, formatIdr, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
 import { validatePhoneNumber } from '../utils/validation.js'
 
@@ -27,7 +28,6 @@ function validateAndNormalizeProductPayload(body, db, existingId = null) {
     name,
     slug,
     priceMonthly,
-    priceAnnual,
     displayCycle,
     diskSpace,
     bandwidth,
@@ -43,13 +43,9 @@ function validateAndNormalizeProductPayload(body, db, existingId = null) {
     errors.name = 'Nama paket minimal 3 karakter.'
   }
 
-  const monthlyNum = Number(priceMonthly)
-  const annualNum = Number(priceAnnual)
+  const monthlyNum = Math.round(Number(priceMonthly))
   if (!Number.isFinite(monthlyNum) || monthlyNum <= 0) {
     errors.priceMonthly = 'Harga bulanan harus berupa angka lebih dari 0.'
-  }
-  if (!Number.isFinite(annualNum) || annualNum <= 0) {
-    errors.priceAnnual = 'Harga tahunan harus berupa angka lebih dari 0.'
   }
 
   const cleanDisk = String(diskSpace || '').trim()
@@ -103,8 +99,8 @@ function validateAndNormalizeProductPayload(body, db, existingId = null) {
       categorySlug: catRow.slug,
       name: cleanName,
       slug: cleanSlug,
-      priceMonthly: Math.round(monthlyNum),
-      priceAnnual: Math.round(annualNum),
+      priceMonthly: monthlyNum,
+      priceAnnual: calculateAnnualPrice(monthlyNum),
       displayCycle: displayCycle === 'annually' ? 'annually' : 'monthly',
       diskSpace: cleanDisk,
       bandwidth: cleanBw,
@@ -520,28 +516,20 @@ router.patch('/invoices/:id/pay', (req, res) => {
   const rawParam = String(req.params.id || '').trim()
   const db = getDb()
 
-  const invoiceRow = /^\d+$/.test(rawParam)
-    ? db.prepare(`SELECT * FROM invoices WHERE id = ?`).get(Number(rawParam))
-    : db.prepare(`SELECT * FROM invoices WHERE LOWER(invoice_number) = LOWER(?)`).get(rawParam.replace(/^#/, ''))
-
-  if (!invoiceRow) {
-    return sendError(res, 404, `Invoice dengan ID "${rawParam}" tidak ditemukan.`)
-  }
-
-  // RF-17.4: Prevent double verification / duplicate PAID logs
-  if (invoiceRow.payment_status === 'paid') {
-    return sendError(
-      res,
-      409,
-      `Invoice #${invoiceRow.invoice_number} sudah berstatus PAID dan telah diverifikasi sebelumnya (pencegahan verifikasi ganda).`
-    )
-  }
-
-  if (invoiceRow.payment_status === 'expired') {
-    return sendError(res, 400, 'Invoice yang sudah kedaluwarsa (expired) tidak dapat dikonfirmasi lunas.')
-  }
-
   const confirmPayTx = db.transaction(() => {
+    const invoiceQuery = `SELECT i.*, o.order_status FROM invoices i JOIN orders o ON o.id = i.order_id`
+    const invoiceRow = /^\d+$/.test(rawParam)
+      ? db.prepare(`${invoiceQuery} WHERE i.id = ?`).get(Number(rawParam))
+      : db.prepare(`${invoiceQuery} WHERE LOWER(i.invoice_number) = LOWER(?)`).get(rawParam.replace(/^#/, ''))
+
+    if (!invoiceRow) return { status: 404, message: 'Invoice tidak ditemukan.' }
+    if (invoiceRow.payment_status === 'paid') {
+      return { status: 409, message: `Invoice #${invoiceRow.invoice_number} sudah dikonfirmasi lunas.` }
+    }
+    if (invoiceRow.payment_status === 'expired' || invoiceRow.order_status === 'cancelled') {
+      return { status: 400, message: 'Invoice kedaluwarsa atau pesanan dibatalkan tidak dapat dikonfirmasi lunas.' }
+    }
+
     const now = new Date()
     const paidAt = getIsoDateTime()
     const activatedAt = now.toISOString().slice(0, 10)
@@ -587,15 +575,16 @@ router.patch('/invoices/:id/pay', (req, res) => {
       )
       .get(Number(invoiceRow.id))
 
-    return mapInvoiceRow(updated)
+    return { invoice: mapInvoiceRow(updated) }
   })
 
-  const updatedDto = confirmPayTx()
+  const result = confirmPayTx()
+  if (!result.invoice) return sendError(res, result.status, result.message)
   return sendSuccess(
     res,
     200,
-    `Invoice #${updatedDto.invoiceNumber} berhasil dikonfirmasi PAID dan layanan diaktifkan.`,
-    updatedDto
+    `Invoice #${result.invoice.invoiceNumber} berhasil dikonfirmasi PAID dan layanan diaktifkan.`,
+    result.invoice
   )
 })
 

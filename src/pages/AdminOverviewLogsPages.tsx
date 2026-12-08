@@ -122,7 +122,7 @@ export function AdminOverviewPage() {
       meta: t(`${totalContentCount} konten aktif`, `${totalContentCount} active items`),
     },
     {
-      title: t('Pengaturan Pembayaran QRIS', 'QRIS Payment Settings'),
+      title: t('Rekap Transaksi & Pembayaran', 'Transactions & Payments'),
       description: t(
         'Kelola konfigurasi QRIS Statis resmi Hostuner (+ Kode Unik Rp 128) dan konfirmasi tagihan menjadi PAID.',
         'Manage official Hostuner Static QRIS settings (+ Rp 128 Unique Code) and confirm invoices as PAID.'
@@ -130,6 +130,13 @@ export function AdminOverviewPage() {
       to: '/admin/payments',
       icon: 'credit-card',
       meta: t(`${unpaidInvoices.length} tagihan menunggu`, `${unpaidInvoices.length} pending invoices`),
+    },
+    {
+      title: t('Kelola Tiket', 'Manage Tickets'),
+      description: t('Tinjau tiket pelanggan dan perbarui status penanganan.', 'Review customer tickets and update their status.'),
+      to: '/admin/tickets',
+      icon: 'announcement',
+      meta: t(`${state.tickets.filter((ticket) => ticket.status === 'Open').length} tiket terbuka`, `${state.tickets.filter((ticket) => ticket.status === 'Open').length} open tickets`),
     },
   ]
 

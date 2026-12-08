@@ -216,6 +216,11 @@ export const hostunerBackendApi = {
   },
   tickets: {
     listMyTickets: () => apiRequest<SupportTicketItem[]>('/tickets/me', { method: 'GET' }),
+    updateStatus: (id: number, status: 'Answered' | 'Closed') =>
+      apiRequest<SupportTicketItem>(`/tickets/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }),
     createTicket: (payload: FormData | Record<string, string | undefined>) =>
       apiRequest<SupportTicketItem>('/tickets', {
         method: 'POST',

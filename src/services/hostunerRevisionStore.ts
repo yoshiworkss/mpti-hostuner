@@ -8,7 +8,7 @@ import {
   SEED_TICKETS,
   SEED_USERS,
 } from '../data/seedData'
-import type { PersistedStoreState } from './hostunerApi'
+import { calculateAnnualPrice, type PersistedStoreState } from './hostunerApi'
 import type {
   ActivityLog,
   CartItem,
@@ -183,7 +183,9 @@ export function loadRevisionState(): RevisionPersistedState {
       ...base,
       ...parsed,
       categories: parsed.categories?.length ? parsed.categories : base.categories,
-      products: parsed.products?.length ? parsed.products : base.products,
+      products: parsed.products?.length
+        ? parsed.products.map((product) => ({ ...product, priceAnnual: calculateAnnualPrice(product.priceMonthly) }))
+        : base.products,
       users: parsed.users?.length ? parsed.users : base.users,
       // Keep primary Static QRIS + persist admin-added QRIS channels while stripping any legacy bank transfer entries
       paymentMethods: sanitizeQrisPaymentMethods(parsed.paymentMethods),

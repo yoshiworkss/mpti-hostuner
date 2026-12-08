@@ -23,6 +23,7 @@ export function getDb() {
     const dbPath = resolveDbPath()
     const rawDb = new DatabaseSync(dbPath)
     rawDb.exec('PRAGMA foreign_keys = ON;')
+    rawDb.exec('PRAGMA busy_timeout = 5000;')
     rawDb.exec('PRAGMA journal_mode = WAL;')
 
     /**

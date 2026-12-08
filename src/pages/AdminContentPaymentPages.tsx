@@ -5,7 +5,7 @@ import { FigmaIcon } from '../components/icons/FigmaIcon'
 import { ConfirmModal, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
-import type { AnnouncementItem, InvoiceRecord, KnowledgebaseArticle, PaymentMethod } from '../types/hostuner'
+import type { AnnouncementItem, InvoiceRecord, KnowledgebaseArticle, OrderRecord, PaymentMethod } from '../types/hostuner'
 
 /**
  * Figma V6 Screen 44 — CRUD News & Artikel (`/admin/content`, UC-07, RF-25.3, RF-25.4)
@@ -446,6 +446,17 @@ export function AdminContentPage() {
  * plus live UC-08 Invoice Payment Verification (`/admin/payments`), date range filtering & sorting (RF-19.2),
  * authenticated ticket proof preview (RF-17 / NF-02.8), and QRIS channel Edit/CRUD (RF-26.1).
  */
+type OrderStatus = OrderRecord['orderStatus']
+type TransactionSort = 'newest' | 'oldest' | 'amount_desc' | 'amount_asc' | 'order_status'
+
+function transactionDateKey(timestamp: string): string {
+  const legacy = timestamp.match(/^(\d{1,2}) ([A-Za-z]{3}) (\d{4})/)
+  if (!legacy) return timestamp.slice(0, 10)
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des']
+  const month = months.indexOf(legacy[2]) + 1
+  return month ? `${legacy[3]}-${String(month).padStart(2, '0')}-${legacy[1].padStart(2, '0')}` : ''
+}
+
 export function AdminPaymentsPage() {
   const {
     state,
@@ -464,10 +475,11 @@ export function AdminPaymentsPage() {
   const [merchantName, setMerchantName] = useState('PT Hostuner Webhosting Indonesia')
   const [verificationNote, setVerificationNote] = useState('QRIS Statis + Kode Unik Rp 128')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [invoiceFilter, setInvoiceFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
+  const [invoiceFilter, setInvoiceFilter] = useState<'all' | InvoiceRecord['paymentStatus']>('all')
+  const [orderFilter, setOrderFilter] = useState<'all' | OrderStatus>('all')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
-  const [invoiceSort, setInvoiceSort] = useState<'newest' | 'oldest' | 'amount_desc' | 'amount_asc'>('newest')
+  const [invoiceSort, setInvoiceSort] = useState<TransactionSort>('newest')
   const [pmToDelete, setPmToDelete] = useState<PaymentMethod | null>(null)
   const [invoiceToConfirm, setInvoiceToConfirm] = useState<InvoiceRecord | null>(null)
 
@@ -541,20 +553,37 @@ export function AdminPaymentsPage() {
     handleCancelEditChannel()
   }
 
-  const filteredInvoices = state.invoices
-    .filter((inv) => {
-      if (invoiceFilter === 'unpaid' && inv.paymentStatus !== 'unpaid') return false
-      if (invoiceFilter === 'paid' && inv.paymentStatus !== 'paid') return false
-      const createdDay = (inv.createdAt || '').slice(0, 10)
-      if (dateFrom && createdDay && createdDay < dateFrom) return false
-      if (dateTo && createdDay && createdDay > dateTo) return false
-      return true
-    })
+  const orderStatusLabels: Record<OrderStatus, string> = {
+    pending: t('Menunggu Pembayaran', 'Awaiting Payment'),
+    processing: t('Diproses', 'Processing'),
+    active: t('Aktif', 'Active'),
+    cancelled: t('Dibatalkan', 'Cancelled'),
+  }
+  const orderStatusOrder: OrderStatus[] = ['pending', 'processing', 'active', 'cancelled']
+  const invoicesByOrder = new Map(state.invoices.map((invoice) => [invoice.orderId, invoice]))
+  const ordersById = new Map(state.orders.map((order) => [order.id, order]))
+  const ids = new Set([...ordersById.keys(), ...invoicesByOrder.keys()])
+  const transactions = Array.from(ids, (id) => {
+    const order = ordersById.get(id)
+    const invoice = invoicesByOrder.get(id)
+    const date = order?.createdAt ?? invoice?.createdAt ?? ''
+    return { id, order, invoice, date, day: transactionDateKey(date), amount: invoice?.breakdown.totalDueIdr ?? order?.totalAmountIdr ?? 0 }
+  }).filter(({ order, invoice, day }) =>
+    (invoiceFilter === 'all' || invoice?.paymentStatus === invoiceFilter) &&
+    (orderFilter === 'all' || order?.orderStatus === orderFilter) &&
+    (!dateFrom || day >= dateFrom) &&
+    (!dateTo || Boolean(day && day <= dateTo))
+  )
     .sort((a, b) => {
-      if (invoiceSort === 'oldest') return a.id - b.id
-      if (invoiceSort === 'amount_desc') return b.breakdown.totalDueIdr - a.breakdown.totalDueIdr
-      if (invoiceSort === 'amount_asc') return a.breakdown.totalDueIdr - b.breakdown.totalDueIdr
-      return b.id - a.id
+      const newest = b.day.localeCompare(a.day) || b.id - a.id
+      if (invoiceSort === 'oldest') return -newest
+      if (invoiceSort === 'amount_desc') return b.amount - a.amount || newest
+      if (invoiceSort === 'amount_asc') return a.amount - b.amount || newest
+      if (invoiceSort === 'order_status') {
+        const rank = (order?: OrderRecord) => order ? orderStatusOrder.indexOf(order.orderStatus) : orderStatusOrder.length
+        return rank(a.order) - rank(b.order) || newest
+      }
+      return newest
     })
 
   return (
@@ -643,7 +672,7 @@ export function AdminPaymentsPage() {
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-[17px] font-bold text-teal">
-                {t('Verifikasi Pembayaran Tagihan QRIS', 'QRIS Invoice Payment Verification')}
+                {t('Rekap Transaksi & Verifikasi QRIS', 'Transaction Recap & QRIS Verification')}
               </h2>
               <p className="text-[12px] text-teal-muted">
                 {t(
@@ -656,7 +685,7 @@ export function AdminPaymentsPage() {
             <div className="flex flex-wrap gap-2">
               {(
                 [
-                  { key: 'all', label: t(`Semua (${state.invoices.length})`, `All (${state.invoices.length})`) },
+                  { key: 'all', label: t(`Semua (${ids.size})`, `All (${ids.size})`) },
                   {
                     key: 'unpaid',
                     label: `UNPAID (${state.invoices.filter((i) => i.paymentStatus === 'unpaid').length})`,
@@ -665,11 +694,16 @@ export function AdminPaymentsPage() {
                     key: 'paid',
                     label: `PAID (${state.invoices.filter((i) => i.paymentStatus === 'paid').length})`,
                   },
+                  {
+                    key: 'expired',
+                    label: `EXPIRED (${state.invoices.filter((i) => i.paymentStatus === 'expired').length})`,
+                  },
                 ] as const
               ).map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
+                  aria-pressed={invoiceFilter === tab.key}
                   onClick={() => setInvoiceFilter(tab.key)}
                   className={`rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
                     invoiceFilter === tab.key
@@ -710,6 +744,18 @@ export function AdminPaymentsPage() {
               />
             </div>
             <div>
+              <label htmlFor="order-status" className="block font-semibold text-teal">{t('Status Pesanan', 'Order Status')}</label>
+              <select
+                id="order-status"
+                value={orderFilter}
+                onChange={(e) => setOrderFilter(e.target.value as 'all' | OrderStatus)}
+                className="mt-1 rounded-[10px] border border-border-soft bg-white px-3 py-1.5 text-[12px] text-charcoal"
+              >
+                <option value="all">{t('Semua status', 'All statuses')}</option>
+                {orderStatusOrder.map((status) => <option key={status} value={status}>{orderStatusLabels[status]}</option>)}
+              </select>
+            </div>
+            <div>
               <label htmlFor="inv-sort" className="block font-semibold text-teal">
                 {t('Urutkan', 'Sort By')}
               </label>
@@ -717,7 +763,7 @@ export function AdminPaymentsPage() {
                 id="inv-sort"
                 value={invoiceSort}
                 onChange={(e) =>
-                  setInvoiceSort(e.target.value as 'newest' | 'oldest' | 'amount_desc' | 'amount_asc')
+                  setInvoiceSort(e.target.value as TransactionSort)
                 }
                 className="mt-1 rounded-[10px] border border-border-soft bg-white px-3 py-1.5 text-[12px] text-charcoal focus:border-coral focus:outline-none"
               >
@@ -725,14 +771,17 @@ export function AdminPaymentsPage() {
                 <option value="oldest">{t('Terlama', 'Oldest')}</option>
                 <option value="amount_desc">{t('Nominal Tertinggi', 'Highest Amount')}</option>
                 <option value="amount_asc">{t('Nominal Terendah', 'Lowest Amount')}</option>
+                <option value="order_status">{t('Status Pesanan', 'Order Status')}</option>
               </select>
             </div>
-            {(dateFrom || dateTo || invoiceSort !== 'newest') && (
+            {(dateFrom || dateTo || invoiceFilter !== 'all' || orderFilter !== 'all' || invoiceSort !== 'newest') && (
               <button
                 type="button"
                 onClick={() => {
                   setDateFrom('')
                   setDateTo('')
+                  setInvoiceFilter('all')
+                  setOrderFilter('all')
                   setInvoiceSort('newest')
                 }}
                 className="rounded-full border border-salmon bg-white px-3.5 py-1.5 font-semibold text-coral hover:bg-salmon-tint"
@@ -742,93 +791,80 @@ export function AdminPaymentsPage() {
             )}
           </div>
 
-          <div className="mt-4 space-y-3">
-            {filteredInvoices.length === 0 ? (
-              <p className="rounded-[12px] border border-border-soft bg-blush px-4 py-6 text-center text-[13px] text-teal-muted">
-                {t(
-                  'Tidak ada tagihan pada status atau rentang tanggal filter ini.',
-                  'No invoices match this status or date range filter.'
+          <div className="mt-4 overflow-x-auto rounded-[12px] border border-border-soft">
+            <table className="w-full min-w-[850px] border-collapse text-left text-[13px]">
+              <caption className="sr-only">{t('Rekap seluruh transaksi', 'All transactions')}</caption>
+              <thead className="bg-blush text-teal">
+                <tr>
+                  {[
+                    t('Tanggal Transaksi', 'Transaction Date'), t('Pelanggan', 'Customer'),
+                    t('Produk', 'Products'), t('Nominal Tagihan', 'Invoice Amount'),
+                    t('Status Pesanan', 'Order Status'), t('Status Pembayaran', 'Payment Status'),
+                    t('Tindakan', 'Actions'),
+                  ].map((label) => <th key={label} scope="col" className="px-3 py-3">{label}</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-soft">
+                {transactions.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="p-5 text-center text-teal-muted">
+                      {t('Tidak ada transaksi yang sesuai dengan filter.', 'No transactions match these filters.')}
+                    </td>
+                  </tr>
                 )}
-              </p>
-            ) : (
-              filteredInvoices.map((inv) => {
-                const isPaid = inv.paymentStatus === 'paid'
-                const proofTicket = state.tickets.find(
-                  (ticket) =>
-                    ticket.hasAttachment &&
-                    ticket.invoiceNumber &&
-                    ticket.invoiceNumber.replace(/^#/, '').toLowerCase() === inv.invoiceNumber.toLowerCase()
-                )
-                return (
-                  <article
-                    key={inv.id}
-                    className="flex flex-col gap-3 rounded-[14px] border border-border-soft bg-blush p-4 md:flex-row md:items-center md:justify-between"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-bold text-teal">#{inv.invoiceNumber}</span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                            isPaid ? 'bg-green-soft text-green-cta' : 'bg-salmon-tint text-coral'
-                          }`}
-                        >
-                          {isPaid ? 'PAID' : 'UNPAID'}
-                        </span>
-                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-muted">
-                          {inv.paymentMethodName}
-                        </span>
-                      </div>
-                      <p className="text-[12px] text-charcoal">
-                        <strong>{inv.customerName}</strong> ({inv.customerEmail}) · {t('Jatuh Tempo:', 'Due Date:')}{' '}
-                        {inv.dueDate}
-                      </p>
-                      <p className="text-[12px] text-teal-muted">
-                        {inv.itemsSummary.join(' · ')}
-                      </p>
-                      <p className="text-[13px] font-bold text-coral">
-                        {t('Total Bayar QRIS:', 'QRIS Total Due:')} {formatPrice(inv.breakdown.totalDueIdr)}{' '}
-                        <span className="text-[11px] font-normal text-teal-muted">
-                          ({t('termasuk kode unik', 'includes unique code')} Rp{' '}
-                          {inv.breakdown.uniqueVerificationCodeIdr})
-                        </span>
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {proofTicket && isBackendApiEnabled() && (
-                        <a
-                          href={hostunerBackendApi.tickets.getAttachmentUrl(proofTicket.numericId ?? proofTicket.id)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="rounded-full border border-teal/40 bg-mint-strip px-4 py-2 text-[12px] font-semibold text-teal hover:opacity-90"
-                        >
-                          {t('Lihat Bukti Bayar ↗', 'View Payment Proof ↗')}
-                        </a>
-                      )}
-                      <Link
-                        to={`/checkout/invoice/${inv.invoiceNumber}`}
-                        className="rounded-full border border-border-soft bg-white px-4 py-2 text-[12px] font-semibold text-teal hover:border-salmon"
-                      >
-                        {t('Lihat Invoice →', 'View Invoice →')}
-                      </Link>
-                      {!isPaid ? (
-                        <button
-                          type="button"
-                          onClick={() => setInvoiceToConfirm(inv)}
-                          className="rounded-full bg-green-cta px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
-                        >
-                          {t('✓ Tandai Lunas (PAID)', '✓ Mark as PAID')}
-                        </button>
-                      ) : (
-                        <span className="rounded-full bg-green-soft px-4 py-2 text-[12px] font-semibold text-green-cta">
-                          {t('Lunas', 'Paid')} · {inv.paidAt ?? t('Terkonfirmasi', 'Confirmed')}
-                        </span>
-                      )}
-                    </div>
-                  </article>
-                )
-              })
-            )}
+                {transactions.map(({ id, order, invoice, date, amount }) => {
+                  const proof = invoice && state.tickets.find((ticket) =>
+                    ticket.department === 'Konfirmasi Pembayaran' && ticket.hasAttachment &&
+                    ticket.invoiceNumber?.replace(/^#/, '').toLowerCase() === invoice.invoiceNumber.toLowerCase() &&
+                    (ticket.userId && order ? ticket.userId === order.userId
+                      : ticket.userEmail?.toLowerCase() === invoice.customerEmail.toLowerCase())
+                  )
+                  const products = invoice?.itemsSummary.length ? invoice.itemsSummary
+                    : order?.items.map((item) => item.productName ?? item.domainName)
+                  return (
+                    <tr key={id} className="align-top text-charcoal">
+                      <td className="whitespace-nowrap px-3 py-3">{date || '—'}</td>
+                      <td className="px-3 py-3">
+                        <strong>{invoice?.customerName || order?.customerName || '—'}</strong>
+                        {invoice?.customerEmail && <div className="text-[11px] text-teal-muted">{invoice.customerEmail}</div>}
+                      </td>
+                      <td className="px-3 py-3">
+                        {products?.length ? <ul className="space-y-1">{products.map((item, index) => <li key={index}>{item}</li>)}</ul> : '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <strong>{formatPrice(amount)}</strong>
+                        {invoice && <div className="text-[11px] text-teal-muted">{t('Kode unik', 'Unique code')} Rp {invoice.breakdown.uniqueVerificationCodeIdr}</div>}
+                      </td>
+                      <td className="px-3 py-3">{order ? orderStatusLabels[order.orderStatus] : '—'}</td>
+                      <td className="px-3 py-3">
+                        {invoice?.paymentStatus.toUpperCase() ?? '—'}
+                        {invoice?.paidAt && <div className="text-[11px] text-teal-muted">{invoice.paidAt}</div>}
+                        {invoice?.paymentStatus === 'unpaid' && <div className="text-[11px] text-teal-muted">{t('Jatuh tempo', 'Due')} {invoice.dueDate}</div>}
+                      </td>
+                      <td className="px-3 py-3">
+                        {invoice && (
+                          <div className="flex flex-col items-start gap-2 text-[12px] font-semibold">
+                            <Link to={`/checkout/invoice/${encodeURIComponent(invoice.invoiceNumber)}`} className="text-coral hover:underline">
+                              #{invoice.invoiceNumber}
+                            </Link>
+                            {proof && isBackendApiEnabled() && (
+                              <a href={hostunerBackendApi.tickets.getAttachmentUrl(proof.numericId ?? proof.id)} target="_blank" rel="noreferrer" className="whitespace-nowrap text-teal hover:underline">
+                                {t('Lihat Bukti Bayar', 'View Payment Proof')}
+                              </a>
+                            )}
+                            {invoice.paymentStatus === 'unpaid' && order?.orderStatus !== 'cancelled' && (
+                              <button type="button" onClick={() => setInvoiceToConfirm(invoice)} className="whitespace-nowrap rounded-full bg-green-cta px-3 py-1.5 text-white hover:bg-green-cta-hover">
+                                {t('Tandai Lunas', 'Mark as Paid')}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
         </section>
 

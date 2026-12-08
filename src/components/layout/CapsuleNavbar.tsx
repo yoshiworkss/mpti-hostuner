@@ -314,6 +314,7 @@ export function CapsuleNavbar() {
 
 export function AdminCapsuleNavbar() {
   const location = useLocation()
+  const { t } = useHostuner()
   const p = location.pathname
 
   const adminNavItems = [
@@ -322,7 +323,8 @@ export function AdminCapsuleNavbar() {
     { label: 'CRUD Product', to: '/admin/products', match: (x: string) => x.startsWith('/admin/products') },
     { label: 'CRUD User', to: '/admin/users', match: (x: string) => x.startsWith('/admin/users') },
     { label: 'CRUD News & Artikel', to: '/admin/content', match: (x: string) => x.startsWith('/admin/content') },
-    { label: 'Add Payment', to: '/admin/payments', match: (x: string) => x.startsWith('/admin/payments') },
+    { label: t('Rekap & Pembayaran', 'Transactions & Payments'), to: '/admin/payments', match: (x: string) => x.startsWith('/admin/payments') },
+    { label: t('Kelola Tiket', 'Manage Tickets'), to: '/admin/tickets', match: (x: string) => x.startsWith('/admin/tickets') },
   ]
 
   return (

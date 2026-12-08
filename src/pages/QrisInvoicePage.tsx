@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { PageShell } from '../components/layout/PageShell'
 import { RestrictedPageGate } from '../components/support/RestrictedPageGate'
-import { BreadcrumbBackBar, ConfirmModal, LoadingSkeleton } from '../components/ui/FeedbackStates'
+import { BreadcrumbBackBar, LoadingSkeleton } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
 import { STATIC_QRIS_PAYMENT_METHOD } from '../services/hostunerRevisionStore'
@@ -18,17 +18,13 @@ import type { InvoiceRecord } from '../types/hostuner'
  */
 export function QrisInvoicePage() {
   const { invoiceNumber } = useParams<{ invoiceNumber: string }>()
-  const navigate = useNavigate()
-  const { state, role, currentUser, t, formatPrice, markInvoicePaid, showToast } = useHostuner()
-
-  const [confirmPayModalOpen, setConfirmPayModalOpen] = useState(false)
+  const { state, role, currentUser, t, formatPrice, showToast } = useHostuner()
   const [remoteState, setRemoteState] = useState<{
     param: string
     status: 'idle' | 'loading' | 'ok' | 'forbidden' | 'not_found'
     invoice: InvoiceRecord | null
   }>({ param: '', status: 'idle', invoice: null })
 
-  const isDev = import.meta.env.DEV
   const qrisImageUrl =
     (import.meta.env.VITE_HOSTUNER_QRIS_IMAGE_URL as string | undefined)?.trim() ||
     '/qris-hostuner-demo.svg'
@@ -336,7 +332,7 @@ export function QrisInvoicePage() {
               isPaid ? 'bg-green-soft text-green-cta' : 'bg-salmon-tint text-coral'
             }`}
           >
-            INVOICE #{invoice.invoiceNumber} • {isPaid ? t('LUNAS', 'PAID') : t('BELUM LUNAS', 'UNPAID')}
+            INVOICE #{invoice.invoiceNumber} • {isPaid ? t('LUNAS', 'PAID') : invoice.paymentStatus === 'expired' ? t('KEDALUWARSA', 'EXPIRED') : t('BELUM LUNAS', 'UNPAID')}
           </span>
         </header>
 
@@ -569,15 +565,18 @@ export function QrisInvoicePage() {
                       {t('Cetak Bukti Tagihan', 'Print Invoice Receipt')}
                     </button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmPayModalOpen(true)}
+                ) : invoice.paymentStatus === 'unpaid' && role === 'customer' ? (
+                  <Link
+                    to={`/tickets/open?invoice=${encodeURIComponent(invoice.invoiceNumber)}`}
                     className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-full bg-green-cta px-6 py-3 text-[13px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
                   >
-                    <span>{t('✓ Konfirmasi Pembayaran →', '✓ Confirm Payment →')}</span>
-                  </button>
-                )}
+                    {t('Kirim Bukti Pembayaran →', 'Submit Payment Proof →')}
+                  </Link>
+                ) : role === 'admin' ? (
+                  <Link to="/admin/payments" className="block text-center text-[13px] font-semibold text-coral hover:underline">
+                    {t('Ke Verifikasi Pembayaran', 'Go to Payment Verification')}
+                  </Link>
+                ) : null}
 
                 <Link
                   to="/client"
@@ -598,59 +597,6 @@ export function QrisInvoicePage() {
         </div>
       </div>
 
-      {/* Confirm Payment Modal */}
-      <ConfirmModal
-        open={confirmPayModalOpen}
-        title={t(
-          `Konfirmasi Pembayaran QRIS #${invoice.invoiceNumber}`,
-          `Confirm QRIS Payment #${invoice.invoiceNumber}`
-        )}
-        description={t(
-          `Pastikan Anda telah memindai QRIS Statis resmi Hostuner dengan nominal tepat sebesar ${formatPrice(invoice.breakdown.totalDueIdr)} (termasuk kode unik Rp 128).`,
-          `Please make sure you have scanned the official Hostuner Static QRIS for the exact amount of ${formatPrice(invoice.breakdown.totalDueIdr)} (including the Rp 128 unique code).`
-        )}
-        confirmLabel={
-          isDev
-            ? t('Verifikasi Lunas (Mode Dev)', 'Mark as Paid (Dev Mode)')
-            : t('Buka Tiket Konfirmasi Pembayaran →', 'Open Payment Confirmation Ticket →')
-        }
-        cancelLabel={t('Tutup', 'Close')}
-        tone="green"
-        onConfirm={() => {
-          setConfirmPayModalOpen(false)
-          if (isDev) {
-            void markInvoicePaid(invoice.id).then((res) => {
-              if (res.success && res.data) {
-                setRemoteState({ param: normalizedParam, status: 'ok', invoice: res.data })
-              }
-            })
-          } else {
-            navigate(`/tickets/open?invoice=${encodeURIComponent(invoice.invoiceNumber)}`)
-          }
-        }}
-        onCancel={() => setConfirmPayModalOpen(false)}
-      >
-        {isDev && (
-          <div className="rounded-[12px] border border-border-soft bg-blush p-3.5 text-[12px] text-charcoal">
-            <p>
-              {t(
-                'Atau kirim bukti scan QRIS melalui tiket:',
-                'Or submit your QRIS receipt via a support ticket:'
-              )}{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmPayModalOpen(false)
-                  navigate(`/tickets/open?invoice=${encodeURIComponent(invoice.invoiceNumber)}`)
-                }}
-                className="font-bold text-coral hover:underline"
-              >
-                {t('Buka Tiket Konfirmasi Pembayaran →', 'Open Payment Confirmation Ticket →')}
-              </button>
-            </p>
-          </div>
-        )}
-      </ConfirmModal>
     </PageShell>
   )
 }

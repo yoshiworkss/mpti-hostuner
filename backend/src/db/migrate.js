@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getDb } from '../config/db.js'
+import { ANNUAL_PRICE_PERCENT } from '../utils/pricing.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -36,6 +37,13 @@ export function runMigrations(db = getDb()) {
   if (!orderCols.has('expires_at')) {
     db.exec(`ALTER TABLE orders ADD COLUMN expires_at VARCHAR(40);`)
   }
+
+  // RF-07 / RF-10: normalize the catalog while preserving prices recorded on orders and invoices.
+  db.prepare(
+    `UPDATE products
+     SET price_annual = ROUND(price_monthly * 12 * ? / 100.0)
+     WHERE price_annual != ROUND(price_monthly * 12 * ? / 100.0)`,
+  ).run(ANNUAL_PRICE_PERCENT, ANNUAL_PRICE_PERCENT)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {

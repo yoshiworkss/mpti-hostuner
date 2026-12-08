@@ -1,10 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import multer from 'multer'
 import { getDb } from '../config/db.js'
 import { BACKEND_ROOT } from '../config/env.js'
-import { requireAuth } from '../middleware/auth.js'
+import { requireAdmin, requireAuth } from '../middleware/auth.js'
 import { mapTicketRow } from '../utils/dto.js'
 import { appendActivityLog, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
 
@@ -57,8 +58,8 @@ router.get('/me', requireAuth, (req, res) => {
     req.user.role === 'admin'
       ? db.prepare(`SELECT * FROM tickets ORDER BY id DESC`).all()
       : db
-          .prepare(`SELECT * FROM tickets WHERE user_id = ? OR LOWER(user_email) = LOWER(?) ORDER BY id DESC`)
-          .all(Number(req.user.id), req.user.email)
+          .prepare(`SELECT * FROM tickets WHERE user_id = ? ORDER BY id DESC`)
+          .all(Number(req.user.id))
 
   return sendSuccess(res, 200, 'Daftar tiket dukungan berhasil dimuat.', rows.map(mapTicketRow))
 })
@@ -76,6 +77,17 @@ router.post('/', requireAuth, optionalTicketUpload, (req, res) => {
     department === 'Konfirmasi Pembayaran' || department === 'Support'
       ? department
       : 'Konfirmasi Pembayaran'
+  const cleanInvoice = String(invoiceNumber ?? '').trim().replace(/^#/, '')
+  const db = getDb()
+
+  function rejectTicket(status, message, errors) {
+    if (req.file?.path) fs.rmSync(req.file.path, { force: true })
+    return sendError(res, status, message, errors)
+  }
+
+  if (cleanDept === 'Konfirmasi Pembayaran' && req.user.role !== 'customer') {
+    return rejectTicket(403, 'Tiket konfirmasi pembayaran hanya dapat dikirim oleh pelanggan pemilik invoice.')
+  }
 
   const errors = {}
   if (cleanSubject.length < 3) {
@@ -88,23 +100,33 @@ router.post('/', requireAuth, optionalTicketUpload, (req, res) => {
     errors.attachment =
       'Bukti pembayaran QRIS (.jpg, .jpeg, .png, atau .pdf, maks. 2 MB) wajib diunggah untuk tiket Konfirmasi Pembayaran.'
   }
+  if (cleanDept === 'Konfirmasi Pembayaran' && !cleanInvoice) {
+    errors.invoiceNumber = 'Nomor invoice wajib diisi untuk konfirmasi pembayaran.'
+  }
   if (Object.keys(errors).length > 0) {
-    if (req.file && req.file.path && fs.existsSync(req.file.path)) {
-      try {
-        fs.unlinkSync(req.file.path)
-      } catch {
-        // Ignore cleanup failure
-      }
-    }
-    return sendError(res, 422, 'Validasi form tiket gagal.', errors)
+    return rejectTicket(422, 'Validasi form tiket gagal.', errors)
   }
 
-  const db = getDb()
-  const ticketUid = `t-${Date.now()}`
+  let linkedInvoice = null
+  if (cleanInvoice) {
+    const invoice = db.prepare(
+      `SELECT i.invoice_number, i.payment_status
+       FROM invoices i JOIN orders o ON o.id = i.order_id
+       WHERE LOWER(i.invoice_number) = LOWER(?) AND o.user_id = ?`,
+    ).get(cleanInvoice, Number(req.user.id))
+    if (!invoice) {
+      return rejectTicket(422, 'Invoice tidak tersedia pada akun ini.', { invoiceNumber: 'Gunakan nomor invoice milik akun ini.' })
+    }
+    if (cleanDept === 'Konfirmasi Pembayaran' && invoice.payment_status !== 'unpaid') {
+      return rejectTicket(409, 'Bukti bayar hanya dapat dikirim untuk invoice yang masih menunggu pembayaran.')
+    }
+    linkedInvoice = invoice.invoice_number
+  }
+
+  const ticketUid = `t-${randomUUID()}`
   const ticketNumber = `#${Math.floor(100000 + Math.random() * 899999)}`
   const createdAt = getIsoDateTime()
   const attachmentPath = req.file ? req.file.filename : null
-  const cleanInvoice = invoiceNumber ? String(invoiceNumber).trim().replace(/^#/, '') : null
 
   const info = db
     .prepare(
@@ -122,7 +144,7 @@ router.post('/', requireAuth, optionalTicketUpload, (req, res) => {
       cleanDept,
       cleanSubject,
       cleanMessage,
-      cleanInvoice,
+      linkedInvoice,
       attachmentPath,
       createdAt
     )
@@ -136,6 +158,27 @@ router.post('/', requireAuth, optionalTicketUpload, (req, res) => {
   )
 
   return sendSuccess(res, 201, `Tiket bantuan ${ticketNumber} berhasil dikirim.`, mapTicketRow(createdRow))
+})
+
+router.patch('/:id/status', requireAuth, requireAdmin, (req, res) => {
+  const { status } = req.body || {}
+  if (status !== 'Answered' && status !== 'Closed') {
+    return sendError(res, 422, 'Status yang dapat dipilih adalah Dijawab atau Ditutup.')
+  }
+
+  const db = getDb()
+  const ticket = db.prepare(
+    `UPDATE tickets SET status = ?
+     WHERE id = ? AND (status != 'Closed' OR status = ?)
+     RETURNING *`,
+  ).get(status, Number(req.params.id) || 0, status)
+  if (!ticket) {
+    const existing = db.prepare('SELECT id FROM tickets WHERE id = ?').get(Number(req.params.id) || 0)
+    if (existing) return sendError(res, 409, 'Tiket sudah ditutup.')
+    return sendError(res, 404, 'Tiket tidak ditemukan.')
+  }
+
+  return sendSuccess(res, 200, 'Status tiket diperbarui.', mapTicketRow(ticket))
 })
 
 /**
@@ -157,9 +200,7 @@ router.get('/:id/attachment', requireAuth, (req, res) => {
     return sendError(res, 404, 'Tiket tidak ditemukan.')
   }
 
-  const isOwner =
-    Number(ticketRow.user_id) === Number(req.user.id) ||
-    String(ticketRow.user_email || '').toLowerCase() === String(req.user.email || '').toLowerCase()
+  const isOwner = Number(ticketRow.user_id) === Number(req.user.id)
 
   if (req.user.role !== 'admin' && !isOwner) {
     return sendError(

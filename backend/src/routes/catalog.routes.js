@@ -1,19 +1,12 @@
 import { Router } from 'express'
 import { getDb } from '../config/db.js'
 import { SEED_DOMAIN_TLDS } from '../db/seedData.js'
+import { DOMAIN_NAME_PATTERN, isDomainAvailable } from '../utils/domainAvailability.js'
 import { mapCategoryRow, mapProductRow } from '../utils/dto.js'
 import { lookupTldInfo } from '../utils/pricing.js'
 import { sendError, sendSuccess } from '../utils/response.js'
 
 const router = Router()
-
-const RESERVED_DOMAINS = new Set([
-  'hostuner.com',
-  'billing.hostuner.com',
-  'google.com',
-  'facebook.com',
-  'uns.ac.id',
-])
 
 /**
  * GET /api/categories
@@ -67,30 +60,19 @@ router.get('/products', (req, res) => {
  */
 router.get('/domain/check', (req, res) => {
   const rawDomain = String(req.query?.domain || '').trim().toLowerCase()
-  if (!rawDomain || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(rawDomain)) {
+  if (!DOMAIN_NAME_PATTERN.test(rawDomain)) {
     return sendError(res, 422, 'Format nama domain tidak valid.', {
       domain: 'Masukkan nama domain lengkap dengan ekstensi (contoh: bisnisanda.com).',
     })
   }
 
-  const db = getDb()
-  const registeredInOrder = db
-    .prepare(
-      `SELECT oi.id
-       FROM order_items oi
-       JOIN orders o ON o.id = oi.order_id
-       WHERE LOWER(oi.domain_name) = LOWER(?) AND o.order_status != 'cancelled'
-       LIMIT 1`
-    )
-    .get(rawDomain)
-
-  const available = !RESERVED_DOMAINS.has(rawDomain) && !registeredInOrder
+  const available = isDomainAvailable(getDb(), rawDomain)
   const tldInfo = lookupTldInfo(rawDomain)
 
   return sendSuccess(
     res,
     200,
-    available ? `Domain ${rawDomain} tersedia untuk didaftarkan.` : `Domain ${rawDomain} sudah terdaftar.`,
+    available ? `Domain ${rawDomain} tersedia untuk didaftarkan.` : `Domain ${rawDomain} tidak tersedia untuk pendaftaran baru.`,
     {
       domain: rawDomain,
       available,

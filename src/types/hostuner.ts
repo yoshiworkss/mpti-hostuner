@@ -177,6 +177,7 @@ export interface DownloadFileItem {
 }
 
 export interface SupportTicketItem {
+  userId?: number
   id: string
   numericId?: number
   ticketNumber: string

@@ -236,7 +236,8 @@ export function AdminSidebar() {
       iconName: 'announcement',
       active: p.startsWith('/admin/content'),
     },
-    { label: 'Add Payment', to: '/admin/payments', iconName: 'credit-card', active: p.startsWith('/admin/payments') },
+    { label: t('Rekap & Pembayaran', 'Transactions & Payments'), to: '/admin/payments', iconName: 'credit-card', active: p.startsWith('/admin/payments') },
+    { label: t('Kelola Tiket', 'Manage Tickets'), to: '/admin/tickets', iconName: 'tickets', active: p.startsWith('/admin/tickets') },
   ]
 
   return (

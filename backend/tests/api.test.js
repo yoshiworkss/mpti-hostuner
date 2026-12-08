@@ -112,7 +112,8 @@ async function runAllTests() {
       assert.ok(hostingPro)
       assert.equal(hostingPro.categorySlug, 'hosting-iix')
       assert.equal(hostingPro.priceMonthly, 30000)
-      assert.equal(hostingPro.priceAnnual, 360000)
+      assert.equal(hostingPro.priceAnnual, 306000)
+      assert.ok(prodRes.json.data.every((plan) => plan.priceAnnual === Math.round(plan.priceMonthly * 12 * .85)))
       assert.equal(hostingPro.isFreeDomain, true)
       assert.ok(Array.isArray(hostingPro.specs))
       recordPass('GET /api/products returns 15 real products in camelCase DTO format -> 200')
@@ -400,7 +401,7 @@ async function runAllTests() {
             {
               id: 'cart-1',
               type: 'hosting_domain',
-              productId: 7, // Hosting Pro (Rp 360.000/yr, isFreeDomain: true)
+              productId: 7, // Hosting Pro (Rp 306.000/yr, isFreeDomain: true)
               domainName: 'akademiksolo.com',
               domainAction: 'register',
               billingCycle: 'annually',
@@ -411,12 +412,13 @@ async function runAllTests() {
         },
       })
       assert.equal(orderHostingFreeDom.status, 201)
-      assert.equal(orderHostingFreeDom.json.data.breakdown.subtotalIdr, 360000)
+      assert.equal(orderHostingFreeDom.json.data.breakdown.subtotalIdr, 306000)
+      assert.equal(orderHostingFreeDom.json.data.breakdown.annualDiscountSavedIdr, 54000)
       assert.equal(orderHostingFreeDom.json.data.breakdown.domainPriceIdr, 0)
       assert.equal(orderHostingFreeDom.json.data.breakdown.taxRatePercent, 11)
-      assert.equal(orderHostingFreeDom.json.data.breakdown.taxAmountIdr, 39600)
+      assert.equal(orderHostingFreeDom.json.data.breakdown.taxAmountIdr, 33660)
       assert.equal(orderHostingFreeDom.json.data.breakdown.uniqueVerificationCodeIdr, 128)
-      assert.equal(orderHostingFreeDom.json.data.breakdown.totalDueIdr, 399728)
+      assert.equal(orderHostingFreeDom.json.data.breakdown.totalDueIdr, 339788)
       recordPass('POST /api/orders recalculates server-side price (ignores tampered client price) + Free Domain -> 201')
 
       // (b) Domain-Only Order (`productId: null`)
@@ -446,6 +448,30 @@ async function runAllTests() {
       assert.equal(orderDomainOnly.json.data.breakdown.uniqueVerificationCodeIdr, 128)
       assert.equal(orderDomainOnly.json.data.breakdown.totalDueIdr, 305378)
       recordPass('POST /api/orders succeeds for Domain-Only order (order_items.product_id = NULL) -> 201')
+
+      const registerItem = { type: 'domain_only', domainName: 'checkout-concurrent.com', domainAction: 'register' }
+      const makeOrder = (cookie, items) => request('/orders', { method: 'POST', cookie, body: { items } })
+      const unavailable = await makeOrder(budiCookie, [{ ...registerItem, domainName: 'hostuner.com' }])
+      assert.equal(unavailable.status, 409)
+      const duplicates = await makeOrder(budiCookie, [
+        { ...registerItem, domainName: 'same-cart.com' }, { ...registerItem, domainName: 'SAME-CART.com' },
+      ])
+      assert.equal(duplicates.status, 409)
+      const cartRollback = await request('/domain/check?domain=same-cart.com')
+      assert.equal(cartRollback.json.data.available, true)
+      const races = await Promise.all([makeOrder(budiCookie, [registerItem]), makeOrder(sitiCookie, [registerItem])])
+      assert.deepEqual(races.map((result) => result.status).sort(), [201, 409])
+      const availability = await request('/domain/check?domain=checkout-concurrent.com')
+      assert.equal(availability.json.data.available, false)
+      const transfer = await makeOrder(budiCookie, [{ ...registerItem, type: 'domain_transfer', domainAction: 'transfer' }])
+      assert.equal(transfer.status, 201)
+      const existing = await makeOrder(sitiCookie, [{
+        type: 'hosting_domain', productId: 7, domainName: 'existing-domain.com', domainAction: 'existing',
+      }])
+      assert.equal(existing.status, 201)
+      const stillAvailable = await request('/domain/check?domain=existing-domain.com')
+      assert.equal(stillAvailable.json.data.available, true)
+      recordPass('RF-05: availability, duplicate registrations, simultaneous checkout, and transfer/existing semantics')
     }
 
     // 6. Support Tickets (`requireAuth` on GET /api/tickets/me and POST /api/tickets, JSON & FormData)
@@ -508,6 +534,10 @@ async function runAllTests() {
       assert.equal(budiCreateTicket.json.data.userEmail, 'budi@sman1solo.sch.id')
       assert.equal(budiCreateTicket.json.data.hasAttachment, true)
       assert.ok(budiCreateTicket.json.data.attachmentUrl)
+      const linked = await request('/invoices/INV-2026-0892', { cookie: budiCookie })
+      assert.equal(linked.json.data.paymentStatus, 'unpaid')
+      const otherCustomerProof = await request('/tickets', { method: 'POST', cookie: sitiCookie, body: formData })
+      assert.equal(otherCustomerProof.status, 422)
       recordPass('POST /api/tickets (multipart/form-data file upload) creates ticket for authenticated customer -> 201')
 
       // Authenticated Ticket Attachment Isolation (BE-04 / NF-02.8)
@@ -547,6 +577,24 @@ async function runAllTests() {
       adminCookie = adminLogin.cookie
       recordPass('POST /api/auth/login succeeds for Super Administrator (admin@hostuner.com) -> 200')
 
+      const adminProof = await request('/tickets', {
+        method: 'POST', cookie: adminCookie,
+        body: { department: 'Konfirmasi Pembayaran', subject: 'Konfirmasi QRIS', message: 'Konfirmasi pembayaran pelanggan', invoiceNumber: 'INV-2026-0892' },
+      })
+      assert.equal(adminProof.status, 403)
+      const visibleTickets = await request('/tickets/me', { cookie: adminCookie })
+      const customerTicket = visibleTickets.json.data.find((ticket) => ticket.hasAttachment)
+      const statusPath = `/tickets/${customerTicket.numericId}/status`
+      const changeStatus = (cookie, status) => request(statusPath, { method: 'PATCH', cookie, body: { status } })
+      assert.equal((await changeStatus(budiCookie, 'Closed')).status, 403)
+      assert.equal((await changeStatus(adminCookie, 'Customer-Reply')).status, 422)
+      assert.equal((await changeStatus(adminCookie, 'Answered')).json.data.status, 'Answered')
+      assert.equal((await changeStatus(adminCookie, 'Closed')).json.data.status, 'Closed')
+      assert.equal((await changeStatus(adminCookie, 'Answered')).status, 409)
+      const refreshedTickets = await request('/tickets/me', { cookie: budiCookie })
+      assert.equal(refreshedTickets.json.data.find((ticket) => ticket.id === customerTicket.id).status, 'Closed')
+      recordPass('RF-12/20: customer submits proof, admin updates ticket, and invoice remains independent')
+
       // Admin CRUD Product
       const createProd = await request('/admin/products', {
         method: 'POST',
@@ -585,6 +633,7 @@ async function runAllTests() {
       })
       assert.equal(updateProd.status, 200)
       assert.equal(updateProd.json.data.name, 'Plesk Cloud Starter V2')
+      assert.equal(updateProd.json.data.priceAnnual, 510000)
 
       const delUsedProd = await request('/admin/products/7', {
         method: 'DELETE',
@@ -639,6 +688,17 @@ async function runAllTests() {
       })
       assert.equal(delTestUser.status, 200)
       recordPass('PUT / DELETE /api/admin/users CRUD lifecycle -> 200')
+
+      const adminCreatedUser = await request('/admin/users', {
+        method: 'POST', cookie: adminCookie,
+        body: { name: 'Admin CRUD QA', email: 'admin-create-qa@hostuner.test', phone: '081299988877', role: 'customer', status: 'ACTIVE' },
+      })
+      assert.equal(adminCreatedUser.status, 201)
+      const adminUserId = adminCreatedUser.json.data.id
+      const adminUserList = await request('/admin/users', { cookie: adminCookie })
+      assert.ok(adminUserList.json.data.some((user) => user.id === adminUserId))
+      assert.equal((await request(`/admin/users/${adminUserId}`, { method: 'DELETE', cookie: adminCookie })).status, 200)
+      recordPass('RF-25.1: admin creates, lists, and deletes a disposable customer account')
 
       // UC-08 Confirm Invoice Paid (Atomic Transaction: invoice -> paid, paidAt filled, order -> active)
       const confirmPaid = await request('/admin/invoices/1/pay', {
@@ -1188,6 +1248,7 @@ async function runAllTests() {
       assert.equal(renameSeedProd.json.data.slug, 'hosting-giga')
 
       // Simulate backend restart (`runSeed({ reset: false })`)
+      getDb().prepare('UPDATE products SET price_annual = ? WHERE id = 4').run(399000)
       assert.doesNotThrow(() => runSeed({ reset: false }))
       const afterRestartProds = await request('/products')
       assert.equal(afterRestartProds.status, 200)
@@ -1195,8 +1256,11 @@ async function runAllTests() {
       assert.ok(gigaAfterRestart)
       assert.equal(gigaAfterRestart.name, 'Hosting Giga Edisi Audit')
       assert.equal(gigaAfterRestart.priceMonthly, 39000)
+      assert.equal(gigaAfterRestart.priceAnnual, 397800)
       assert.equal(gigaAfterRestart.slug, 'hosting-giga')
-      recordPass('P0 H-01/H-07: Seed product rename preserves slug & restart seed does not crash or overwrite admin edits')
+      const historical = await request('/invoices/INV-2026-0892', { cookie: budiCookie })
+      assert.equal(historical.json.data.breakdown.totalDueIdr, 399728)
+      recordPass('RF-07/RF-10: restart normalizes catalog discount and keeps historical invoice and admin edits')
 
       // H-04: Budi has genuine active seed orders in DB (no frontend hardcoding needed)
       const budiOrdersRes = await request('/orders/me', { cookie: budiCookie })
@@ -1215,7 +1279,7 @@ async function runAllTests() {
           items: [
             {
               type: 'hosting_domain',
-              productId: 4, // Edited above: monthly 39000 -> 12*39000=468000, annual 399000 -> saving 69000
+              productId: 4, // Edited above: Rp 39.000 per month, with 15% off the annual rate.
               domainName: 'giga-audit.com',
               domainAction: 'register',
               billingCycle: 'annually',
@@ -1224,7 +1288,7 @@ async function runAllTests() {
         },
       })
       assert.equal(gigaOrder.status, 201)
-      assert.equal(gigaOrder.json.data.breakdown.annualDiscountSavedIdr, 39000 * 12 - 399000)
+      assert.equal(gigaOrder.json.data.breakdown.annualDiscountSavedIdr, 70200)
       assert.equal(gigaOrder.json.data.breakdown.domainPriceIdr, 165000)
       assert.equal(gigaOrder.json.data.itemsSummary.length, 2)
       assert.ok(gigaOrder.json.data.itemsSummary[1].includes('giga-audit.com'))

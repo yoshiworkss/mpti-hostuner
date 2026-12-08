@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { AdminAccessGuard } from '../components/admin/AdminAccessGuard'
 import { FigmaIcon } from '../components/icons/FigmaIcon'
 import { SidebarCardSection, SupportSidebar, type SidebarItemConfig } from '../components/layout/HybridSidebar'
 import { PageShell } from '../components/layout/PageShell'
@@ -427,10 +428,24 @@ export function AffiliatesPage() {
  * Matches Figma Page FIX V6 Screens `30 My Support Tickets (Before Login)` &
  * `31 My Support Tickets (After Login — Authenticated View)`.
  */
-export function TicketsPage() {
-  const { state, role, currentUser, t } = useHostuner()
+export function AdminTicketsPage() {
+  const { t } = useHostuner()
+  return (
+    <AdminAccessGuard
+      breadcrumbs={[{ label: 'Admin Portal', to: '/admin' }, { label: t('Kelola Tiket', 'Manage Tickets') }]}
+      backTo="/admin"
+      returnPath="/admin/tickets"
+    >
+      <TicketsPage adminView />
+    </AdminAccessGuard>
+  )
+}
+
+export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
+  const { state, role, currentUser, t, updateTicketStatus, showToast } = useHostuner()
   const [statusFilter, setStatusFilter] = useState<'All' | SupportTicketItem['status']>('All')
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null)
+  const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null)
 
   if (role === 'guest' || !currentUser) {
     return (
@@ -446,10 +461,10 @@ export function TicketsPage() {
   }
 
   const userTickets =
-    role === 'admin'
+    adminView && role === 'admin'
       ? state.tickets
       : state.tickets.filter(
-          (ticket) => !ticket.userEmail || ticket.userEmail.toLowerCase() === currentUser.email.toLowerCase()
+          (ticket) => ticket.userId ? ticket.userId === currentUser.id : ticket.userEmail?.toLowerCase() === currentUser.email.toLowerCase()
         )
 
   const openCount = userTickets.filter((ticket) => ticket.status === 'Open').length
@@ -500,40 +515,53 @@ export function TicketsPage() {
     return 'bg-blush text-teal-muted border border-border-soft'
   }
 
-  return (
-    <PageShell
-      sidebar={
-        <SupportSidebar
-          activeSupportKey="tickets"
-          topCard={<SidebarCardSection title={t('Filter Tampilan', 'View Filter')} items={filterItems} />}
-        />
-      }
-    >
-      <BreadcrumbBackBar
+  async function changeStatus(id: string, status: 'Answered' | 'Closed') {
+    setUpdatingTicketId(id)
+    try {
+      const result = await updateTicketStatus(id, status)
+      showToast(result.message, result.success ? 'success' : 'error')
+    } finally {
+      setUpdatingTicketId(null)
+    }
+  }
+
+  const content = (
+    <>
+      {!adminView && <BreadcrumbBackBar
         backTo="/client"
         backLabel={t('← Kembali', '← Back')}
         segments={[
           { label: t('Beranda', 'Portal Home'), to: '/' },
           { label: t('Tiket Dukungan Saya', 'My Support Tickets') },
         ]}
-      />
+      />}
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[24px] font-bold tracking-wide text-teal uppercase md:text-[26px]">
-          {t('Tiket Dukungan Saya', 'My Support Tickets')}
+          {adminView ? t('Kelola Tiket Pelanggan', 'Manage Customer Tickets') : t('Tiket Dukungan Saya', 'My Support Tickets')}
         </h1>
-        <Link
-          to="/tickets/open"
+        {!adminView && <Link
+          to={role === 'admin' ? '/admin/tickets' : '/tickets/open'}
           className="rounded-full bg-coral px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-coral-hover"
         >
-          {t('+ Buka Tiket', '+ Open Ticket')}
-        </Link>
+          {role === 'admin' ? t('Kelola Tiket Pelanggan', 'Manage Customer Tickets') : t('+ Buka Tiket', '+ Open Ticket')}
+        </Link>}
       </header>
 
       <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
         <h2 className="text-[17px] font-bold text-teal">
-          {t(`Riwayat Tiket Anda (${filteredTickets.length})`, `Your Existing Tickets History (${filteredTickets.length})`)}
+          {t(`Daftar Tiket (${filteredTickets.length})`, `Tickets (${filteredTickets.length})`)}
         </h2>
+        {adminView && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {filterItems.map((filter) => (
+              <button key={filter.label} type="button" onClick={filter.onClick} aria-pressed={filter.active}
+                className={`rounded-full px-3 py-1.5 text-[12px] font-semibold ${filter.active ? 'bg-coral text-white' : 'bg-blush text-teal'}`}>
+                {filter.label} ({filter.badge})
+              </button>
+            ))}
+          </div>
+        )}
 
         {filteredTickets.length === 0 ? (
           <div className="mt-4 rounded-[14px] bg-blush p-6 text-center text-[13px] text-teal-muted">
@@ -571,6 +599,13 @@ export function TicketsPage() {
                   {expanded && (
                     <div className="border-t border-border-soft bg-white px-4 py-3.5 text-[13px] leading-relaxed text-charcoal">
                       <p>{ticket.message}</p>
+                      {adminView && ticket.userEmail && <p className="mt-2 text-teal-muted">{ticket.userEmail}</p>}
+                      {ticket.hasAttachment && isBackendApiEnabled() && (
+                        <a href={hostunerBackendApi.tickets.getAttachmentUrl(ticket.numericId ?? ticket.id)}
+                          target="_blank" rel="noreferrer" className="mt-3 inline-block font-semibold text-coral hover:underline">
+                          {t('Lihat Lampiran', 'View Attachment')}
+                        </a>
+                      )}
                       {ticket.invoiceNumber && (
                         <div className="mt-3">
                           <Link
@@ -581,6 +616,22 @@ export function TicketsPage() {
                           </Link>
                         </div>
                       )}
+                      {adminView && ticket.status !== 'Closed' && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {ticket.status !== 'Answered' && (
+                            <button type="button" disabled={updatingTicketId !== null}
+                              onClick={() => void changeStatus(ticket.id, 'Answered')}
+                              className="rounded-full bg-green-cta px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+                              {t('Tandai Dijawab', 'Mark as Answered')}
+                            </button>
+                          )}
+                          <button type="button" disabled={updatingTicketId !== null}
+                            onClick={() => void changeStatus(ticket.id, 'Closed')}
+                            className="rounded-full border border-border-soft px-3 py-1.5 font-semibold text-teal disabled:opacity-50">
+                            {t('Tutup Tiket', 'Close Ticket')}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </article>
@@ -589,6 +640,12 @@ export function TicketsPage() {
           </div>
         )}
       </section>
+    </>
+  )
+  if (adminView) return <div className="space-y-4">{content}</div>
+  return (
+    <PageShell sidebar={<SupportSidebar activeSupportKey="tickets" topCard={<SidebarCardSection title={t('Filter Tampilan', 'View Filter')} items={filterItems} />} />}>
+      {content}
     </PageShell>
   )
 }
@@ -641,6 +698,16 @@ export function OpenTicketPage() {
 
   const isPaymentDepartment = department === 'Konfirmasi Pembayaran'
 
+  if (role === 'admin') {
+    return (
+      <PageShell>
+        <Link to="/admin/tickets" className="font-semibold text-coral hover:underline">
+          {t('Kelola Tiket Pelanggan →', 'Manage Customer Tickets →')}
+        </Link>
+      </PageShell>
+    )
+  }
+
   if (role === 'guest' || !currentUser) {
     const querySuffix = searchParams.toString()
     const targetPath = querySuffix ? `/tickets/open?${querySuffix}` : '/tickets/open'
@@ -685,6 +752,9 @@ export function OpenTicketPage() {
       next.email = t('Alamat email valid wajib diisi.', 'A valid email address is required.')
     }
     if (!subject.trim()) next.subject = t('Subjek tiket wajib diisi.', 'Ticket subject is required.')
+    if (isPaymentDepartment && !invoiceNumber.trim()) {
+      next.invoiceNumber = t('Nomor invoice wajib diisi untuk konfirmasi pembayaran.', 'Invoice number is required for payment confirmation.')
+    }
     if (message.trim().length < 10) {
       next.message = t(
         'Isi pesan minimal 10 karakter agar tim kami dapat membantu.',
@@ -871,16 +941,20 @@ export function OpenTicketPage() {
 
             <div>
               <label htmlFor="ticket-invoice" className="block text-[12px] font-bold text-teal">
-                {t('Nomor Invoice (Opsional)', 'Invoice Number (Optional)')}
+                {isPaymentDepartment ? t('Nomor Invoice', 'Invoice Number') : t('Nomor Invoice (Opsional)', 'Invoice Number (Optional)')}
               </label>
               <input
                 id="ticket-invoice"
                 type="text"
                 value={invoiceNumber}
-                onChange={(e) => setInvoiceNumber(e.target.value)}
+                onChange={(e) => {
+                  setInvoiceNumber(e.target.value)
+                  clearErr('invoiceNumber')
+                }}
                 placeholder="#INV-2026-0892"
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-4 py-2.5 text-[13px] text-charcoal placeholder:text-teal-muted focus:border-salmon focus:bg-white focus:outline-none"
               />
+              <FieldError message={errors.invoiceNumber} />
             </div>
           </div>
 

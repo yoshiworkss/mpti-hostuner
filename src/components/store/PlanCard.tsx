@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useHostuner } from '../../context/useHostuner'
+import { getAnnualSavingPercent } from '../../services/hostunerApi'
 import type { BillingCycle, HostingProduct } from '../../types/hostuner'
 import { FigmaIcon } from '../icons/FigmaIcon'
 
@@ -18,7 +19,10 @@ export function PlanCard({ product, cycleOverride = 'default', variant = 'grid' 
 
   const activeCycle: BillingCycle = cycleOverride === 'default' ? product.displayCycle : cycleOverride
   const activePriceIdr = activeCycle === 'annually' ? product.priceAnnual : product.priceMonthly
-  const cycleSuffix = activeCycle === 'annually' ? t('/Tahunan', '/Annually') : t('/Bulanan', '/Monthly')
+  const saving = getAnnualSavingPercent(product)
+  const cycleSuffix = activeCycle === 'annually'
+    ? t(`/Tahunan · Hemat ${saving}%`, `/Annually · Save ${saving}%`)
+    : t('/Bulanan', '/Monthly')
   const orderHref = `/order/domain?product=${encodeURIComponent(product.slug)}&cycle=${activeCycle}`
 
   if (variant === 'wide') {

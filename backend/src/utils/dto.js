@@ -146,6 +146,7 @@ export function mapTicketRow(row) {
   const dto = {
     id: row.ticket_uid || `t-${row.id}`,
     numericId: Number(row.id),
+    userId: Number(row.user_id),
     ticketNumber: row.ticket_number,
     userEmail: row.user_email,
     department: row.department,

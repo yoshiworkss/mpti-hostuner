@@ -4,6 +4,7 @@ import { AdminAccessGuard } from '../components/admin/AdminAccessGuard'
 import { FigmaIcon } from '../components/icons/FigmaIcon'
 import { ConfirmModal, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
+import { calculateAnnualPrice } from '../services/hostunerApi'
 import type { BillingCycle, HostingProduct, UserAccount } from '../types/hostuner'
 import { validatePhoneNumber } from '../utils/validation'
 
@@ -20,7 +21,6 @@ interface ProductFormState {
   name: string
   categorySlug: string
   priceMonthly: string
-  priceAnnual: string
   displayCycle: BillingCycle
   diskSpace: string
   bandwidth: string
@@ -34,7 +34,6 @@ const EMPTY_PRODUCT_FORM: ProductFormState = {
   name: '',
   categorySlug: 'hosting-iix',
   priceMonthly: '',
-  priceAnnual: '',
   displayCycle: 'monthly',
   diskSpace: '',
   bandwidth: 'Unmetered',
@@ -66,7 +65,6 @@ export function AdminProductsPage() {
       name: product.name,
       categorySlug: product.categorySlug,
       priceMonthly: String(product.priceMonthly),
-      priceAnnual: String(product.priceAnnual),
       displayCycle: product.displayCycle,
       diskSpace: product.diskSpace,
       bandwidth: product.bandwidth,
@@ -90,7 +88,6 @@ export function AdminProductsPage() {
     const nextErrors: Record<string, string> = {}
 
     const monthlyNum = Number(form.priceMonthly)
-    const annualNum = Number(form.priceAnnual)
     const parsedSpecs = form.specsText
       .split(',')
       .map((s) => s.trim())
@@ -103,12 +100,6 @@ export function AdminProductsPage() {
       nextErrors.priceMonthly = t(
         'Harga bulanan harus angka lebih dari 0.',
         'Monthly price must be a number greater than 0.'
-      )
-    }
-    if (!Number.isFinite(annualNum) || annualNum <= 0) {
-      nextErrors.priceAnnual = t(
-        'Harga tahunan harus angka lebih dari 0.',
-        'Annual price must be a number greater than 0.'
       )
     }
     if (!form.diskSpace.trim()) {
@@ -144,7 +135,7 @@ export function AdminProductsPage() {
         name: form.name.trim(),
         slug: existingProduct ? existingProduct.slug : buildSlug(form.name),
         priceMonthly: Math.round(monthlyNum),
-        priceAnnual: Math.round(annualNum),
+        priceAnnual: calculateAnnualPrice(Math.round(monthlyNum)),
         displayCycle: form.displayCycle,
         diskSpace: form.diskSpace.trim(),
         bandwidth: form.bandwidth.trim(),
@@ -290,19 +281,15 @@ export function AdminProductsPage() {
 
             <div>
               <label htmlFor="prod-annual" className="block text-[12px] font-semibold text-teal">
-                {t('Harga Tahunan (IDR) *', 'Annual Price (IDR) *')}
+                {t('Harga Tahunan (IDR, hemat 15%)', 'Annual Price (IDR, save 15%)')}
               </label>
               <input
                 id="prod-annual"
                 type="number"
-                min={1000}
-                step={1000}
-                value={form.priceAnnual}
-                onChange={(e) => setForm((f) => ({ ...f, priceAnnual: e.target.value }))}
-                placeholder={t('Contoh: 450000', 'Example: 450000')}
+                value={Number(form.priceMonthly) > 0 ? calculateAnnualPrice(Math.round(Number(form.priceMonthly))) : ''}
+                readOnly
                 className="mt-1.5 w-full rounded-[12px] border border-border-soft bg-input-bg px-3.5 py-2.5 text-[13px] text-charcoal focus:border-coral focus:bg-white focus:outline-none"
               />
-              <FieldError message={errors.priceAnnual} />
             </div>
 
             <div>

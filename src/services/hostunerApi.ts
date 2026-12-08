@@ -122,6 +122,10 @@ export function formatMoney(amountIdr: number, currency: CurrencyCode): string {
   return `Rp ${formatted}`
 }
 
+export function calculateAnnualPrice(monthlyPrice: number): number {
+  return Math.round((monthlyPrice * 12 * 85) / 100)
+}
+
 export function getAnnualSavingPercent(product: HostingProduct | undefined): number {
   if (!product || product.priceMonthly <= 0) return 0
   const regularYearly = product.priceMonthly * 12
@@ -193,4 +197,25 @@ export function errorResponse<T = null>(
 }
 
 export const STATIC_DOMAIN_TLDS = SEED_DOMAIN_TLDS
+const TLDS_BY_LENGTH = [...STATIC_DOMAIN_TLDS].sort((a, b) => b.tld.length - a.tld.length)
+
+export function getDomainFee(domain: string, action: CartItem['domainAction']): number {
+  if (action === 'existing') return 0
+  const normalized = domain.trim().toLowerCase()
+  const tld = TLDS_BY_LENGTH.find((entry) => normalized.endsWith(entry.tld)) ?? STATIC_DOMAIN_TLDS[0]
+  return action === 'transfer' ? tld.transferPriceIdr : tld.newPriceIdr
+}
+
+export const DOMAIN_NAME_PATTERN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
+const RESERVED_DOMAINS = new Set(['hostuner.com', 'billing.hostuner.com', 'google.com', 'facebook.com', 'uns.ac.id', 'example.com'])
+
+export function isLocalDomainAvailable(domain: string, orders: OrderRecord[], invoices: InvoiceRecord[]): boolean {
+  if (RESERVED_DOMAINS.has(domain)) return false
+  return !orders.some((order) => {
+    if (order.orderStatus === 'cancelled') return false
+    const invoice = invoices.find((item) => item.orderId === order.id)
+    if (order.orderStatus !== 'active' && invoice?.paymentStatus === 'expired') return false
+    return order.items.some((item) => item.domainAction !== 'existing' && item.domainName.trim().toLowerCase() === domain)
+  })
+}
 export const STATIC_SERVER_NODES = SEED_SERVER_NODES

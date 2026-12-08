@@ -1,5 +1,12 @@
 import { ENV } from '../config/env.js'
 import { SEED_DOMAIN_TLDS } from '../db/seedData.js'
+import { DOMAIN_NAME_PATTERN } from './domainAvailability.js'
+
+export const ANNUAL_PRICE_PERCENT = 85
+
+export function calculateAnnualPrice(monthlyPrice) {
+  return Math.round((monthlyPrice * 12 * ANNUAL_PRICE_PERCENT) / 100)
+}
 
 /**
  * Looks up official Hostuner TLD price (sorted by longest TLD suffix first so `.sch.id` & `.co.id` match before `.id`).
@@ -18,8 +25,6 @@ export function lookupTldInfo(domainName) {
  * - Applies free domain (`Rp 0`) ONLY when `product.is_free_domain && billingCycle === 'annually' && domainAction === 'register'`.
  * - Enforces PPN 11% (`ENV.PPN_RATE_PERCENT = 11`) + Kode Unik QRIS Statis `Rp 128` (`ENV.UNIQUE_VERIFICATION_CODE_IDR = 128`).
  */
-const STRICT_DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
-
 export function buildServerVerifiedOrder(rawItems, db) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     const err = new Error('Keranjang pesanan tidak boleh kosong.')
@@ -37,7 +42,7 @@ export function buildServerVerifiedOrder(rawItems, db) {
   for (let idx = 0; idx < rawItems.length; idx += 1) {
     const raw = rawItems[idx] || {}
     const domainName = String(raw.domainName || '').trim().toLowerCase()
-    if (!domainName || !STRICT_DOMAIN_RE.test(domainName)) {
+    if (!DOMAIN_NAME_PATTERN.test(domainName)) {
       const err = new Error(`Nama domain pada item ke-${idx + 1} tidak valid.`)
       err.statusCode = 422
       err.errors = { domainName: 'Masukkan nama domain yang valid tanpa spasi/simbol ilegal (contoh: bisnisanda.com).' }

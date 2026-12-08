@@ -84,15 +84,34 @@ export function ClientAreaPage() {
   )
 
   const allServices = orderedServices
-  const uniqueDomains = Array.from(
-    new Set(userOrders.flatMap((ord) => ord.items.map((it) => it.domainName)))
-  )
+  const invoicesByOrder = new Map(userInvoices.map((invoice) => [invoice.orderId, invoice]))
+  const domainsByName = new Map<string, 'active' | 'pending' | 'closed'>()
+  for (const order of userOrders) {
+    const payment = invoicesByOrder.get(order.id)?.paymentStatus
+    const status = order.orderStatus === 'cancelled' || payment === 'expired'
+      ? 'closed'
+      : order.orderStatus === 'active' && payment !== 'unpaid' ? 'active' : 'pending'
+    for (const item of order.items) {
+      const name = item.domainName.trim().toLowerCase()
+      if (!name || item.domainAction === 'existing') continue
+      const previous = domainsByName.get(name)
+      if (!previous || status === 'active' || (status === 'pending' && previous === 'closed')) {
+        domainsByName.set(name, status)
+      }
+    }
+  }
+  const uniqueDomains = Array.from(domainsByName)
+  const domainStatusLabels = {
+    active: t('Aktif di portal', 'Active in portal'),
+    pending: t('Menunggu pembayaran', 'Awaiting payment'),
+    closed: t('Pesanan tidak aktif', 'Order inactive'),
+  }
 
   const userTickets =
     role === 'admin'
       ? state.tickets
       : state.tickets.filter(
-          (ticket) => !ticket.userEmail || ticket.userEmail.toLowerCase() === currentUser.email.toLowerCase()
+          (ticket) => ticket.userId ? ticket.userId === currentUser.id : ticket.userEmail?.toLowerCase() === currentUser.email.toLowerCase()
         )
   const openTicketsCount = userTickets.filter((ticket) => ticket.status === 'Open').length
 
@@ -330,7 +349,7 @@ export function ClientAreaPage() {
         <section className="rounded-[20px] border border-salmon-border bg-white p-6 shadow-soft">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[17px] font-bold text-teal">
-              {t(`Domain Terdaftar Saya (${uniqueDomains.length})`, `My Registered Domains (${uniqueDomains.length})`)}
+              {t(`Domain Saya (${uniqueDomains.length})`, `My Domains (${uniqueDomains.length})`)}
             </h2>
             <Link to="/domain/register" className="text-[12px] font-semibold text-coral hover:underline">
               {t('+ Daftar Domain Baru', '+ Register New Domain')}
@@ -338,18 +357,18 @@ export function ClientAreaPage() {
           </div>
           {uniqueDomains.length === 0 ? (
             <p className="mt-3 text-[13px] text-teal-muted">
-              {t('Belum ada domain terdaftar pada akun ini.', 'No registered domains on this account yet.')}
+              {t('Belum ada pesanan domain pada akun ini.', 'No domain orders on this account yet.')}
             </p>
           ) : (
             <div className="mt-3 space-y-2.5">
-              {uniqueDomains.map((dom) => (
+              {uniqueDomains.map(([dom, status]) => (
                 <div
                   key={dom}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-blush px-4 py-3 text-[13px]"
                 >
                   <span className="font-bold text-teal">{dom}</span>
-                  <span className="rounded-full bg-green-soft px-3 py-0.5 text-[11px] font-bold text-green-cta">
-                    {t('Aktif • DNS Dikelola', 'Active • DNS Managed')}
+                  <span className={`rounded-full px-3 py-0.5 text-[11px] font-bold ${status === 'active' ? 'bg-green-soft text-green-cta' : 'bg-salmon-tint text-coral'}`}>
+                    {domainStatusLabels[status]}
                   </span>
                 </div>
               ))}

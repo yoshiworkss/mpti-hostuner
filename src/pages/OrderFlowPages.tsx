@@ -5,7 +5,7 @@ import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
-import { getAnnualSavingPercent, STATIC_DOMAIN_TLDS } from '../services/hostunerApi'
+import { DOMAIN_NAME_PATTERN, getAnnualSavingPercent, getDomainFee, isLocalDomainAvailable } from '../services/hostunerApi'
 import type { BillingCycle } from '../types/hostuner'
 
 type DomainOption = 'register' | 'transfer' | 'existing'
@@ -14,13 +14,6 @@ let orderItemSeq = 0
 function nextOrderCartId(prefix: string): string {
   orderItemSeq += 1
   return `${prefix}-${orderItemSeq}`
-}
-
-function resolveDomainPriceIdr(domainName: string): number {
-  const clean = domainName.trim().toLowerCase()
-  const sortedTlds = [...STATIC_DOMAIN_TLDS].sort((a, b) => b.tld.length - a.tld.length)
-  const matched = sortedTlds.find((t) => clean.endsWith(t.tld))
-  return matched ? matched.newPriceIdr : STATIC_DOMAIN_TLDS[0].newPriceIdr
 }
 
 /**
@@ -45,20 +38,19 @@ export function OrderChooseDomainPage() {
   const [transferDomain, setTransferDomain] = useState('')
   const [transferEpp, setTransferEpp] = useState('')
   const [existingDomain, setExistingDomain] = useState('')
-  const [checkedDomain, setCheckedDomain] = useState<string | null>(
-    selectedProduct.categorySlug === 'paket-hosting-sekolah' ? 'www.namasekolahanda.sch.id' : null
-  )
+  const [checkedDomain, setCheckedDomain] = useState<string | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
   const [formError, setFormError] = useState<string | undefined>(undefined)
 
   function getActiveDomainInput(): string {
-    if (domainOption === 'register') return registerDomain.trim().toLowerCase()
+    if (domainOption === 'register') return registerDomain.trim().toLowerCase().replace(/^www\./, '')
     if (domainOption === 'transfer') return transferDomain.trim().toLowerCase()
     return existingDomain.trim().toLowerCase()
   }
 
   async function handleCheckDomain() {
-    const val = getActiveDomainInput().replace(/^www\./, '')
-    if (!val || !val.includes('.')) {
+    const val = getActiveDomainInput()
+    if (!DOMAIN_NAME_PATTERN.test(val)) {
       setFormError(
         t(
           'Masukkan nama domain lengkap beserta ekstensinya, contoh: namadomain.com.',
@@ -68,38 +60,44 @@ export function OrderChooseDomainPage() {
       setCheckedDomain(null)
       return
     }
-    if (isBackendApiEnabled()) {
-      const res = await hostunerBackendApi.catalog.checkDomain(val)
-      if (!res.success || !res.data) {
+    setIsChecking(true)
+    try {
+      const res = isBackendApiEnabled() ? await hostunerBackendApi.catalog.checkDomain(val) : null
+      if (res && (!res.success || !res.data)) {
         setFormError(res.message)
         setCheckedDomain(null)
         return
       }
-      if (!res.data.available && domainOption === 'register') {
-        setFormError(
-          t(
-            `Domain ${val} sudah terdaftar. Silakan gunakan nama domain lain atau pilih opsi Transfer/Existing.`,
-            `Domain ${val} is already registered. Please use another domain name or choose the Transfer/Existing option.`
-          )
-        )
+      const available = res?.data?.available ?? isLocalDomainAvailable(val, state.orders, state.invoices)
+      if (!available) {
+        setFormError(t(
+          `Domain ${val} tidak tersedia untuk pendaftaran baru.`,
+          `Domain ${val} is unavailable for new registration.`,
+        ))
         setCheckedDomain(null)
         return
       }
+      setFormError(undefined)
+      setCheckedDomain(val)
+    } finally {
+      setIsChecking(false)
     }
-    setFormError(undefined)
-    setCheckedDomain(val)
   }
 
   function handleContinue(e: React.FormEvent) {
     e.preventDefault()
     const cleanDomain = getActiveDomainInput()
-    if (!cleanDomain || !cleanDomain.includes('.')) {
+    if (!DOMAIN_NAME_PATTERN.test(cleanDomain)) {
       setFormError(
         t(
           'Masukkan nama domain valid dengan ekstensi (contoh: domainanda.com) sebelum melanjutkan.',
           'Please enter a valid domain name with extension (e.g. yourdomain.com) before continuing.'
         )
       )
+      return
+    }
+    if (domainOption === 'register' && cleanDomain !== checkedDomain) {
+      setFormError(t('Cek ketersediaan nama domain sebelum melanjutkan.', 'Check the domain availability before continuing.'))
       return
     }
     if (domainOption === 'transfer' && transferEpp.trim().length < 4) {
@@ -117,7 +115,7 @@ export function OrderChooseDomainPage() {
     )
   }
 
-  const previewRegisterPrice = resolveDomainPriceIdr(registerDomain)
+  const previewRegisterPrice = getDomainFee(registerDomain, 'register')
 
   return (
     <PageShell sidebar={<StoreSidebar activeCategorySlug={selectedProduct.categorySlug} />}>
@@ -175,6 +173,7 @@ export function OrderChooseDomainPage() {
                   type="text"
                   aria-label={t('Domain baru yang ingin didaftarkan', 'New domain to register')}
                   value={registerDomain}
+                  disabled={isChecking}
                   onChange={(e) => {
                     setRegisterDomain(e.target.value)
                     setCheckedDomain(null)
@@ -186,20 +185,19 @@ export function OrderChooseDomainPage() {
                 <button
                   type="button"
                   onClick={handleCheckDomain}
+                  disabled={isChecking}
                   className="h-[36px] shrink-0 rounded-full bg-teal px-6 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
                 >
-                  {t('Cek', 'Check')}
+                  {isChecking ? t('Memeriksa…', 'Checking…') : t('Cek', 'Check')}
                 </button>
               </div>
 
-              {(checkedDomain || selectedProduct.isFreeDomain) && (
+              {checkedDomain && (
                 <div className="inline-flex flex-wrap items-center gap-2 rounded-full bg-green-soft px-3.5 py-1.5 text-[12px] font-semibold text-green-cta">
                   <span>
                     ✓{' '}
-                    {checkedDomain
-                      ? t(`${checkedDomain} Tersedia!`, `${checkedDomain} Available!`)
-                      : t('Tersedia!', 'Available!')}
-                    {selectedProduct.isFreeDomain
+                    {t(`${checkedDomain} Tersedia!`, `${checkedDomain} Available!`)}
+                    {selectedProduct.isFreeDomain && requestedCycle === 'annually'
                       ? t(` Gratis dengan ${selectedProduct.name}`, ` Free with ${selectedProduct.name}`)
                       : ` (${formatPrice(previewRegisterPrice)}${t('/thn', '/yr')})`}
                   </span>
@@ -310,6 +308,7 @@ export function OrderChooseDomainPage() {
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <button
             type="submit"
+            disabled={isChecking}
             className="rounded-full bg-green-cta px-8 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-green-cta-hover"
           >
             {t('Lanjutkan →', 'Continue →')}
@@ -351,8 +350,7 @@ export function OrderConfigurePage() {
   const unitPriceIdr = billingCycle === 'annually' ? product.priceAnnual : product.priceMonthly
   const annualSavingPct = getAnnualSavingPercent(product)
   const freeDomainEligible = product.isFreeDomain && billingCycle === 'annually' && domainAction === 'register'
-  const rawDomainFee = domainAction === 'existing' ? 0 : resolveDomainPriceIdr(domainName)
-  const domainPriceIdr = freeDomainEligible ? 0 : rawDomainFee
+  const domainPriceIdr = freeDomainEligible ? 0 : getDomainFee(domainName, domainAction)
   const domainActionLabel =
     domainAction === 'transfer'
       ? t('transfer', 'transfer')
@@ -410,7 +408,7 @@ export function OrderConfigurePage() {
         <div>
           <h2 className="text-[18px] font-bold text-teal">
             {product.name} — {product.diskSpace}, {product.bandwidth}
-            {product.isFreeDomain ? t(', Gratis Domain', ', Free Domain') : ''}
+            {product.isFreeDomain && domainAction === 'register' ? t(', Gratis Domain', ', Free Domain') : ''}
           </h2>
           <p className="mt-1 text-[12px] text-teal-muted">
             {t('Domain terpilih:', 'Selected domain:')}{' '}
@@ -434,7 +432,7 @@ export function OrderConfigurePage() {
                 {annualSavingPct > 0
                   ? t(`Tahunan (Hemat ${annualSavingPct}%`, `Annually (Save ${annualSavingPct}%`)
                   : t('Tahunan', 'Annually')}
-                {product.isFreeDomain
+                {product.isFreeDomain && domainAction === 'register'
                   ? annualSavingPct > 0
                     ? t(' • Termasuk Gratis Domain)', ' • Free Domain Included)')
                     : t(' (Termasuk Gratis Domain)', ' (Free Domain Included)')
