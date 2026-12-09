@@ -106,9 +106,11 @@ export function DomainRegisterPage() {
   }, [primaryDomain, searchKey, sld, usesBackend])
 
   function domainResult(domain: string, localPrice: number) {
-    if (usesBackend) return remoteAvailability?.results.get(domain) ?? null
-    if (!DOMAIN_NAME_PATTERN.test(domain)) return null
-    return { available: isLocalDomainAvailable(domain, state.orders, state.invoices), newPriceIdr: localPrice }
+    if (usesBackend) {
+      return remoteAvailability?.key === searchKey ? remoteAvailability.results.get(domain) ?? null : null
+    }
+    if (!DOMAIN_NAME_PATTERN.test(domain) || isLocalDomainAvailable(domain, state.orders, state.invoices)) return null
+    return { available: false, newPriceIdr: localPrice }
   }
 
   const primaryResult = parsed ? domainResult(parsed.primaryDomain, parsed.tldPriceIdr) : null
@@ -271,14 +273,14 @@ export function DomainRegisterPage() {
               <div>
                 <p className="text-[16px] font-bold text-green-cta">
                   {t(
-                    `✓ Selamat! ${parsed.primaryDomain} tersedia!`,
-                    `✓ Congratulations! ${parsed.primaryDomain} is available!`
+                    `${parsed.primaryDomain} belum terdaftar.`,
+                    `${parsed.primaryDomain} is not registered.`
                   )}
                 </p>
                 <p className="mt-0.5 text-[12px] text-teal">
                   {t(
-                    'Registrasi 1 Tahun • Gratis DNS Management & EPP Protection',
-                    '1-Year Registration • Free DNS Management & EPP Protection'
+                    'Ketersediaan diperiksa lagi saat checkout. Persetujuan akhir mengikuti aturan registrar dan ekstensi.',
+                    'Availability is rechecked at checkout. Final approval depends on the registrar and extension rules.'
                   )}
                 </p>
               </div>
@@ -337,7 +339,7 @@ export function DomainRegisterPage() {
                           result?.available ? 'bg-green-soft text-green-cta' : 'bg-amber-soft text-coral'
                         }`}
                       >
-                        {!result ? t('Belum dapat diperiksa', 'Check unavailable') : isTaken ? t('Tidak tersedia', 'Unavailable') : t('Tersedia', 'Available')}
+                        {!result ? t('Belum dapat diperiksa', 'Check unavailable') : isTaken ? t('Tidak tersedia', 'Unavailable') : t('Belum terdaftar', 'Not registered')}
                       </span>
 
                       {isTaken ? (

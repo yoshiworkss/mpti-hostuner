@@ -21,6 +21,20 @@ async function runAllTests() {
 
   // Reset & seed clean database baseline
   runSeed({ reset: true })
+  const realFetch = globalThis.fetch
+  const registeredDomains = new Set(['youtube.com', 'instagram.com', 'google.co.id'])
+  globalThis.fetch = async (input, options) => {
+    const url = new URL(input)
+    if (!['rdap.verisign.com', 'rdap.pandi.id'].includes(url.hostname)) return realFetch(input, options)
+
+    const domain = decodeURIComponent(url.pathname.split('/').at(-1))
+    if (domain === 'registry-down.com') return Response.json({ errorCode: 429 }, { status: 429 })
+    if (domain === 'registry-bad-response.com') return new Response('<html>Not found</html>', { status: 404 })
+    if (registeredDomains.has(domain)) {
+      return Response.json({ objectClassName: 'domain', ldhName: domain.toUpperCase() })
+    }
+    return new Response(null, { status: 404, headers: { 'Content-Type': 'application/rdap+json' } })
+  }
   const app = createApp()
   const server = app.listen(0)
   const { port } = server.address()
@@ -135,6 +149,16 @@ async function runAllTests() {
       assert.equal(domTaken.status, 200)
       assert.equal(domTaken.json.data.available, false)
       recordPass('GET /api/domain/check (domain already ordered) -> 200 (available: false)')
+
+      for (const domain of registeredDomains) {
+        const response = await request(`/domain/check?domain=${domain}`)
+        assert.equal(response.status, 200)
+        assert.equal(response.json.data.available, false)
+      }
+      assert.equal((await request('/domain/check?domain=registry-down.com')).status, 503)
+      assert.equal((await request('/domain/check?domain=registry-bad-response.com')).status, 503)
+      assert.equal((await request('/domain/check?domain=subdomain.youtube.com')).status, 422)
+      recordPass('GET /api/domain/check checks registry records and rejects unknown availability')
 
       const domInvalid = await request('/domain/check?domain=invalid_domain')
       assert.equal(domInvalid.status, 422)
@@ -451,6 +475,18 @@ async function runAllTests() {
 
       const registerItem = { type: 'domain_only', domainName: 'checkout-concurrent.com', domainAction: 'register' }
       const makeOrder = (cookie, items) => request('/orders', { method: 'POST', cookie, body: { items } })
+      const before = getDb().prepare('SELECT COUNT(*) AS count FROM invoices').get().count
+      const externallyRegistered = await makeOrder(budiCookie, [{ ...registerItem, domainName: 'youtube.com' }])
+      assert.equal(externallyRegistered.status, 409)
+      const registryDown = await makeOrder(budiCookie, [{ ...registerItem, domainName: 'registry-down.com' }])
+      assert.equal(registryDown.status, 503)
+      const availableBeforeCheckout = await request('/domain/check?domain=recently-registered.com')
+      assert.equal(availableBeforeCheckout.json.data.available, true)
+      registeredDomains.add('recently-registered.com')
+      const changedSinceSearch = await makeOrder(budiCookie, [{ ...registerItem, domainName: 'recently-registered.com' }])
+      assert.equal(changedSinceSearch.status, 409)
+      assert.equal(getDb().prepare('SELECT COUNT(*) AS count FROM invoices').get().count, before)
+      recordPass('POST /api/orders refreshes registry checks before creating invoices')
       const unavailable = await makeOrder(budiCookie, [{ ...registerItem, domainName: 'hostuner.com' }])
       assert.equal(unavailable.status, 409)
       const duplicates = await makeOrder(budiCookie, [
@@ -576,6 +612,18 @@ async function runAllTests() {
       assert.equal(adminLogin.status, 200)
       adminCookie = adminLogin.cookie
       recordPass('POST /api/auth/login succeeds for Super Administrator (admin@hostuner.com) -> 200')
+
+      assert.equal((await request('/admin/contact-messages')).status, 401)
+      assert.equal((await request('/admin/contact-messages', { cookie: budiCookie })).status, 403)
+      const contactInbox = await request('/admin/contact-messages', { cookie: adminCookie })
+      assert.equal(contactInbox.status, 200)
+      const contactMessage = contactInbox.json.data.find((message) => message.subject === 'Pertanyaan Paket Sekolah')
+      assert.ok(contactMessage)
+      assert.equal(contactMessage.name, 'Calon Pelanggan UNS')
+      assert.equal(contactMessage.email, 'calon@uns.ac.id')
+      assert.equal(contactMessage.message, 'Apakah gratis domain .sch.id sudah termasuk aktivasi?')
+      assert.match(contactMessage.createdAt, /^\d{4}-\d{2}-\d{2}/)
+      recordPass('GET /api/admin/contact-messages shows saved contact submissions to admin only')
 
       const adminProof = await request('/tickets', {
         method: 'POST', cookie: adminCookie,
@@ -1388,6 +1436,7 @@ async function runAllTests() {
     console.log(`  ALL ${passed} END-TO-END BACKEND TESTS PASSED (100% GREEN)`)
     console.log('====================================================================')
   } finally {
+    globalThis.fetch = realFetch
     server.close()
     closeDb()
   }

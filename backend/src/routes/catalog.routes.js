@@ -1,12 +1,14 @@
 import { Router } from 'express'
 import { getDb } from '../config/db.js'
 import { SEED_DOMAIN_TLDS } from '../db/seedData.js'
-import { DOMAIN_NAME_PATTERN, isDomainAvailable } from '../utils/domainAvailability.js'
+import { createRateLimiter } from '../middleware/security.js'
+import { checkRegistryAvailability, DOMAIN_NAME_PATTERN, isDomainAvailable, isSupportedRegistration } from '../utils/domainAvailability.js'
 import { mapCategoryRow, mapProductRow } from '../utils/dto.js'
 import { lookupTldInfo } from '../utils/pricing.js'
 import { sendError, sendSuccess } from '../utils/response.js'
 
 const router = Router()
+const domainLookupRateLimit = createRateLimiter({ keyPrefix: 'domain-lookup', windowMs: 60_000, maxRequests: 150 })
 
 /**
  * GET /api/categories
@@ -58,7 +60,7 @@ router.get('/products', (req, res) => {
  * GET /api/domain/check?domain=bisnisanda.com
  * Instant Domain Availability Checker (FR-03 / BPMN 06_Diagram_BPMN_Transaksi_Hostuner.svg).
  */
-router.get('/domain/check', (req, res) => {
+router.get('/domain/check', domainLookupRateLimit, async (req, res) => {
   const rawDomain = String(req.query?.domain || '').trim().toLowerCase()
   if (!DOMAIN_NAME_PATTERN.test(rawDomain)) {
     return sendError(res, 422, 'Format nama domain tidak valid.', {
@@ -66,16 +68,25 @@ router.get('/domain/check', (req, res) => {
     })
   }
 
-  const available = isDomainAvailable(getDb(), rawDomain)
+  if (!isSupportedRegistration(rawDomain)) {
+    return sendError(res, 422, 'Ekstensi atau tingkat nama domain ini tidak didukung untuk registrasi.')
+  }
+
+  const db = getDb()
+  const available = isDomainAvailable(db, rawDomain) && await checkRegistryAvailability(rawDomain)
+  if (available === null) {
+    return sendError(res, 503, 'Ketersediaan domain belum dapat diperiksa. Coba lagi dalam beberapa saat.')
+  }
+  const availableForRegistration = available && isDomainAvailable(db, rawDomain)
   const tldInfo = lookupTldInfo(rawDomain)
 
   return sendSuccess(
     res,
     200,
-    available ? `Domain ${rawDomain} tersedia untuk didaftarkan.` : `Domain ${rawDomain} tidak tersedia untuk pendaftaran baru.`,
+    availableForRegistration ? `Domain ${rawDomain} belum terdaftar di registry.` : `Domain ${rawDomain} tidak tersedia untuk pendaftaran baru.`,
     {
       domain: rawDomain,
-      available,
+      available: availableForRegistration,
       tld: tldInfo.tld,
       newPriceIdr: tldInfo.newPriceIdr,
       transferPriceIdr: tldInfo.transferPriceIdr,

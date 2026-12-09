@@ -336,4 +336,13 @@ router.post('/contact', contactRateLimit, (req, res) => {
   return sendSuccess(res, 201, 'Pesan Anda telah diterima oleh tim Pre-Sales Hostuner.', null)
 })
 
+router.get('/admin/contact-messages', requireAuth, requireAdmin, (_req, res) => {
+  const messages = getDb().prepare(
+    `SELECT id, name, email, subject, message, created_at AS createdAt
+     FROM contact_messages ORDER BY created_at DESC, id DESC`
+  ).all()
+
+  return sendSuccess(res, 200, 'Daftar pesan kontak berhasil dimuat.', messages)
+})
+
 export default router

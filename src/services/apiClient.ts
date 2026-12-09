@@ -4,6 +4,7 @@ import type {
   AnnouncementItem,
   ApiResponse,
   CartItem,
+  ContactMessage,
   DownloadFileItem,
   HostingProduct,
   InvoiceRecord,
@@ -264,6 +265,7 @@ export const hostunerBackendApi = {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+    listContactMessages: () => apiRequest<ContactMessage[]>('/admin/contact-messages', { method: 'GET' }),
   },
   portal: {
     listDownloads: () => apiRequest<DownloadFileItem[]>('/downloads', { method: 'GET' }),

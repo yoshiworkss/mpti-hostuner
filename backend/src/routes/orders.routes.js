@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { getDb } from '../config/db.js'
 import { requireAuth } from '../middleware/auth.js'
-import { isDomainAvailable } from '../utils/domainAvailability.js'
+import { checkRegistryAvailability, isDomainAvailable, isSupportedRegistration } from '../utils/domainAvailability.js'
 import { mapInvoiceRow, mapOrderRow } from '../utils/dto.js'
 import { buildServerVerifiedOrder } from '../utils/pricing.js'
 import { appendActivityLog, formatIdr, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
@@ -36,7 +36,7 @@ function getDueDatePlusDays(days = 7) {
  * - Enforces PPN 11% + Kode Unik QRIS Rp 128.
  * - Supports both hosting+domain and domain-only (`productId: null`).
  */
-router.post('/orders', requireAuth, (req, res) => {
+router.post('/orders', requireAuth, async (req, res) => {
   const { items, paymentMethodId } = req.body || {}
 
   if (paymentMethodId !== undefined && paymentMethodId !== 'qris-statis') {
@@ -49,16 +49,13 @@ router.post('/orders', requireAuth, (req, res) => {
   }
 
   const db = getDb()
-  const createOrderTx = db.transaction(() => {
+  const createOrderTx = db.transaction((registrations) => {
     const { normalizedItems, breakdown, itemsSummary } = buildServerVerifiedOrder(items, db)
-    const registrations = new Set()
-    for (const item of normalizedItems) {
-      if (item.domainAction !== 'register') continue
-      if (registrations.has(item.domainName) || !isDomainAvailable(db, item.domainName)) {
-        const message = `Domain ${item.domainName} tidak tersedia untuk pendaftaran baru. Perbarui keranjang sebelum melanjutkan.`
+    for (const domain of registrations) {
+      if (!isDomainAvailable(db, domain)) {
+        const message = `Domain ${domain} tidak tersedia untuk pendaftaran baru. Perbarui keranjang sebelum melanjutkan.`
         throw Object.assign(new Error(message), { statusCode: 409, errors: { domainName: message } })
       }
-      registrations.add(item.domainName)
     }
 
     const wibToday = getWibDateParts(0)
@@ -164,7 +161,32 @@ router.post('/orders', requireAuth, (req, res) => {
   })
 
   try {
-    const createdInvoice = createOrderTx()
+    const { normalizedItems } = buildServerVerifiedOrder(items, db)
+    const registrations = new Set()
+    for (const { domainName, domainAction } of normalizedItems) {
+      if (domainAction !== 'register') continue
+      if (!isSupportedRegistration(domainName)) {
+        return sendError(res, 422, `Domain ${domainName} tidak didukung untuk registrasi.`)
+      }
+      if (registrations.has(domainName) || !isDomainAvailable(db, domainName)) {
+        return sendError(res, 409, `Domain ${domainName} tidak tersedia untuk pendaftaran baru. Perbarui keranjang sebelum melanjutkan.`)
+      }
+      registrations.add(domainName)
+    }
+
+    // Query the registry before taking the SQLite write lock.
+    const registryResults = await Promise.all([...registrations].map(async (domain) => ({
+      domain,
+      available: await checkRegistryAvailability(domain, { fresh: true }),
+    })))
+    const unavailable = registryResults.find(({ available }) => available === false)
+    if (unavailable) return sendError(res, 409, `Domain ${unavailable.domain} sudah terdaftar.`)
+    const unverified = registryResults.find(({ available }) => available === null)
+    if (unverified) {
+      return sendError(res, 503, `Ketersediaan ${unverified.domain} belum dapat diperiksa. Coba lagi sebelum checkout.`)
+    }
+
+    const createdInvoice = createOrderTx(registrations)
     return sendSuccess(res, 201, 'Pesanan dan Invoice QRIS Statis berhasil diterbitkan.', createdInvoice)
   } catch (err) {
     if (!err.statusCode) throw err

@@ -9,7 +9,7 @@ import { BreadcrumbBackBar, ConfirmModal, FieldError } from '../components/ui/Fe
 import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
 import { STATIC_SERVER_NODES } from '../services/hostunerApi'
-import type { AffiliateSummary, ServerNodeStatus, SupportTicketItem } from '../types/hostuner'
+import type { AffiliateSummary, ContactMessage, ServerNodeStatus, SupportTicketItem } from '../types/hostuner'
 import { validateTicketAttachment } from '../utils/validation'
 
 function isValidEmail(email: string): boolean {
@@ -441,11 +441,41 @@ export function AdminTicketsPage() {
   )
 }
 
+type ContactTicket = Omit<ContactMessage, 'id'> & { id: string; department: 'Contact Us'; status: null }
+type TicketCategory = SupportTicketItem['department'] | ContactTicket['department']
+
 export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
   const { state, role, currentUser, t, updateTicketStatus, showToast } = useHostuner()
   const [statusFilter, setStatusFilter] = useState<'All' | SupportTicketItem['status']>('All')
+  const [categoryFilter, setCategoryFilter] = useState<'All' | TicketCategory>('All')
+  const [contactTickets, setContactTickets] = useState<ContactTicket[]>([])
+  const [contactsLoading, setContactsLoading] = useState(() => adminView && isBackendApiEnabled())
+  const [contactsError, setContactsError] = useState(false)
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null)
   const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!adminView || role !== 'admin' || !isBackendApiEnabled()) return
+
+    let active = true
+    void hostunerBackendApi.content.listContactMessages().then((result) => {
+      if (!active) return
+      setContactsLoading(false)
+      if (!result.success || !result.data) {
+        setContactsError(true)
+        return
+      }
+
+      setContactTickets(result.data.map((message) => ({
+        ...message,
+        id: `contact-${message.id}`,
+        department: 'Contact Us',
+        status: null,
+      })))
+    })
+
+    return () => { active = false }
+  }, [adminView, role])
 
   if (role === 'guest' || !currentUser) {
     return (
@@ -460,22 +490,25 @@ export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
     )
   }
 
-  const userTickets =
+  const userTickets: (SupportTicketItem | ContactTicket)[] =
     adminView && role === 'admin'
-      ? state.tickets
+      ? [...state.tickets, ...contactTickets].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       : state.tickets.filter(
           (ticket) => ticket.userId ? ticket.userId === currentUser.id : ticket.userEmail?.toLowerCase() === currentUser.email.toLowerCase()
         )
 
-  const openCount = userTickets.filter((ticket) => ticket.status === 'Open').length
-  const answeredCount = userTickets.filter((ticket) => ticket.status === 'Answered').length
-  const replyCount = userTickets.filter((ticket) => ticket.status === 'Customer-Reply').length
-  const closedCount = userTickets.filter((ticket) => ticket.status === 'Closed').length
+  const categoryTickets = categoryFilter === 'All'
+    ? userTickets
+    : userTickets.filter((ticket) => ticket.department === categoryFilter)
+  const openCount = categoryTickets.filter((ticket) => ticket.status === 'Open').length
+  const answeredCount = categoryTickets.filter((ticket) => ticket.status === 'Answered').length
+  const replyCount = categoryTickets.filter((ticket) => ticket.status === 'Customer-Reply').length
+  const closedCount = categoryTickets.filter((ticket) => ticket.status === 'Closed').length
 
   const filteredTickets =
     statusFilter === 'All'
-      ? userTickets
-      : userTickets.filter((ticket) => ticket.status === statusFilter)
+      ? categoryTickets
+      : categoryTickets.filter((ticket) => ticket.status === statusFilter)
 
   function formatTicketStatus(status: SupportTicketItem['status']): string {
     if (status === 'Open') return t('Terbuka', 'Open')
@@ -484,7 +517,8 @@ export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
     return t('Ditutup', 'Closed')
   }
 
-  function formatTicketDepartment(dept: SupportTicketItem['department']): string {
+  function formatTicketDepartment(dept: TicketCategory): string {
+    if (dept === 'Contact Us') return 'Contact Us'
     return dept === 'Konfirmasi Pembayaran'
       ? t('Konfirmasi Pembayaran', 'Payment Confirmation')
       : t('Dukungan Teknis', 'Support')
@@ -493,7 +527,7 @@ export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
   const filterItems: SidebarItemConfig[] = [
     {
       label: t('Semua Tiket', 'All Tickets'),
-      badge: userTickets.length,
+      badge: categoryTickets.length,
       active: statusFilter === 'All',
       onClick: () => setStatusFilter('All'),
     },
@@ -553,25 +587,51 @@ export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
           {t(`Daftar Tiket (${filteredTickets.length})`, `Tickets (${filteredTickets.length})`)}
         </h2>
         {adminView && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {filterItems.map((filter) => (
-              <button key={filter.label} type="button" onClick={filter.onClick} aria-pressed={filter.active}
-                className={`rounded-full px-3 py-1.5 text-[12px] font-semibold ${filter.active ? 'bg-coral text-white' : 'bg-blush text-teal'}`}>
-                {filter.label} ({filter.badge})
-              </button>
-            ))}
+          <div className="mt-3 space-y-3">
+            <label className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-teal">
+              {t('Kategori', 'Category')}
+              <select
+                value={categoryFilter}
+                onChange={(event) => {
+                  const category = event.target.value as 'All' | TicketCategory
+                  setCategoryFilter(category)
+                  if (category === 'Contact Us') setStatusFilter('All')
+                }}
+                className="rounded-lg border border-salmon-border bg-white px-3 py-1.5 text-[13px] text-teal"
+              >
+                <option value="All">{t('Semua kategori', 'All categories')}</option>
+                <option value="Support">{formatTicketDepartment('Support')}</option>
+                <option value="Konfirmasi Pembayaran">{formatTicketDepartment('Konfirmasi Pembayaran')}</option>
+                <option value="Contact Us">{formatTicketDepartment('Contact Us')}</option>
+              </select>
+            </label>
+            {categoryFilter !== 'Contact Us' && <div className="flex flex-wrap gap-2">
+              {filterItems.map((filter) => (
+                <button key={filter.label} type="button" onClick={filter.onClick} aria-pressed={filter.active}
+                  className={`rounded-full px-3 py-1.5 text-[12px] font-semibold ${filter.active ? 'bg-coral text-white' : 'bg-blush text-teal'}`}>
+                  {filter.label} ({filter.badge})
+                </button>
+              ))}
+            </div>}
           </div>
         )}
 
+        {contactsLoading && <p role="status" className="mt-3 text-[13px] text-teal-muted">
+          {t('Memuat pesan Contact Us…', 'Loading Contact Us messages…')}
+        </p>}
+        {contactsError && <p role="alert" className="mt-3 text-[13px] text-coral">
+          {t('Pesan Contact Us gagal dimuat. Muat ulang halaman untuk mencoba lagi.', 'Could not load Contact Us messages. Reload the page to try again.')}
+        </p>}
+
         {filteredTickets.length === 0 ? (
           <div className="mt-4 rounded-[14px] bg-blush p-6 text-center text-[13px] text-teal-muted">
-            {t('Tidak ada tiket dengan status ', 'No tickets with status ')}
-            <strong>{statusFilter === 'All' ? t('Semua', 'All') : formatTicketStatus(statusFilter)}</strong>.
+            {t('Tidak ada tiket yang cocok dengan filter.', 'No tickets match the selected filters.')}
           </div>
         ) : (
           <div className="mt-4 space-y-3">
             {filteredTickets.map((ticket) => {
               const expanded = expandedTicketId === ticket.id
+              const isContact = ticket.department === 'Contact Us'
               return (
                 <article
                   key={ticket.id}
@@ -585,28 +645,29 @@ export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-bold text-teal">
-                        {ticket.ticketNumber} • [{formatTicketDepartment(ticket.department)}] {ticket.subject}
+                        {!isContact && `${ticket.ticketNumber} • `}[{formatTicketDepartment(ticket.department)}] {ticket.subject}
                       </p>
                       <p className="mt-0.5 text-[11px] text-teal-muted">
                         {t('Dibuat:', 'Created:')} {ticket.createdAt}
                       </p>
                     </div>
-                    <span className={`rounded-full px-3.5 py-1 text-[11px] font-bold ${statusBadgeClass(ticket.status)}`}>
+                    {!isContact && <span className={`rounded-full px-3.5 py-1 text-[11px] font-bold ${statusBadgeClass(ticket.status)}`}>
                       {formatTicketStatus(ticket.status)}
-                    </span>
+                    </span>}
                   </button>
 
                   {expanded && (
                     <div className="border-t border-border-soft bg-white px-4 py-3.5 text-[13px] leading-relaxed text-charcoal">
                       <p>{ticket.message}</p>
-                      {adminView && ticket.userEmail && <p className="mt-2 text-teal-muted">{ticket.userEmail}</p>}
-                      {ticket.hasAttachment && isBackendApiEnabled() && (
+                      {isContact && <p className="mt-2 text-teal-muted">{ticket.name} · {ticket.email}</p>}
+                      {!isContact && adminView && ticket.userEmail && <p className="mt-2 text-teal-muted">{ticket.userEmail}</p>}
+                      {!isContact && ticket.hasAttachment && isBackendApiEnabled() && (
                         <a href={hostunerBackendApi.tickets.getAttachmentUrl(ticket.numericId ?? ticket.id)}
                           target="_blank" rel="noreferrer" className="mt-3 inline-block font-semibold text-coral hover:underline">
                           {t('Lihat Lampiran', 'View Attachment')}
                         </a>
                       )}
-                      {ticket.invoiceNumber && (
+                      {!isContact && ticket.invoiceNumber && (
                         <div className="mt-3">
                           <Link
                             to={`/checkout/invoice/${encodeURIComponent(ticket.invoiceNumber)}`}
@@ -616,7 +677,7 @@ export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
                           </Link>
                         </div>
                       )}
-                      {adminView && ticket.status !== 'Closed' && (
+                      {!isContact && adminView && ticket.status !== 'Closed' && (
                         <div className="mt-3 flex flex-wrap gap-2">
                           {ticket.status !== 'Answered' && (
                             <button type="button" disabled={updatingTicketId !== null}

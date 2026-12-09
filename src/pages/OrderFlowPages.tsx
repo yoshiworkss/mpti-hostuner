@@ -5,7 +5,7 @@ import { PageShell } from '../components/layout/PageShell'
 import { BreadcrumbBackBar, FieldError } from '../components/ui/FeedbackStates'
 import { useHostuner } from '../context/useHostuner'
 import { hostunerBackendApi, isBackendApiEnabled } from '../services/apiClient'
-import { DOMAIN_NAME_PATTERN, getAnnualSavingPercent, getDomainFee, isLocalDomainAvailable } from '../services/hostunerApi'
+import { DOMAIN_NAME_PATTERN, getAnnualSavingPercent, getDomainFee } from '../services/hostunerApi'
 import type { BillingCycle } from '../types/hostuner'
 
 type DomainOption = 'register' | 'transfer' | 'existing'
@@ -60,16 +60,20 @@ export function OrderChooseDomainPage() {
       setCheckedDomain(null)
       return
     }
+    if (!isBackendApiEnabled()) {
+      setFormError(t('Pemeriksaan domain memerlukan koneksi ke server.', 'Domain lookup requires a server connection.'))
+      setCheckedDomain(null)
+      return
+    }
     setIsChecking(true)
     try {
-      const res = isBackendApiEnabled() ? await hostunerBackendApi.catalog.checkDomain(val) : null
-      if (res && (!res.success || !res.data)) {
+      const res = await hostunerBackendApi.catalog.checkDomain(val)
+      if (!res.success || !res.data) {
         setFormError(res.message)
         setCheckedDomain(null)
         return
       }
-      const available = res?.data?.available ?? isLocalDomainAvailable(val, state.orders, state.invoices)
-      if (!available) {
+      if (!res.data.available) {
         setFormError(t(
           `Domain ${val} tidak tersedia untuk pendaftaran baru.`,
           `Domain ${val} is unavailable for new registration.`,
