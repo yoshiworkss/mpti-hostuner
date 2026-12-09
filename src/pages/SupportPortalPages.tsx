@@ -651,15 +651,31 @@ export function TicketsPage({ adminView = false }: { adminView?: boolean }) {
                         {t('Dibuat:', 'Created:')} {ticket.createdAt}
                       </p>
                     </div>
-                    {!isContact && <span className={`rounded-full px-3.5 py-1 text-[11px] font-bold ${statusBadgeClass(ticket.status)}`}>
-                      {formatTicketStatus(ticket.status)}
-                    </span>}
+                    {isContact ? (
+                      <span className="rounded-full bg-mint-strip px-3.5 py-1 text-[11px] font-bold text-teal">
+                        {t('Pesan Publik', 'Pre-Sales')}
+                      </span>
+                    ) : (
+                      <span className={`rounded-full px-3.5 py-1 text-[11px] font-bold ${statusBadgeClass(ticket.status)}`}>
+                        {formatTicketStatus(ticket.status)}
+                      </span>
+                    )}
                   </button>
 
                   {expanded && (
                     <div className="border-t border-border-soft bg-white px-4 py-3.5 text-[13px] leading-relaxed text-charcoal">
                       <p>{ticket.message}</p>
-                      {isContact && <p className="mt-2 text-teal-muted">{ticket.name} · {ticket.email}</p>}
+                      {isContact && (
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-teal-muted">{ticket.name} · {ticket.email}</p>
+                          <a
+                            href={`mailto:${encodeURIComponent(ticket.email)}?subject=${encodeURIComponent(`Re: ${ticket.subject}`)}`}
+                            className="inline-flex items-center rounded-full border border-salmon-border bg-blush px-3.5 py-1 text-[12px] font-semibold text-teal transition-colors hover:bg-salmon-tint hover:text-coral"
+                          >
+                            {t('Balas via Email →', 'Reply via Email →')}
+                          </a>
+                        </div>
+                      )}
                       {!isContact && adminView && ticket.userEmail && <p className="mt-2 text-teal-muted">{ticket.userEmail}</p>}
                       {!isContact && ticket.hasAttachment && isBackendApiEnabled() && (
                         <a href={hostunerBackendApi.tickets.getAttachmentUrl(ticket.numericId ?? ticket.id)}

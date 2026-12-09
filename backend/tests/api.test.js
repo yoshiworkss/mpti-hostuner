@@ -165,6 +165,20 @@ async function runAllTests() {
       assert.equal(domInvalid.json.success, false)
       recordPass('GET /api/domain/check (invalid domain format) -> 422')
 
+      const contactInvalid = await request('/contact', {
+        method: 'POST',
+        body: {
+          name: 'A',
+          email: 'bukan-email',
+          subject: 'Hi',
+          message: 'Halo',
+        },
+      })
+      assert.equal(contactInvalid.status, 422)
+      assert.ok(contactInvalid.json.errors?.email)
+      assert.ok(contactInvalid.json.errors?.name)
+      recordPass('POST /api/contact validates email format & minimum field lengths -> 422')
+
       const contactOk = await request('/contact', {
         method: 'POST',
         body: {

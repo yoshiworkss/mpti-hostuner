@@ -43,9 +43,9 @@ export function OrderChooseDomainPage() {
   const [formError, setFormError] = useState<string | undefined>(undefined)
 
   function getActiveDomainInput(): string {
-    if (domainOption === 'register') return registerDomain.trim().toLowerCase().replace(/^www\./, '')
-    if (domainOption === 'transfer') return transferDomain.trim().toLowerCase()
-    return existingDomain.trim().toLowerCase()
+    if (domainOption === 'register') return registerDomain.trim().toLowerCase().replace(/^www\./, '').replace(/\.+$/, '')
+    if (domainOption === 'transfer') return transferDomain.trim().toLowerCase().replace(/\.+$/, '')
+    return existingDomain.trim().toLowerCase().replace(/\.+$/, '')
   }
 
   async function handleCheckDomain() {

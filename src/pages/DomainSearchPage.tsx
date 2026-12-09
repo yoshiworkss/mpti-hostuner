@@ -14,22 +14,25 @@ function nextDomainCartId(prefix: string): string {
   return `${prefix}-${domainItemSeq}`
 }
 
-function parseDomainQuery(raw: string): { primaryDomain: string; sld: string; tld: string; tldPriceIdr: number } {
+function parseDomainQuery(raw: string): { primaryDomain: string; sld: string; tld: string; tldPriceIdr: number; isSupported: boolean } {
   const cleaned = raw
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, '')
     .replace(/^www\./, '')
     .split('/')[0]
+    .replace(/\.+$/, '')
 
   const matchedTld = [...STATIC_DOMAIN_TLDS].sort((a, b) => b.tld.length - a.tld.length).find((t) => cleaned.endsWith(t.tld))
   if (matchedTld) {
-    const sld = cleaned.slice(0, -matchedTld.tld.length).replace(/\.$/, '') || 'domainanda'
+    const sld = cleaned.slice(0, -matchedTld.tld.length).replace(/\.+$/, '') || 'domainanda'
+    const isTopLevel = !sld.includes('.') && cleaned !== matchedTld.tld.slice(1)
     return {
       primaryDomain: `${sld}${matchedTld.tld}`,
       sld,
       tld: matchedTld.tld,
       tldPriceIdr: matchedTld.newPriceIdr,
+      isSupported: isTopLevel,
     }
   }
 
@@ -42,6 +45,7 @@ function parseDomainQuery(raw: string): { primaryDomain: string; sld: string; tl
       sld,
       tld: customTld,
       tldPriceIdr: STATIC_DOMAIN_TLDS[0].newPriceIdr,
+      isSupported: false,
     }
   }
 
@@ -51,6 +55,7 @@ function parseDomainQuery(raw: string): { primaryDomain: string; sld: string; tl
     sld,
     tld: '.com',
     tldPriceIdr: STATIC_DOMAIN_TLDS[0].newPriceIdr,
+    isSupported: true,
   }
 }
 
@@ -81,7 +86,9 @@ export function DomainRegisterPage() {
 
   const parsed = hasQuery ? parseDomainQuery(activeQuery) : null
   const primaryDomain = parsed?.primaryDomain ?? ''
+  const primarySupported = parsed?.isSupported ?? false
   const sld = parsed?.sld ?? ''
+  const suggestionSld = sld.includes('.') ? (sld.split('.').at(-1) || 'domainanda') : sld
   const searchKey = `${activeQuery}:${searchAttempt}`
   const usesBackend = isBackendApiEnabled()
   const isChecking = usesBackend && Boolean(primaryDomain) && remoteAvailability?.key !== searchKey
@@ -91,7 +98,13 @@ export function DomainRegisterPage() {
     let active = true
 
     async function checkRemoteDomains() {
-      const domains = new Set([primaryDomain, ...STATIC_DOMAIN_TLDS.map((item) => `${sld}${item.tld}`)])
+      const domains = new Set<string>()
+      if (primarySupported) domains.add(primaryDomain)
+      if (suggestionSld) {
+        for (const item of STATIC_DOMAIN_TLDS) {
+          domains.add(`${suggestionSld}${item.tld}`)
+        }
+      }
       const entries = await Promise.all(Array.from(domains, async (domain) => {
         const result = await hostunerBackendApi.catalog.checkDomain(domain)
         return [domain, result.success ? result.data : null] as const
@@ -103,7 +116,7 @@ export function DomainRegisterPage() {
     return () => {
       active = false
     }
-  }, [primaryDomain, searchKey, sld, usesBackend])
+  }, [primaryDomain, primarySupported, searchKey, suggestionSld, usesBackend])
 
   function domainResult(domain: string, localPrice: number) {
     if (usesBackend) {
@@ -241,7 +254,22 @@ export function DomainRegisterPage() {
       ) : hasQuery && parsed ? (
         <>
           {/* Primary Domain Result Banner */}
-          {!primaryResult ? (
+          {!parsed.isSupported ? (
+            <div role="status" className="rounded-[16px] border border-coral/35 bg-amber-soft px-6 py-4">
+              <p className="font-bold text-coral">
+                {t(
+                  `Ekstensi atau tingkat domain ${parsed.primaryDomain} tidak didukung untuk registrasi baru.`,
+                  `The extension or domain level ${parsed.primaryDomain} is not supported for new registration.`
+                )}
+              </p>
+              <p className="mt-0.5 text-[12px] text-charcoal">
+                {t(
+                  'Hostuner mendukung registrasi untuk ekstensi .com, .id, .sch.id, .co.id, dan .net. Lihat saran alternatif di bawah ini.',
+                  'Hostuner supports registration for .com, .id, .sch.id, .co.id, and .net extensions. See alternative suggestions below.'
+                )}
+              </p>
+            </div>
+          ) : !primaryResult ? (
             <p role="status" className="rounded-[16px] bg-blush px-6 py-4 font-semibold text-coral">
               {t('Ketersediaan domain belum dapat diperiksa. Coba cari lagi.', 'Domain availability could not be checked. Search again.')}
             </p>
@@ -316,7 +344,7 @@ export function DomainRegisterPage() {
 
             <div className="mt-4 space-y-3">
               {STATIC_DOMAIN_TLDS.map((item) => {
-                const candidate = `${parsed.sld}${item.tld}`
+                const candidate = `${suggestionSld}${item.tld}`
                 const result = domainResult(candidate, item.newPriceIdr)
                 const isTaken = result?.available === false
                 const isInCart = state.cart.some((c) => c.domainName.toLowerCase() === candidate)

@@ -3,7 +3,7 @@ import { getDb } from '../config/db.js'
 import { requireAdmin, requireAuth } from '../middleware/auth.js'
 import { createRateLimiter } from '../middleware/security.js'
 import { mapAnnouncementRow, mapKbRow } from '../utils/dto.js'
-import { appendActivityLog, sendError, sendSuccess } from '../utils/response.js'
+import { appendActivityLog, getIsoDateTime, sendError, sendSuccess } from '../utils/response.js'
 
 const router = Router()
 const contactRateLimit = createRateLimiter({ keyPrefix: 'contact', maxRequests: 25 })
@@ -319,19 +319,32 @@ router.delete('/admin/kb/:id', requireAuth, requireAdmin, (req, res) => {
 router.post('/contact', contactRateLimit, (req, res) => {
   const { name, email, subject, message } = req.body || {}
   const cleanName = String(name || '').trim()
-  const cleanEmail = String(email || '').trim()
+  const cleanEmail = String(email || '').trim().toLowerCase()
   const cleanSubject = String(subject || '').trim()
   const cleanMessage = String(message || '').trim()
 
-  if (!cleanName || !cleanEmail || !cleanSubject || !cleanMessage) {
-    return sendError(res, 422, 'Seluruh kolom pesan kontak wajib diisi.')
+  const errors = {}
+  if (cleanName.length < 2) {
+    errors.name = 'Nama lengkap wajib diisi minimal 2 karakter.'
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    errors.email = 'Format alamat email tidak valid.'
+  }
+  if (cleanSubject.length < 3) {
+    errors.subject = 'Subjek pertanyaan wajib diisi minimal 3 karakter.'
+  }
+  if (cleanMessage.length < 5) {
+    errors.message = 'Pesan wajib diisi minimal 5 karakter.'
+  }
+  if (Object.keys(errors).length > 0) {
+    return sendError(res, 422, 'Validasi formulir kontak gagal. Periksa kembali kolom yang diisi.', errors)
   }
 
   const db = getDb()
   db.prepare(
-    `INSERT INTO contact_messages (name, email, subject, message)
-     VALUES (?, ?, ?, ?)`
-  ).run(cleanName, cleanEmail, cleanSubject, cleanMessage)
+    `INSERT INTO contact_messages (name, email, subject, message, created_at)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run(cleanName, cleanEmail, cleanSubject, cleanMessage, getIsoDateTime())
 
   return sendSuccess(res, 201, 'Pesan Anda telah diterima oleh tim Pre-Sales Hostuner.', null)
 })
